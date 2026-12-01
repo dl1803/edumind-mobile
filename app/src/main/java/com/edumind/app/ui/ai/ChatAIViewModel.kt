@@ -3,11 +3,14 @@ package com.edumind.app.ui.ai
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.edumind.app.data.model.response.ChatAnswer
 import com.edumind.app.data.model.response.ChatMessage
 import com.edumind.app.data.model.response.ChatMessageStatus
 import com.edumind.app.data.model.response.ChatRole
 import com.edumind.app.repository.AIRepository
 import com.edumind.app.ui.navigation.Screen
+import com.edumind.app.util.AppException
+import com.edumind.app.util.ai.QuotaTracker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,7 +34,8 @@ data class ChatUiState(
 @HiltViewModel
 class ChatAIViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
-    private val aiRepository: AIRepository
+    private val aiRepository: AIRepository,
+    private val quotaTracker: QuotaTracker
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ChatUiState())
@@ -51,7 +55,7 @@ class ChatAIViewModel @Inject constructor(
         _uiState.update { it.copy(input = value) }
     }
 
-    fun onSend() {
+    fun onSend(videoPositionMs: Long) {
         val state = _uiState.value
         if (!state.canSend) return
         val question = state.input.trim()
@@ -69,10 +73,10 @@ class ChatAIViewModel @Inject constructor(
                 error = null
             )
         }
-        ask(userMessage.id, question)
+        ask(userMessage.id, question, videoPositionMs)
     }
 
-    fun onRetry() {
+    fun onRetry(videoPositionMs: Long) {
         val state = _uiState.value
         if (state.isTyping) return
         val failed = state.messages.lastOrNull {
@@ -85,23 +89,31 @@ class ChatAIViewModel @Inject constructor(
                 error = null
             )
         }
-        ask(failed.id, failed.text)
+        ask(failed.id, failed.text, videoPositionMs)
     }
 
-    private fun ask(userMessageId: String, question: String) {
+    private fun ask(userMessageId: String, question: String, videoPositionMs: Long) {
         sendJob?.cancel()
         sendJob = viewModelScope.launch {
-            aiRepository.ask(currentLessonId, question).fold(
-                onSuccess = { reply ->
+            aiRepository.ask(
+                lessonId = currentLessonId,
+                question = question,
+                videoPositionSeconds = videoPositionMs.coerceAtLeast(0L) / 1000f
+            ).fold(
+                onSuccess = { answer ->
+                    syncQuota(answer)
                     _uiState.update {
                         it.copy(
-                            messages = it.messages.withStatus(userMessageId, ChatMessageStatus.SENT) + reply,
+                            messages = it.messages.withStatus(userMessageId, ChatMessageStatus.SENT) + answer.message,
                             isTyping = false,
                             error = null
                         )
                     }
                 },
-                onFailure = {
+                onFailure = { error ->
+                    if (error is AppException && error.errorCode == QUOTA_EXCEEDED_CODE) {
+                        quotaTracker.sync(remaining = 0)
+                    }
                     _uiState.update {
                         it.copy(
                             messages = it.messages.withStatus(userMessageId, ChatMessageStatus.ERROR),
@@ -114,11 +126,20 @@ class ChatAIViewModel @Inject constructor(
         }
     }
 
+    private suspend fun syncQuota(answer: ChatAnswer) {
+        val remaining = answer.questionsRemaining
+        if (remaining != null) {
+            quotaTracker.sync(remaining, answer.dailyLimit)
+        } else {
+            quotaTracker.consume()
+        }
+    }
+
     private fun List<ChatMessage>.withStatus(id: String, status: ChatMessageStatus): List<ChatMessage> =
         map { if (it.id == id) it.copy(status = status) else it }
 
     companion object {
         private const val ERROR_MESSAGE = "AI đang gặp sự cố"
+        private const val QUOTA_EXCEEDED_CODE = "AI_QUOTA_EXCEEDED"
     }
 }
-

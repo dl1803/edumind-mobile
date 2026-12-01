@@ -552,8 +552,8 @@ fun PlayerScreen(
                     state = chatState,
                     currentPositionMs = state.positionMs,
                     onInputChange = chatViewModel::onInputChange,
-                    onSend = chatViewModel::onSend,
-                    onRetry = chatViewModel::onRetry,
+                    onSend = { chatViewModel.onSend(state.positionMs) },
+                    onRetry = { chatViewModel.onRetry(state.positionMs) },
                     onCitationClick = { targetMs ->
                         isChatVisible = false
                         wasPlayingBeforeSheet = false
