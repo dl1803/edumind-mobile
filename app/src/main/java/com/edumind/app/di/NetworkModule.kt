@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import com.edumind.app.BuildConfig
+import com.edumind.app.data.remote.api.AIApiService
 import com.edumind.app.data.remote.api.AuthApiService
 import com.edumind.app.data.remote.api.CourseApiService
 import com.edumind.app.data.remote.api.ExerciseApiService
@@ -169,6 +170,12 @@ object NetworkModule {
     @Singleton
     fun provideExerciseApiService(retrofit: Retrofit): ExerciseApiService {
         return retrofit.create(ExerciseApiService::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideAIApiService(retrofit: Retrofit): AIApiService {
+        return retrofit.create(AIApiService::class.java)
     }
 
     @Provides

@@ -14,6 +14,13 @@ data class ChatMessage(
     val role: ChatRole,
     val text: String,
     val citations: List<Citation> = emptyList(),
-    val status: ChatMessageStatus = ChatMessageStatus.SENT
+    val status: ChatMessageStatus = ChatMessageStatus.SENT,
+    val isOutOfScope: Boolean = false
+)
+
+data class ChatAnswer(
+    val message: ChatMessage,
+    val questionsRemaining: Int? = null,
+    val dailyLimit: Int? = null
 )
 
