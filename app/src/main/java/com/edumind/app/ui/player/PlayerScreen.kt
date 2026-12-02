@@ -186,6 +186,12 @@ fun PlayerScreen(
         }
     }
 
+    LaunchedEffect(isChatVisible, readyLesson?.id) {
+        if (isChatVisible && readyLesson != null) {
+            chatViewModel.onOpen()
+        }
+    }
+
     LaunchedEffect(userMessage) {
         userMessage?.let { msg ->
             Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
@@ -554,10 +560,15 @@ fun PlayerScreen(
                     onInputChange = chatViewModel::onInputChange,
                     onSend = { chatViewModel.onSend(state.positionMs) },
                     onRetry = { chatViewModel.onRetry(state.positionMs) },
+                    onSuggestionClick = { suggestion ->
+                        chatViewModel.onSuggestionClick(suggestion, state.positionMs)
+                    },
+                    onFeedback = chatViewModel::onFeedback,
+                    onRetryHistory = { chatViewModel.onOpen(forceReload = true) },
                     onCitationClick = { targetMs ->
                         isChatVisible = false
                         wasPlayingBeforeSheet = false
-                        viewModel.seekTo(targetMs)
+                        viewModel.seekAndPlay(targetMs)
                     },
                     onDismiss = {
                         isChatVisible = false
