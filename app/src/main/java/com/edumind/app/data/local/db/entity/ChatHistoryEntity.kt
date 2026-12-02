@@ -25,5 +25,8 @@ data class ChatHistoryEntity(
     val citationsJson: String? = null, // JSON chuỗi các mốc trích dẫn timestamp
 
     @ColumnInfo(name = "created_at")
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+
+    @ColumnInfo(name = "is_out_of_scope", defaultValue = "0")
+    val isOutOfScope: Boolean = false
 )

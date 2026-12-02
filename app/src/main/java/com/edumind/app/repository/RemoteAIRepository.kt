@@ -1,8 +1,12 @@
 package com.edumind.app.repository
 
+import com.edumind.app.data.model.request.AiFeedback
 import com.edumind.app.data.model.request.AskQuestionRequest
+import com.edumind.app.data.model.request.FeedbackRequest
 import com.edumind.app.data.model.response.ChatAnswer
+import com.edumind.app.data.model.response.ChatHistoryPage
 import com.edumind.app.data.model.response.toChatAnswer
+import com.edumind.app.data.model.response.toChatMessage
 import com.edumind.app.data.remote.api.AIApiService
 import com.edumind.app.util.ApiErrorParser
 import com.edumind.app.util.NetworkException
@@ -20,17 +24,57 @@ class RemoteAIRepository @Inject constructor(
     override suspend fun ask(
         lessonId: String,
         question: String,
-        videoPositionSeconds: Float
+        videoPositionSeconds: Float,
+        chatHistoryIds: List<String>?
     ): Result<ChatAnswer> {
         return execute("Không thể gửi câu hỏi tới AI.") {
             aiApiService.ask(
                 lessonId = lessonId,
                 request = AskQuestionRequest(
                     question = question,
-                    videoPositionSeconds = videoPositionSeconds
+                    videoPositionSeconds = videoPositionSeconds,
+                    chatHistoryIds = chatHistoryIds?.takeIf { it.isNotEmpty() }
                 )
             )
-        }.map { it.toChatAnswer() }
+        }.mapCatching { wrapper ->
+            val dto = wrapper.data ?: throw IllegalStateException("Phản hồi AI không hợp lệ.")
+            dto.toChatAnswer()
+        }
+    }
+
+    override suspend fun getChatHistory(
+        lessonId: String,
+        page: Int,
+        pageSize: Int
+    ): Result<ChatHistoryPage> {
+        return execute("Không thể tải lịch sử chat.") {
+            aiApiService.getChatHistory(
+                lessonId = lessonId,
+                page = page,
+                pageSize = pageSize,
+                order = "desc"
+            )
+        }.map { dto ->
+            val chronological = dto.data.asReversed().map { it.toChatMessage() }
+            ChatHistoryPage(
+                messages = chronological,
+                total = dto.total,
+                questionsRemaining = dto.questionsRemaining,
+                dailyLimit = dto.dailyLimit
+            )
+        }
+    }
+
+    override suspend fun getSuggestedQuestions(lessonId: String): Result<List<String>> {
+        return execute("Không thể tải gợi ý câu hỏi.") {
+            aiApiService.getSuggestedQuestions(lessonId)
+        }.map { it.data }
+    }
+
+    override suspend fun sendFeedback(messageId: String, feedback: AiFeedback): Result<Unit> {
+        return execute("Không thể gửi phản hồi.") {
+            aiApiService.sendFeedback(messageId, FeedbackRequest(feedback))
+        }.map { Unit }
     }
 
     private suspend fun <T> execute(
@@ -43,7 +87,20 @@ class RemoteAIRepository @Inject constructor(
             when {
                 response.isSuccessful && body != null -> Result.success(body)
                 response.isSuccessful -> Result.failure(Exception(defaultMessage))
-                else -> Result.failure(ApiErrorParser.parseError(response.code(), response.errorBody()))
+                else -> {
+                    val parsed = ApiErrorParser.parseError(response.code(), response.errorBody())
+                    if (response.code() == 429 && parsed.errorCode == "RATE_LIMITED") {
+                        val retryAfter = response.headers()["Retry-After"]?.toIntOrNull()
+                        val msg = if (retryAfter != null && retryAfter > 0) {
+                            "Bạn đang hỏi quá nhanh. Vui lòng thử lại sau $retryAfter giây."
+                        } else {
+                            "Bạn đang hỏi quá nhanh. Vui lòng chờ một lát rồi thử lại."
+                        }
+                        Result.failure(RateLimitedException(retryAfter, msg))
+                    } else {
+                        Result.failure(parsed)
+                    }
+                }
             }
         } catch (e: CancellationException) {
             throw e

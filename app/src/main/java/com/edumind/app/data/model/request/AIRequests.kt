@@ -4,7 +4,8 @@ import com.google.gson.annotations.SerializedName
 
 data class AskQuestionRequest(
     @SerializedName("question") val question: String,
-    @SerializedName("video_position_seconds") val videoPositionSeconds: Float
+    @SerializedName("video_position_seconds") val videoPositionSeconds: Float,
+    @SerializedName("chat_history_ids") val chatHistoryIds: List<String>? = null
 )
 
 enum class AiFeedback {

@@ -17,6 +17,14 @@ import javax.inject.Inject
 import javax.inject.Named
 import javax.inject.Singleton
 
+data class QuotaSnapshot(
+    val remaining: Int,
+    val dailyLimit: Int
+) {
+    val canAsk: Boolean
+        get() = remaining > 0
+}
+
 @Singleton
 class QuotaTracker @Inject constructor(
     @Named(QuotaTracker.STORE_NAME) private val dataStore: DataStore<Preferences>,
@@ -42,6 +50,24 @@ class QuotaTracker @Inject constructor(
             prefs[DAILY_LIMIT] = limit
             prefs[DATE_KEY] = todayKey()
             prefs[USED_TODAY] = (limit - remaining).coerceIn(0, limit)
+        }
+    }
+
+    suspend fun snapshot(): QuotaSnapshot {
+        val prefs = readPreferences()
+        val limit = readLimit(prefs)
+        val used = readUsed(prefs).coerceIn(0, limit)
+        return QuotaSnapshot(
+            remaining = (limit - used).coerceAtLeast(0),
+            dailyLimit = limit
+        )
+    }
+
+    suspend fun clear() {
+        update { prefs ->
+            prefs.remove(USED_TODAY)
+            prefs.remove(DATE_KEY)
+            prefs.remove(DAILY_LIMIT)
         }
     }
 

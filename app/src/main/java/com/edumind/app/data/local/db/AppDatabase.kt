@@ -23,7 +23,7 @@ import com.edumind.app.data.local.db.entity.SubtitleCacheEntity
         PlaybackPositionEntity::class,
         SubtitleCacheEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -72,6 +72,14 @@ abstract class AppDatabase : RoomDatabase() {
                         PRIMARY KEY(`lesson_id`)
                     )
                     """.trimIndent()
+                )
+            }
+        }
+
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE `chat_history` ADD COLUMN `is_out_of_scope` INTEGER NOT NULL DEFAULT 0"
                 )
             }
         }
