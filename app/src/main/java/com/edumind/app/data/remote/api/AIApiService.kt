@@ -2,7 +2,7 @@ package com.edumind.app.data.remote.api
 
 import com.edumind.app.data.model.request.AskQuestionRequest
 import com.edumind.app.data.model.request.FeedbackRequest
-import com.edumind.app.data.model.response.ChatAnswerDto
+import com.edumind.app.data.model.response.ChatAnswerWrapperResponse
 import com.edumind.app.data.model.response.ChatHistoryResponse
 import com.edumind.app.data.model.response.FeedbackResponse
 import com.edumind.app.data.model.response.SuggestedQuestionsResponse
@@ -19,13 +19,14 @@ interface AIApiService {
     suspend fun ask(
         @Path("lesson_id") lessonId: String,
         @Body request: AskQuestionRequest
-    ): Response<ChatAnswerDto>
+    ): Response<ChatAnswerWrapperResponse>
 
     @GET("lessons/{lesson_id}/chat-history")
     suspend fun getChatHistory(
         @Path("lesson_id") lessonId: String,
         @Query("page") page: Int = 1,
-        @Query("page_size") pageSize: Int = 50
+        @Query("page_size") pageSize: Int = 50,
+        @Query("order") order: String = "desc"
     ): Response<ChatHistoryResponse>
 
     @GET("lessons/{lesson_id}/suggested-questions")

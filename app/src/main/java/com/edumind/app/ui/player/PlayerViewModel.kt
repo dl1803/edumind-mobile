@@ -515,6 +515,11 @@ class PlayerViewModel @Inject constructor(
         saveCurrentProgress()
     }
 
+    fun seekAndPlay(positionMs: Long) {
+        seekTo(positionMs)
+        exoPlayer.play()
+    }
+
     fun seekRelative(offsetMs: Long) {
         val target = exoPlayer.currentPosition + offsetMs
         seekTo(target)
