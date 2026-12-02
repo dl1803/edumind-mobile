@@ -21,27 +21,28 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -52,21 +53,29 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.edumind.app.data.model.request.AiFeedback
 import com.edumind.app.data.model.response.ChatMessage
 import com.edumind.app.data.model.response.ChatMessageStatus
 import com.edumind.app.data.model.response.ChatRole
 import com.edumind.app.data.model.response.Citation
+import com.edumind.app.ui.common.OfflineBanner
+import com.edumind.app.ui.common.SkeletonLines
 import com.edumind.app.ui.theme.EduMindFontFamily
 import com.edumind.app.ui.theme.EduMindTheme
+import com.edumind.app.ui.theme.Error200
+import com.edumind.app.ui.theme.Error50
+import com.edumind.app.ui.theme.Error600
+import com.edumind.app.ui.theme.Error700
 import com.edumind.app.ui.theme.NebulaGradient
 import com.edumind.app.ui.theme.NebulaPurple
 import com.edumind.app.ui.theme.Neutral100
@@ -74,6 +83,7 @@ import com.edumind.app.ui.theme.Neutral200
 import com.edumind.app.ui.theme.Neutral400
 import com.edumind.app.ui.theme.Neutral500
 import com.edumind.app.ui.theme.Neutral600
+import com.edumind.app.ui.theme.Neutral700
 import com.edumind.app.ui.theme.Neutral900
 import com.edumind.app.ui.theme.Neutral950
 import com.edumind.app.ui.theme.Primary200
@@ -96,7 +106,10 @@ fun ChatAIScreen(
     onSend: () -> Unit,
     onRetry: () -> Unit,
     onCitationClick: (Long) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onSuggestionClick: (String) -> Unit = {},
+    onFeedback: (String, AiFeedback) -> Unit = { _, _ -> },
+    onRetryHistory: () -> Unit = {}
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -116,6 +129,9 @@ fun ChatAIScreen(
             onRetry = onRetry,
             onCitationClick = onCitationClick,
             onClose = onDismiss,
+            onSuggestionClick = onSuggestionClick,
+            onFeedback = onFeedback,
+            onRetryHistory = onRetryHistory,
             modifier = Modifier
                 .fillMaxHeight(SHEET_HEIGHT_FRACTION)
                 .fillMaxWidth()
@@ -133,7 +149,10 @@ fun ChatAISheetContent(
     onRetry: () -> Unit,
     onCitationClick: (Long) -> Unit,
     onClose: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onSuggestionClick: (String) -> Unit = {},
+    onFeedback: (String, AiFeedback) -> Unit = { _, _ -> },
+    onRetryHistory: () -> Unit = {}
 ) {
     Box(
         modifier = modifier,
@@ -148,7 +167,15 @@ fun ChatAISheetContent(
                 .border(1.dp, Primary200.copy(alpha = 0.8f), RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
         ) {
             Spacer(modifier = Modifier.height(18.dp))
-            ChatHeader()
+            ChatHeader(
+                remaining = state.remaining,
+                dailyLimit = state.dailyLimit,
+                isQuotaExceeded = state.isQuotaExceeded
+            )
+            OfflineBanner(
+                isOffline = state.isOffline,
+                message = "Không có kết nối internet. Bạn chỉ có thể xem lịch sử chat."
+            )
 
             Box(
                 modifier = Modifier
@@ -156,20 +183,49 @@ fun ChatAISheetContent(
                     .fillMaxWidth()
                     .background(Color.White)
             ) {
-                if (state.messages.isEmpty()) {
-                    ChatEmptyState(onSuggestionClick = onInputChange)
-                } else {
-                    ChatMessageList(
-                        state = state,
-                        onRetry = onRetry,
-                        onCitationClick = onCitationClick
-                    )
+                when {
+                    state.isHistoryLoading && state.messages.isEmpty() -> {
+                        HistoryLoadingSkeleton()
+                    }
+                    state.historyError != null && state.messages.isEmpty() -> {
+                        HistoryErrorState(
+                            message = state.historyError,
+                            onRetry = onRetryHistory
+                        )
+                    }
+                    state.messages.isEmpty() && state.isQuotaExceeded -> {
+                        EmptyQuotaExceededState()
+                    }
+                    state.messages.isEmpty() -> {
+                        ChatEmptyState(
+                            suggestions = state.suggestions,
+                            showSuggestions = !state.isOffline && !state.isQuotaExceeded && state.suggestions.isNotEmpty(),
+                            onSuggestionClick = onSuggestionClick
+                        )
+                    }
+                    else -> {
+                        ChatMessageList(
+                            state = state,
+                            onRetry = onRetry,
+                            onCitationClick = onCitationClick,
+                            onFeedback = onFeedback
+                        )
+                    }
                 }
+            }
+
+            if (state.isQuotaExceeded) {
+                QuotaExceededBanner()
             }
 
             ChatInputBar(
                 input = state.input,
                 canSend = state.canSend,
+                isInputEnabled = state.isInputEnabled,
+                isQuotaExceeded = state.isQuotaExceeded,
+                isOffline = state.isOffline,
+                isTyping = state.isTyping,
+                trimmedLength = state.trimmedLength,
                 currentPositionMs = currentPositionMs,
                 onInputChange = onInputChange,
                 onSend = onSend
@@ -201,7 +257,15 @@ fun ChatAISheetContent(
 }
 
 @Composable
-private fun ChatHeader() {
+private fun ChatHeader(
+    remaining: Int,
+    dailyLimit: Int,
+    isQuotaExceeded: Boolean
+) {
+    val badgeBg = if (isQuotaExceeded) Error50 else Primary50
+    val badgeBorder = if (isQuotaExceeded) Error200 else Primary200
+    val badgeText = if (isQuotaExceeded) Error700 else Primary700
+
     Column(modifier = Modifier.fillMaxWidth().background(Color.White)) {
         Row(
             modifier = Modifier
@@ -234,17 +298,17 @@ private fun ChatHeader() {
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Primary50)
-                    .border(1.dp, Primary200, RoundedCornerShape(12.dp))
+                    .background(badgeBg)
+                    .border(1.dp, badgeBorder, RoundedCornerShape(12.dp))
                     .padding(horizontal = 10.dp, vertical = 3.dp)
             ) {
                 Text(
-                    text = "50/50 câu hôm nay",
+                    text = "$remaining/$dailyLimit câu hôm nay",
                     fontFamily = FontFamily.Monospace,
                     fontSize = 10.sp,
                     lineHeight = 14.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Primary700
+                    color = badgeText
                 )
             }
         }
@@ -258,16 +322,99 @@ private fun ChatHeader() {
 }
 
 @Composable
-private fun ChatEmptyState(onSuggestionClick: (String) -> Unit) {
+private fun HistoryLoadingSkeleton() {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        repeat(3) {
+            SkeletonLines(lines = 3)
+        }
+    }
+}
+
+@Composable
+private fun HistoryErrorState(
+    message: String,
+    onRetry: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(
+            imageVector = Icons.Default.ErrorOutline,
+            contentDescription = null,
+            tint = Error600,
+            modifier = Modifier.size(32.dp)
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = Neutral700,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        OutlinedButton(onClick = onRetry) {
+            Text(text = "Thử lại")
+        }
+    }
+}
+
+@Composable
+private fun EmptyQuotaExceededState() {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(
+            imageVector = Icons.Default.WarningAmber,
+            contentDescription = null,
+            tint = Error600,
+            modifier = Modifier.size(32.dp)
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(
+            text = "Bạn đã dùng hết lượt hỏi AI hôm nay.",
+            style = MaterialTheme.typography.titleMedium,
+            color = Neutral900,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = "Lượt hỏi sẽ tự động làm mới lúc 00:00.",
+            style = MaterialTheme.typography.bodySmall,
+            color = Neutral600,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
+private fun ChatEmptyState(
+    suggestions: List<String>,
+    showSuggestions: Boolean,
+    onSuggestionClick: (String) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
         Text(
-            text = "Chào bạn, Nguyễn Văn A! 👋",
+            text = "Chào bạn! 👋",
             fontFamily = EduMindFontFamily,
             fontSize = 16.sp,
             lineHeight = 22.sp,
@@ -276,7 +423,7 @@ private fun ChatEmptyState(onSuggestionClick: (String) -> Unit) {
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "Mình là EduAI Trợ giảng nắm vững bài giảng của ThS. Nguyễn Hoàng Nam. Hãy đặt câu hỏi theo ngữ cảnh bài học!",
+            text = "Mình là EduAI Trợ giảng. Hãy đặt câu hỏi theo ngữ cảnh bài học!",
             fontFamily = EduMindFontFamily,
             fontSize = 12.sp,
             lineHeight = 18.sp,
@@ -285,51 +432,40 @@ private fun ChatEmptyState(onSuggestionClick: (String) -> Unit) {
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = 12.dp)
         )
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier.padding(start = 2.dp, bottom = 2.dp)
+        if (showSuggestions) {
+            Spacer(modifier = Modifier.height(16.dp))
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    text = "GỢI Ý CÂU HỎI NHANH:",
-                    fontFamily = EduMindFontFamily,
-                    fontSize = 10.sp,
-                    lineHeight = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Primary700
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.padding(start = 2.dp, bottom = 2.dp)
+                ) {
+                    Text(
+                        text = "GỢI Ý CÂU HỎI NHANH:",
+                        fontFamily = EduMindFontFamily,
+                        fontSize = 10.sp,
+                        lineHeight = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Primary700
+                    )
+                }
+
+                suggestions.forEach { suggestion ->
+                    SuggestionCard(
+                        text = suggestion,
+                        onClick = { onSuggestionClick(suggestion) }
+                    )
+                }
             }
-
-            SuggestionCard(
-                icon = Icons.Default.Lightbulb,
-                text = "Tại sao Python không cần khai báo int, float?",
-                onClick = { onSuggestionClick("Tại sao Python không cần khai báo int, float?") }
-            )
-
-            SuggestionCard(
-                icon = Icons.AutoMirrored.Filled.MenuBook,
-                text = "Tóm tắt 3 quy tắc đặt tên biến PEP 8",
-                onClick = { onSuggestionClick("Tóm tắt 3 quy tắc đặt tên biến PEP 8") }
-            )
-
-            SuggestionCard(
-                icon = Icons.Default.Code,
-                text = "Cho ví dụ về ép kiểu type casting",
-                onClick = { onSuggestionClick("Cho ví dụ về ép kiểu type casting") }
-            )
         }
     }
 }
 
 @Composable
 private fun SuggestionCard(
-    icon: ImageVector,
     text: String,
     onClick: () -> Unit
 ) {
@@ -357,7 +493,7 @@ private fun SuggestionCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Icon(
-                    imageVector = icon,
+                    imageVector = Icons.Default.Lightbulb,
                     contentDescription = null,
                     tint = Primary700,
                     modifier = Modifier.size(16.dp)
@@ -386,7 +522,8 @@ private fun SuggestionCard(
 private fun ChatMessageList(
     state: ChatUiState,
     onRetry: () -> Unit,
-    onCitationClick: (Long) -> Unit
+    onCitationClick: (Long) -> Unit,
+    onFeedback: (String, AiFeedback) -> Unit
 ) {
     val listState = rememberLazyListState()
     val isImeVisible = WindowInsets.isImeVisible
@@ -406,8 +543,18 @@ private fun ChatMessageList(
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        items(items = state.messages, key = { it.id }) { message ->
-            ChatBubble(message = message, onCitationClick = onCitationClick)
+        itemsIndexed(
+            items = state.messages,
+            key = { index, message -> "${index}_${message.id}" }
+        ) { _, message ->
+            ChatBubble(
+                message = message,
+                onCitationClick = onCitationClick,
+                selectedFeedback = state.feedback[message.id],
+                isFeedbackLocked = message.id in state.lockedFeedbackIds,
+                isFeedbackEnabled = !state.isOffline,
+                onFeedback = { fb -> onFeedback(message.id, fb) }
+            )
         }
         if (state.isTyping) {
             item(key = TYPING_ITEM_KEY) {
@@ -416,8 +563,47 @@ private fun ChatMessageList(
         }
         state.error?.let { errorMessage ->
             item(key = ERROR_ITEM_KEY) {
-                ChatErrorBubble(message = errorMessage, onRetry = onRetry)
+                ChatErrorBubble(
+                    message = errorMessage,
+                    canRetry = state.canRetryLastError,
+                    onRetry = onRetry
+                )
             }
+        }
+    }
+}
+
+@Composable
+private fun QuotaExceededBanner() {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color.White)
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(Error50)
+            .border(1.dp, Error200, RoundedCornerShape(12.dp))
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Default.WarningAmber,
+            contentDescription = null,
+            tint = Error600,
+            modifier = Modifier.size(20.dp)
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = "Đã hết lượt hỏi AI hôm nay",
+                style = MaterialTheme.typography.bodyLarge,
+                color = Error700
+            )
+            Text(
+                text = "Tự động làm mới vào 00:00 hằng ngày.",
+                style = MaterialTheme.typography.bodySmall,
+                color = Error700
+            )
         }
     }
 }
@@ -426,6 +612,11 @@ private fun ChatMessageList(
 private fun ChatInputBar(
     input: String,
     canSend: Boolean,
+    isInputEnabled: Boolean,
+    isQuotaExceeded: Boolean,
+    isOffline: Boolean,
+    isTyping: Boolean,
+    trimmedLength: Int,
     currentPositionMs: Long,
     onInputChange: (String) -> Unit,
     onSend: () -> Unit
@@ -435,6 +626,13 @@ private fun ChatInputBar(
     val minutes = totalSeconds / 60
     val seconds = totalSeconds % 60
     val formattedTime = String.format("%02d:%02d", minutes, seconds)
+
+    val placeholderText = when {
+        isQuotaExceeded -> "Đã hết lượt hỏi hôm nay"
+        isOffline -> "Đang ngoại tuyến"
+        isTyping -> "AI đang soạn câu trả lời..."
+        else -> "Hỏi EduAI về bài học tại $formattedTime..."
+    }
 
     Column(
         modifier = Modifier
@@ -459,7 +657,7 @@ private fun ChatInputBar(
                     .clip(RoundedCornerShape(24.dp))
                     .background(Neutral100)
                     .border(1.dp, Neutral200, RoundedCornerShape(24.dp))
-                    .clickable { keyboardController?.show() }
+                    .clickable(enabled = isInputEnabled) { keyboardController?.show() }
                     .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -467,35 +665,27 @@ private fun ChatInputBar(
                 Icon(
                     imageVector = Icons.Default.AccessTime,
                     contentDescription = null,
-                    tint = Primary700,
+                    tint = if (isInputEnabled) Primary700 else Neutral400,
                     modifier = Modifier.size(18.dp)
                 )
 
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .clickable { keyboardController?.show() }
+                        .clickable(enabled = isInputEnabled) { keyboardController?.show() }
                 ) {
                     if (input.isEmpty()) {
                         Text(
-                            text = "Hỏi EduAI về bài học tại $formattedTime...",
-                            fontFamily = EduMindFontFamily,
-                            fontSize = 13.sp,
-                            lineHeight = 18.sp,
-                            fontWeight = FontWeight.Normal,
+                            text = placeholderText,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = Neutral400
                         )
                     }
                     BasicTextField(
                         value = input,
                         onValueChange = onInputChange,
-                        textStyle = TextStyle(
-                            fontFamily = EduMindFontFamily,
-                            fontSize = 13.sp,
-                            lineHeight = 18.sp,
-                            fontWeight = FontWeight.Normal,
-                            color = Neutral900
-                        ),
+                        enabled = isInputEnabled,
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = Neutral900),
                         cursorBrush = SolidColor(Primary700),
                         maxLines = 3,
                         keyboardOptions = KeyboardOptions(
@@ -538,11 +728,34 @@ private fun ChatInputBar(
                     )
                 }
             }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp, start = 4.dp, end = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (input.isNotBlank() && trimmedLength < ChatUiState.MIN_QUESTION_LENGTH) {
+                    Text(
+                        text = "Tối thiểu 5 ký tự",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Neutral500
+                    )
+                } else {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+                Text(
+                    text = "${input.length}/${ChatUiState.MAX_QUESTION_LENGTH}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (input.length >= ChatUiState.MAX_QUESTION_LENGTH) Error600 else Neutral500
+                )
+            }
         }
     }
 }
 
-@Preview(name = "M-13 AI Chat - Trạng thái hội thoại", showBackground = true, heightDp = 680)
+@Preview(name = "M-13 AI Chat - Hội thoại, ngoài phạm vi & feedback", showBackground = true, heightDp = 680)
 @Composable
 private fun ChatAIScreenPreview() {
     EduMindTheme {
@@ -572,14 +785,15 @@ private fun ChatAIScreenPreview() {
                         ),
                         ChatMessage(
                             id = "3",
-                            role = ChatRole.USER,
-                            text = "Giải thích thêm về ép kiểu float sang int giúp tôi với!",
-                            status = ChatMessageStatus.ERROR
+                            role = ChatRole.AI,
+                            text = "Nội dung này không nằm trong phạm vi bài giảng hiện tại nên mình chưa thể trả lời.",
+                            status = ChatMessageStatus.SENT,
+                            isOutOfScope = true
                         )
                     ),
-                    input = "Toán tử chia lấy dư trong Python dùng ký hiệu nào?",
-                    isTyping = true,
-                    error = "AI đang gặp sự cố"
+                    input = "Toán tử chia lấy dư?",
+                    remaining = 47,
+                    feedback = mapOf("2" to AiFeedback.UP)
                 ),
                 onInputChange = {},
                 onSend = {},
@@ -592,7 +806,7 @@ private fun ChatAIScreenPreview() {
     }
 }
 
-@Preview(name = "M-13 AI Chat - Trạng thái rỗng (Chuẩn Prototype)", showBackground = true, heightDp = 680)
+@Preview(name = "M-13 AI Chat - Trạng thái rỗng có gợi ý", showBackground = true, heightDp = 680)
 @Composable
 private fun ChatAIEmptyPreview() {
     EduMindTheme {
@@ -603,7 +817,89 @@ private fun ChatAIEmptyPreview() {
                 .padding(horizontal = 8.dp, vertical = 12.dp)
         ) {
             ChatAISheetContent(
-                state = ChatUiState(),
+                state = ChatUiState(
+                    suggestions = listOf(
+                        "Tại sao Python không cần khai báo kiểu biến?",
+                        "Tóm tắt 3 quy tắc đặt tên biến PEP 8",
+                        "Cho ví dụ về ép kiểu dữ liệu trong bài giảng"
+                    )
+                ),
+                onInputChange = {},
+                onSend = {},
+                onRetry = {},
+                onCitationClick = {},
+                onClose = {},
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+    }
+}
+
+@Preview(name = "M-13 AI Chat - Hết lượt", showBackground = true, heightDp = 680)
+@Composable
+private fun ChatAIQuotaExceededPreview() {
+    EduMindTheme {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.75f))
+                .padding(horizontal = 8.dp, vertical = 12.dp)
+        ) {
+            ChatAISheetContent(
+                state = ChatUiState(
+                    remaining = 0,
+                    dailyLimit = 50,
+                    messages = listOf(
+                        ChatMessage(
+                            id = "1",
+                            role = ChatRole.USER,
+                            text = "Tóm tắt nội dung bài giảng giúp mình"
+                        ),
+                        ChatMessage(
+                            id = "2",
+                            role = ChatRole.AI,
+                            text = "Bài giảng trình bày về biến và kiểu dữ liệu trong Python."
+                        )
+                    )
+                ),
+                onInputChange = {},
+                onSend = {},
+                onRetry = {},
+                onCitationClick = {},
+                onClose = {},
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+    }
+}
+
+@Preview(name = "M-13 AI Chat - Offline", showBackground = true, heightDp = 680)
+@Composable
+private fun ChatAIOfflinePreview() {
+    EduMindTheme {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.75f))
+                .padding(horizontal = 8.dp, vertical = 12.dp)
+        ) {
+            ChatAISheetContent(
+                state = ChatUiState(
+                    isOffline = true,
+                    remaining = 48,
+                    messages = listOf(
+                        ChatMessage(
+                            id = "1",
+                            role = ChatRole.USER,
+                            text = "Tóm tắt nội dung bài giảng giúp mình"
+                        ),
+                        ChatMessage(
+                            id = "2",
+                            role = ChatRole.AI,
+                            text = "Bài giảng trình bày về biến và kiểu dữ liệu trong Python."
+                        )
+                    )
+                ),
                 onInputChange = {},
                 onSend = {},
                 onRetry = {},
