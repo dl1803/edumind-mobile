@@ -20,15 +20,22 @@ import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SmartToy
-import androidx.compose.material.icons.filled.WarningAmber
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.ThumbDown
 import androidx.compose.material.icons.outlined.ThumbUp
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ThumbDown
 import androidx.compose.material.icons.rounded.ThumbUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,14 +43,17 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import com.edumind.app.data.model.request.AiFeedback
 import com.edumind.app.data.model.response.ChatMessage
 import com.edumind.app.data.model.response.ChatRole
@@ -165,6 +175,7 @@ private fun AiBubble(
 
             if (message.id.isNotBlank()) {
                 FeedbackRow(
+                    textToCopy = message.text,
                     selectedFeedback = selectedFeedback,
                     isFeedbackLocked = isFeedbackLocked,
                     isFeedbackEnabled = isFeedbackEnabled,
@@ -190,7 +201,7 @@ private fun OutOfScopeBubble(message: ChatMessage) {
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Icon(
-                imageVector = Icons.Default.WarningAmber,
+                imageVector = Icons.Outlined.Info,
                 contentDescription = null,
                 tint = Warning700,
                 modifier = Modifier.size(16.dp)
@@ -304,11 +315,22 @@ private fun StandardAiBubble(
 
 @Composable
 private fun FeedbackRow(
+    textToCopy: String,
     selectedFeedback: AiFeedback?,
     isFeedbackLocked: Boolean,
     isFeedbackEnabled: Boolean,
     onFeedback: (AiFeedback) -> Unit
 ) {
+    val clipboardManager = LocalClipboardManager.current
+    var copied by remember { mutableStateOf(false) }
+
+    LaunchedEffect(copied) {
+        if (copied) {
+            delay(1_500L)
+            copied = false
+        }
+    }
+
     val buttonsEnabled = isFeedbackEnabled && !isFeedbackLocked
     val upSelected = selectedFeedback == AiFeedback.UP
     val downSelected = selectedFeedback == AiFeedback.DOWN
@@ -318,6 +340,17 @@ private fun FeedbackRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
+        FeedbackIconButton(
+            icon = if (copied) Icons.Rounded.Check else Icons.Outlined.ContentCopy,
+            contentDescription = if (copied) "Đã sao chép" else "Sao chép câu trả lời",
+            selected = copied,
+            locked = false,
+            enabled = true,
+            onClick = {
+                clipboardManager.setText(AnnotatedString(textToCopy))
+                copied = true
+            }
+        )
         FeedbackIconButton(
             icon = if (upSelected) Icons.Rounded.ThumbUp else Icons.Outlined.ThumbUp,
             contentDescription = "Đánh giá hữu ích",

@@ -1,5 +1,6 @@
 package com.edumind.app.ui.ai
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -51,8 +52,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
@@ -80,6 +86,7 @@ import com.edumind.app.ui.theme.NebulaGradient
 import com.edumind.app.ui.theme.NebulaPurple
 import com.edumind.app.ui.theme.Neutral100
 import com.edumind.app.ui.theme.Neutral200
+import com.edumind.app.ui.theme.Neutral300
 import com.edumind.app.ui.theme.Neutral400
 import com.edumind.app.ui.theme.Neutral500
 import com.edumind.app.ui.theme.Neutral600
@@ -376,12 +383,7 @@ private fun EmptyQuotaExceededState() {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Icon(
-            imageVector = Icons.Default.WarningAmber,
-            contentDescription = null,
-            tint = Error600,
-            modifier = Modifier.size(32.dp)
-        )
+        DormantAiSparklesIcon()
         Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = "Bạn đã dùng hết lượt hỏi AI hôm nay.",
@@ -396,6 +398,64 @@ private fun EmptyQuotaExceededState() {
             color = Neutral600,
             textAlign = TextAlign.Center
         )
+    }
+}
+
+@Composable
+private fun DormantAiSparklesIcon(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier.size(width = 96.dp, height = 60.dp)) {
+        val w = size.width
+        val h = size.height
+
+        drawOval(
+            color = Neutral200.copy(alpha = 0.55f),
+            topLeft = Offset(w * 0.08f, h * 0.72f),
+            size = Size(w * 0.84f, h * 0.24f)
+        )
+        drawOval(
+            color = Neutral300.copy(alpha = 0.35f),
+            topLeft = Offset(w * 0.20f, h * 0.76f),
+            size = Size(w * 0.60f, h * 0.14f)
+        )
+
+        drawFourPointStar(
+            center = Offset(w * 0.44f, h * 0.64f),
+            radius = 15.dp.toPx(),
+            color = Neutral400,
+            rotationDeg = -18f
+        )
+        drawFourPointStar(
+            center = Offset(w * 0.69f, h * 0.71f),
+            radius = 10.dp.toPx(),
+            color = Neutral300,
+            rotationDeg = 24f
+        )
+        drawFourPointStar(
+            center = Offset(w * 0.26f, h * 0.74f),
+            radius = 7.dp.toPx(),
+            color = Neutral400.copy(alpha = 0.75f),
+            rotationDeg = -32f
+        )
+    }
+}
+
+private fun DrawScope.drawFourPointStar(
+    center: Offset,
+    radius: Float,
+    color: Color,
+    rotationDeg: Float
+) {
+    val inner = radius * 0.24f
+    val path = Path().apply {
+        moveTo(center.x, center.y - radius)
+        quadraticBezierTo(center.x + inner, center.y - inner, center.x + radius, center.y)
+        quadraticBezierTo(center.x + inner, center.y + inner, center.x, center.y + radius)
+        quadraticBezierTo(center.x - inner, center.y + inner, center.x - radius, center.y)
+        quadraticBezierTo(center.x - inner, center.y - inner, center.x, center.y - radius)
+        close()
+    }
+    rotate(degrees = rotationDeg, pivot = center) {
+        drawPath(path = path, color = color)
     }
 }
 

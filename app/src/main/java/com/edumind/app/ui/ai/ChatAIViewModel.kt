@@ -212,15 +212,10 @@ class ChatAIViewModel @Inject constructor(
     fun onFeedback(messageId: String, selected: AiFeedback) {
         if (messageId.isBlank() || _uiState.value.isOffline) return
         val state = _uiState.value
-        if (messageId in state.lockedFeedbackIds) return
         val previous = state.feedback[messageId]
         if (previous == selected) return
-        val lockAfterChange = previous != null
         _uiState.update {
-            it.copy(
-                feedback = it.feedback + (messageId to selected),
-                lockedFeedbackIds = if (lockAfterChange) it.lockedFeedbackIds + messageId else it.lockedFeedbackIds
-            )
+            it.copy(feedback = it.feedback + (messageId to selected))
         }
         viewModelScope.launch {
             aiRepository.sendFeedback(messageId, selected).onFailure {
@@ -230,10 +225,7 @@ class ChatAIViewModel @Inject constructor(
                     } else {
                         current.feedback + (messageId to previous)
                     }
-                    current.copy(
-                        feedback = revertedFeedback,
-                        lockedFeedbackIds = if (lockAfterChange) current.lockedFeedbackIds - messageId else current.lockedFeedbackIds
-                    )
+                    current.copy(feedback = revertedFeedback)
                 }
             }
         }
