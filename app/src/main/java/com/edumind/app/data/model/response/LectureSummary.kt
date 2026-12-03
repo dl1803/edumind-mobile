@@ -17,5 +17,8 @@ data class LectureSummary(
 ) {
     val hasContent: Boolean
         get() = keyPoints.isNotEmpty() || sections.isNotEmpty() || rawSummary.isNotBlank()
+
+    fun toClipboardText(): String =
+        sections.joinToString(separator = "\n\n") { "${it.title}\n${it.content}" }
 }
 

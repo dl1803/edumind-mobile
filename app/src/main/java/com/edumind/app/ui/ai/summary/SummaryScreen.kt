@@ -182,6 +182,13 @@ fun SummarySheetContent(
                     )
                 }
 
+                is SummaryUiState.NotReady -> {
+                    SummaryErrorBody(
+                        message = state.message,
+                        onRetry = onRetry
+                    )
+                }
+
                 is SummaryUiState.Success -> {
                     SummarySuccessBody(
                         state = state,

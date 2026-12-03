@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.edumind.app.data.model.response.LectureSummary
 import com.edumind.app.repository.SummaryRepository
 import com.edumind.app.ui.navigation.Screen
+import com.edumind.app.util.AppException
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,6 +17,8 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 private const val GENERATE_ERROR_MESSAGE = "Không thể tạo bản tóm tắt. Vui lòng thử lại."
+private const val NOT_READY_DEFAULT_MESSAGE = "Nội dung bài giảng quá ngắn để tóm tắt."
+private val NOT_READY_ERROR_CODES = setOf("TRANSCRIPT_TOO_SHORT", "SUMMARY_TOO_SHORT")
 
 @HiltViewModel
 class SummaryViewModel @Inject constructor(
@@ -28,6 +31,7 @@ class SummaryViewModel @Inject constructor(
 
     private var currentLessonId = savedStateHandle.get<String>(Screen.ARG_LESSON_ID).orEmpty()
     private var loadJob: Job? = null
+    private var stateBeforeGenerate: SummaryUiState.Success? = null
 
     init {
         loadCached()
@@ -37,21 +41,31 @@ class SummaryViewModel @Inject constructor(
         if (lessonId.isBlank() || lessonId == currentLessonId) return
         loadJob?.cancel()
         currentLessonId = lessonId
+        stateBeforeGenerate = null
         _uiState.value = SummaryUiState.Empty
         loadCached()
     }
 
     fun onGenerate() {
-        if (currentLessonId.isBlank() || _uiState.value is SummaryUiState.Loading) return
+        val current = _uiState.value
+        if (currentLessonId.isBlank() || current is SummaryUiState.Loading) return
         loadJob?.cancel()
+        stateBeforeGenerate = current as? SummaryUiState.Success
         _uiState.value = SummaryUiState.Loading
         val lessonId = currentLessonId
         loadJob = viewModelScope.launch {
             repository.generateSummary(lessonId).fold(
                 onSuccess = { _uiState.value = it.toUiState() },
-                onFailure = { _uiState.value = SummaryUiState.Error(GENERATE_ERROR_MESSAGE) }
+                onFailure = { _uiState.value = it.toFailureState() }
             )
         }
+    }
+
+    fun onCancel() {
+        if (_uiState.value !is SummaryUiState.Loading) return
+        loadJob?.cancel()
+        _uiState.value = stateBeforeGenerate ?: SummaryUiState.Empty
+        stateBeforeGenerate = null
     }
 
     fun onRetry() = onGenerate()
@@ -85,6 +99,13 @@ class SummaryViewModel @Inject constructor(
             SummaryUiState.Success(summary = this, expandedSectionIds = sections.map { it.id }.toSet())
         } else {
             SummaryUiState.Empty
+        }
+
+    private fun Throwable.toFailureState(): SummaryUiState =
+        if (this is AppException && errorCode in NOT_READY_ERROR_CODES) {
+            SummaryUiState.NotReady(message.ifBlank { NOT_READY_DEFAULT_MESSAGE })
+        } else {
+            SummaryUiState.Error(GENERATE_ERROR_MESSAGE)
         }
 }
 
