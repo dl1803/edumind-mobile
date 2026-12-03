@@ -2,6 +2,7 @@ package com.edumind.app.repository
 
 import com.edumind.app.data.model.response.LectureSummary
 import com.edumind.app.data.model.response.SummarySection
+import com.edumind.app.util.AppException
 import kotlinx.coroutines.delay
 import java.io.IOException
 import java.time.Instant
@@ -23,17 +24,16 @@ class FakeSummaryRepository @Inject constructor() : SummaryRepository {
         if (lessonId == ERROR_LESSON_ID && failedLessons.add(lessonId)) {
             return Result.failure(IOException("Mock summary failure"))
         }
-        val generatedAt = Instant.now().toString()
-        if (lessonId == EMPTY_LESSON_ID) {
-            return Result.success(
-                LectureSummary(
-                    lessonId = lessonId,
-                    keyPoints = emptyList(),
-                    sections = emptyList(),
-                    generatedAt = generatedAt
+        if (lessonId == NOT_READY_LESSON_ID) {
+            return Result.failure(
+                AppException(
+                    httpCode = 400,
+                    errorCode = "TRANSCRIPT_TOO_SHORT",
+                    message = "Nội dung bài giảng quá ngắn để tóm tắt."
                 )
             )
         }
+        val generatedAt = Instant.now().toString()
         val summary = LectureSummary(
             lessonId = lessonId,
             keyPoints = MOCK_KEY_POINTS,
@@ -46,7 +46,7 @@ class FakeSummaryRepository @Inject constructor() : SummaryRepository {
     }
 
     companion object {
-        const val EMPTY_LESSON_ID = "summary_empty_lesson"
+        const val NOT_READY_LESSON_ID = "summary_not_ready_lesson"
         const val ERROR_LESSON_ID = "summary_error_lesson"
         private const val GENERATE_DELAY_MS = 1500L
 

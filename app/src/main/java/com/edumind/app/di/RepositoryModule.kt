@@ -8,7 +8,6 @@ import com.edumind.app.repository.ExerciseRepository
 import com.edumind.app.repository.FakeExerciseRepository
 import com.edumind.app.repository.FakeHomeRepository
 import com.edumind.app.repository.FakeProfileRepository
-import com.edumind.app.repository.FakeSummaryRepository
 import com.edumind.app.repository.HomeRepository
 import com.edumind.app.repository.LessonRepository
 import com.edumind.app.repository.LessonRepositoryImpl
@@ -19,7 +18,6 @@ import com.edumind.app.repository.ProgressRepository
 import com.edumind.app.repository.ProgressRepositoryImpl
 import com.edumind.app.repository.SubtitleRepository
 import com.edumind.app.repository.SubtitleRepositoryImpl
-import com.edumind.app.repository.SummaryRepository
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -77,12 +75,6 @@ abstract class RepositoryModule {
     abstract fun bindSubtitleRepository(
         subtitleRepositoryImpl: SubtitleRepositoryImpl
     ): SubtitleRepository
-
-    @Binds
-    @Singleton
-    abstract fun bindSummaryRepository(
-        fakeSummaryRepository: FakeSummaryRepository
-    ): SummaryRepository
 
     @Binds
     @Singleton
