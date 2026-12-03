@@ -11,5 +11,6 @@ sealed interface SummaryUiState {
     ) : SummaryUiState
     data class Error(val message: String) : SummaryUiState
     data class NotReady(val message: String) : SummaryUiState
+    data class QuotaExceeded(val message: String) : SummaryUiState
 }
 
