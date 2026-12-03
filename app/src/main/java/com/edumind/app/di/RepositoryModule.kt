@@ -7,6 +7,7 @@ import com.edumind.app.repository.CourseRepositoryImpl
 import com.edumind.app.repository.ExerciseRepository
 import com.edumind.app.repository.FakeExerciseRepository
 import com.edumind.app.repository.FakeHomeRepository
+import com.edumind.app.repository.FakeNotificationRepository
 import com.edumind.app.repository.FakeProfileRepository
 import com.edumind.app.repository.FakeSummaryRepository
 import com.edumind.app.repository.HomeRepository
@@ -14,6 +15,7 @@ import com.edumind.app.repository.LessonRepository
 import com.edumind.app.repository.LessonRepositoryImpl
 import com.edumind.app.repository.NoteRepository
 import com.edumind.app.repository.NoteRepositoryImpl
+import com.edumind.app.repository.NotificationRepository
 import com.edumind.app.repository.ProfileRepository
 import com.edumind.app.repository.ProgressRepository
 import com.edumind.app.repository.ProgressRepositoryImpl
@@ -89,4 +91,10 @@ abstract class RepositoryModule {
     abstract fun bindExerciseRepository(
         fakeExerciseRepository: FakeExerciseRepository
     ): ExerciseRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindNotificationRepository(
+        fakeNotificationRepository: FakeNotificationRepository
+    ): NotificationRepository
 }
