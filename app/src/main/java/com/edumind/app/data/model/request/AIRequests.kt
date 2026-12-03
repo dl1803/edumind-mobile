@@ -19,3 +19,9 @@ enum class AiFeedback {
 data class FeedbackRequest(
     @SerializedName("feedback") val feedback: AiFeedback
 )
+
+data class SummarizeRequest(
+    @SerializedName("scope") val scope: String = "full",
+    @SerializedName("chapter_id") val chapterId: String? = null,
+    @SerializedName("force_regenerate") val forceRegenerate: Boolean = false
+)

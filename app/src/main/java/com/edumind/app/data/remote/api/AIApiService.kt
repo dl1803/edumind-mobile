@@ -2,10 +2,12 @@ package com.edumind.app.data.remote.api
 
 import com.edumind.app.data.model.request.AskQuestionRequest
 import com.edumind.app.data.model.request.FeedbackRequest
+import com.edumind.app.data.model.request.SummarizeRequest
 import com.edumind.app.data.model.response.ChatAnswerWrapperResponse
 import com.edumind.app.data.model.response.ChatHistoryResponse
 import com.edumind.app.data.model.response.FeedbackResponse
 import com.edumind.app.data.model.response.SuggestedQuestionsResponse
+import com.edumind.app.data.model.response.SummarizeWrapperResponse
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
@@ -39,4 +41,10 @@ interface AIApiService {
         @Path("message_id") messageId: String,
         @Body request: FeedbackRequest
     ): Response<FeedbackResponse>
+
+    @POST("lessons/{lesson_id}/summarize")
+    suspend fun summarize(
+        @Path("lesson_id") lessonId: String,
+        @Body request: SummarizeRequest
+    ): Response<SummarizeWrapperResponse>
 }

@@ -7,10 +7,19 @@ import javax.inject.Singleton
 @Singleton
 class RemoteSummaryRepository @Inject constructor() : SummaryRepository {
 
-    override suspend fun getSummary(lessonId: String): Result<LectureSummary?> =
+    override suspend fun getSummary(
+        lessonId: String,
+        scope: String,
+        chapterId: String?
+    ): Result<LectureSummary?> =
         Result.failure(UnsupportedOperationException(NOT_IMPLEMENTED_MESSAGE))
 
-    override suspend fun generateSummary(lessonId: String): Result<LectureSummary> =
+    override suspend fun generateSummary(
+        lessonId: String,
+        scope: String,
+        chapterId: String?,
+        forceRegenerate: Boolean
+    ): Result<LectureSummary> =
         Result.failure(UnsupportedOperationException(NOT_IMPLEMENTED_MESSAGE))
 
     private companion object {
