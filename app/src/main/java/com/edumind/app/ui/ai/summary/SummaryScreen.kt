@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,18 +31,22 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.HourglassEmpty
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -49,12 +55,15 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -63,6 +72,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.edumind.app.data.model.response.LectureSummary
+import com.edumind.app.data.model.response.PlayerChapter
 import com.edumind.app.data.model.response.SummarySection
 import com.edumind.app.ui.player.PocPlayerState
 import com.edumind.app.ui.theme.EduMindFontFamily
@@ -70,6 +80,8 @@ import com.edumind.app.ui.theme.EduMindTheme
 import com.edumind.app.ui.theme.Error200
 import com.edumind.app.ui.theme.Error50
 import com.edumind.app.ui.theme.Error600
+import com.edumind.app.ui.theme.Info100
+import com.edumind.app.ui.theme.Info600
 import com.edumind.app.ui.theme.NebulaGradient
 import com.edumind.app.ui.theme.NebulaPurple
 import com.edumind.app.ui.theme.Neutral100
@@ -80,6 +92,7 @@ import com.edumind.app.ui.theme.Neutral50
 import com.edumind.app.ui.theme.Neutral500
 import com.edumind.app.ui.theme.Neutral600
 import com.edumind.app.ui.theme.Neutral700
+import com.edumind.app.ui.theme.Neutral800
 import com.edumind.app.ui.theme.Neutral900
 import com.edumind.app.ui.theme.Neutral950
 import com.edumind.app.ui.theme.Primary100
@@ -87,10 +100,13 @@ import com.edumind.app.ui.theme.Primary200
 import com.edumind.app.ui.theme.Primary300
 import com.edumind.app.ui.theme.Primary50
 import com.edumind.app.ui.theme.Primary700
-import com.edumind.app.ui.theme.Primary900
 import com.edumind.app.ui.theme.Primary950
-import com.edumind.app.ui.theme.Success600
+import com.edumind.app.ui.theme.Warning100
 import com.edumind.app.ui.theme.Warning600
+import kotlinx.coroutines.launch
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 private const val SHEET_HEIGHT_FRACTION = 0.82f
 
@@ -99,11 +115,17 @@ private const val SHEET_HEIGHT_FRACTION = 0.82f
 fun SummaryScreen(
     state: SummaryUiState,
     lessonTitle: String = "Bài 03: Biến & Kiểu dữ liệu cơ bản",
+    chapters: List<PlayerChapter> = emptyList(),
+    selectedScope: String = "full",
+    selectedChapterId: String? = null,
+    onSelectScope: (String, String?) -> Unit = { _, _ -> },
     onGenerate: () -> Unit,
+    onRegenerate: () -> Unit = onGenerate,
     onRetry: () -> Unit,
+    onCancel: () -> Unit = {},
     onToggleSection: (String) -> Unit = {},
     onTimestampClick: (Long) -> Unit,
-    onSaveToNotes: () -> Unit = {},
+    onSaveToNotes: (List<Pair<String, Float>>) -> Unit = {},
     onAskEduAI: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
@@ -113,7 +135,7 @@ fun SummaryScreen(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = Color.White,
+        containerColor = Color.Transparent,
         scrimColor = Color.Black.copy(alpha = 0.65f),
         dragHandle = null,
         windowInsets = WindowInsets(0)
@@ -121,8 +143,14 @@ fun SummaryScreen(
         SummarySheetContent(
             state = state,
             lessonTitle = lessonTitle,
+            chapters = chapters,
+            selectedScope = selectedScope,
+            selectedChapterId = selectedChapterId,
+            onSelectScope = onSelectScope,
             onGenerate = onGenerate,
+            onRegenerate = onRegenerate,
             onRetry = onRetry,
+            onCancel = onCancel,
             onToggleSection = onToggleSection,
             onTimestampClick = onTimestampClick,
             onSaveToNotes = onSaveToNotes,
@@ -139,32 +167,56 @@ fun SummaryScreen(
 fun SummarySheetContent(
     state: SummaryUiState,
     lessonTitle: String = "Bài 03: Biến & Kiểu dữ liệu cơ bản",
+    chapters: List<PlayerChapter> = emptyList(),
+    selectedScope: String = "full",
+    selectedChapterId: String? = null,
+    onSelectScope: (String, String?) -> Unit = { _, _ -> },
     onGenerate: () -> Unit,
+    onRegenerate: () -> Unit = onGenerate,
     onRetry: () -> Unit,
+    onCancel: () -> Unit = {},
     onToggleSection: (String) -> Unit = {},
     onTimestampClick: (Long) -> Unit,
-    onSaveToNotes: () -> Unit = {},
+    onSaveToNotes: (List<Pair<String, Float>>) -> Unit = {},
     onAskEduAI: () -> Unit = {},
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var showSaveModal by remember { mutableStateOf(false) }
+    val clipboardManager = LocalClipboardManager.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
 
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
             .background(Color.White)
+            .border(1.dp, Primary200, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             SummaryDragHandle(onClose = onClose)
             SummaryHeader(
-                isLoading = state is SummaryUiState.Loading
+                isLoading = state is SummaryUiState.Loading,
+                lessonTitle = lessonTitle
             )
             HorizontalDivider(
                 modifier = Modifier.fillMaxWidth(),
                 thickness = 1.dp,
-                color = Neutral200.copy(alpha = 0.8f)
+                color = Neutral200
             )
+            if (chapters.size > 1) {
+                SummaryScopeBar(
+                    chapters = chapters,
+                    selectedScope = selectedScope,
+                    selectedChapterId = selectedChapterId,
+                    onSelectScope = onSelectScope
+                )
+                HorizontalDivider(
+                    modifier = Modifier.fillMaxWidth(),
+                    thickness = 1.dp,
+                    color = Neutral200
+                )
+            }
 
             when (state) {
                 SummaryUiState.Empty -> {
@@ -172,7 +224,7 @@ fun SummarySheetContent(
                 }
 
                 SummaryUiState.Loading -> {
-                    SummaryLoadingBody()
+                    SummaryLoadingBody(onCancel = onCancel)
                 }
 
                 is SummaryUiState.Error -> {
@@ -183,19 +235,29 @@ fun SummarySheetContent(
                 }
 
                 is SummaryUiState.NotReady -> {
-                    SummaryErrorBody(
-                        message = state.message,
-                        onRetry = onRetry
-                    )
+                    SummaryNotReadyBody(message = state.message)
+                }
+
+                is SummaryUiState.QuotaExceeded -> {
+                    SummaryQuotaExceededBody(message = state.message)
                 }
 
                 is SummaryUiState.Success -> {
                     SummarySuccessBody(
                         state = state,
-                        lessonTitle = lessonTitle,
                         onToggleSection = onToggleSection,
                         onTimestampClick = onTimestampClick,
-                        onRegenerate = onGenerate,
+                        onRegenerate = onRegenerate,
+                        onCopy = {
+                            val text = state.summary.toClipboardText()
+                            if (text.isNotBlank()) {
+                                clipboardManager.setText(AnnotatedString(text))
+                                coroutineScope.launch {
+                                    snackbarHostState.currentSnackbarData?.dismiss()
+                                    snackbarHostState.showSnackbar("Đã sao chép tóm tắt")
+                                }
+                            }
+                        },
                         onOpenSaveNotes = { showSaveModal = true },
                         onAskEduAI = onAskEduAI
                     )
@@ -203,19 +265,41 @@ fun SummarySheetContent(
             }
         }
 
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 88.dp)
+        ) { data ->
+            Snackbar(
+                snackbarData = data,
+                shape = RoundedCornerShape(8.dp),
+                containerColor = Neutral800,
+                contentColor = Color.White
+            )
+        }
+
+        val currentSuccess = state as? SummaryUiState.Success
         AnimatedVisibility(
-            visible = showSaveModal,
+            visible = showSaveModal && currentSuccess != null,
             enter = fadeIn(),
             exit = fadeOut()
         ) {
-            SaveToNotesModal(
-                lessonTitle = lessonTitle,
-                onClose = { showSaveModal = false },
-                onSave = {
-                    showSaveModal = false
-                    onSaveToNotes()
-                }
-            )
+            if (currentSuccess != null) {
+                SaveToNotesModal(
+                    lessonTitle = lessonTitle,
+                    summary = currentSuccess.summary,
+                    onClose = { showSaveModal = false },
+                    onSave = { selectedNotes ->
+                        showSaveModal = false
+                        onSaveToNotes(selectedNotes)
+                        coroutineScope.launch {
+                            snackbarHostState.currentSnackbarData?.dismiss()
+                            snackbarHostState.showSnackbar("Đã lưu ${selectedNotes.size} mục vào Sổ ghi chú")
+                        }
+                    }
+                )
+            }
         }
     }
 }
@@ -241,23 +325,24 @@ private fun SummaryDragHandle(onClose: () -> Unit = {}) {
 @Composable
 private fun SummaryHeader(
     isLoading: Boolean,
-    remainingQuota: String = "Còn 8/10 lượt hôm nay"
+    lessonTitle: String
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+            .background(Primary50.copy(alpha = 0.7f))
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Row(
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(34.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .size(32.dp)
+                    .clip(RoundedCornerShape(12.dp))
                     .background(NebulaGradient),
                 contentAlignment = Alignment.Center
             ) {
@@ -265,32 +350,96 @@ private fun SummaryHeader(
                     imageVector = Icons.Filled.AutoAwesome,
                     contentDescription = null,
                     tint = Color.White,
-                    modifier = Modifier.size(17.dp)
+                    modifier = Modifier.size(16.dp)
                 )
             }
-            Text(
-                text = if (isLoading) "EduAI đang tóm tắt..." else "EduAI Tóm tắt bài giảng",
-                fontFamily = EduMindFontFamily,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                color = Primary950
-            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(1.dp)
+            ) {
+                Text(
+                    text = if (isLoading) "EduAI đang tóm tắt..." else "EduAI Tóm tắt bài giảng",
+                    fontFamily = EduMindFontFamily,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Primary950,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = if (isLoading) "Đang quét phụ đề video" else lessonTitle,
+                    fontFamily = EduMindFontFamily,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
+                    color = Neutral500,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
+    }
+}
 
-        Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(6.dp))
-                .background(Primary50)
-                .border(1.dp, Primary200, RoundedCornerShape(6.dp))
-                .padding(horizontal = 8.dp, vertical = 4.dp)
-        ) {
-            Text(
-                text = remainingQuota,
-                fontFamily = FontFamily.Monospace,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = Primary700
-            )
+@Composable
+private fun SummaryScopeBar(
+    chapters: List<PlayerChapter>,
+    selectedScope: String,
+    selectedChapterId: String?,
+    onSelectScope: (String, String?) -> Unit
+) {
+    LazyRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Neutral50)
+            .padding(vertical = 8.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        item {
+            val isFullSelected = selectedScope == "full"
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .then(
+                        if (isFullSelected) Modifier.background(NebulaGradient)
+                        else Modifier.background(Neutral200.copy(alpha = 0.7f))
+                    )
+                    .clickable { onSelectScope("full", null) }
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+            ) {
+                Text(
+                    text = "Toàn bộ bài giảng",
+                    fontFamily = EduMindFontFamily,
+                    fontSize = 12.sp,
+                    fontWeight = if (isFullSelected) FontWeight.Bold else FontWeight.Medium,
+                    color = if (isFullSelected) Color.White else Neutral700
+                )
+            }
+        }
+        items(chapters, key = { it.id }) { chapter ->
+            val isSelected = selectedScope == "chapter" && selectedChapterId == chapter.id
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .then(
+                        if (isSelected) Modifier.background(NebulaGradient)
+                        else Modifier.background(Neutral200.copy(alpha = 0.7f))
+                    )
+                    .clickable { onSelectScope("chapter", chapter.id) }
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+            ) {
+                Text(
+                    text = chapter.title,
+                    fontFamily = EduMindFontFamily,
+                    fontSize = 12.sp,
+                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                    color = if (isSelected) Color.White else Neutral700,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }
@@ -298,88 +447,37 @@ private fun SummaryHeader(
 @Composable
 private fun SummarySuccessBody(
     state: SummaryUiState.Success,
-    lessonTitle: String,
     onToggleSection: (String) -> Unit = {},
     onTimestampClick: (Long) -> Unit,
     onRegenerate: () -> Unit,
+    onCopy: () -> Unit,
     onOpenSaveNotes: () -> Unit,
     onAskEduAI: () -> Unit
 ) {
-    var selectedVersion by remember { mutableIntStateOf(1) }
-
     Column(modifier = Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Neutral50.copy(alpha = 0.5f))
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Text(
-                text = lessonTitle,
-                fontFamily = EduMindFontFamily,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Medium,
-                color = Neutral600,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = "Bản:",
-                    fontFamily = EduMindFontFamily,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = Neutral500
+        if (state.summary.isCached) {
+            formatGeneratedAt(state.summary.generatedAt)?.let { generatedAt ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Neutral50)
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                ) {
+                    Text(
+                        text = "Tạo lúc $generatedAt",
+                        fontFamily = EduMindFontFamily,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
+                        color = Neutral500
+                    )
+                }
+                HorizontalDivider(
+                    modifier = Modifier.fillMaxWidth(),
+                    thickness = 1.dp,
+                    color = Neutral200.copy(alpha = 0.8f)
                 )
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .then(
-                            if (selectedVersion == 1) Modifier.background(NebulaGradient)
-                            else Modifier.background(Neutral200.copy(alpha = 0.7f))
-                        )
-                        .clickable { selectedVersion = 1 }
-                        .padding(horizontal = 12.dp, vertical = 5.dp)
-                ) {
-                    Text(
-                        text = "Bản 1",
-                        fontFamily = EduMindFontFamily,
-                        fontSize = 11.sp,
-                        fontWeight = if (selectedVersion == 1) FontWeight.Bold else FontWeight.Medium,
-                        color = if (selectedVersion == 1) Color.White else Neutral700
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .then(
-                            if (selectedVersion == 2) Modifier.background(NebulaGradient)
-                            else Modifier.background(Neutral200.copy(alpha = 0.7f))
-                        )
-                        .clickable { selectedVersion = 2 }
-                        .padding(horizontal = 12.dp, vertical = 5.dp)
-                ) {
-                    Text(
-                        text = "Bản 2",
-                        fontFamily = EduMindFontFamily,
-                        fontSize = 11.sp,
-                        fontWeight = if (selectedVersion == 2) FontWeight.Bold else FontWeight.Medium,
-                        color = if (selectedVersion == 2) Color.White else Neutral700
-                    )
-                }
             }
         }
-
-        HorizontalDivider(
-            modifier = Modifier.fillMaxWidth(),
-            thickness = 1.dp,
-            color = Neutral200.copy(alpha = 0.8f)
-        )
 
         Box(
             modifier = Modifier
@@ -391,42 +489,7 @@ private fun SummarySuccessBody(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                item {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.CheckCircle,
-                                contentDescription = null,
-                                tint = Success600,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Text(
-                                text = "Trích xuất từ 1.420 từ transcript",
-                                fontFamily = EduMindFontFamily,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Primary700
-                            )
-                        }
-                        Text(
-                            text = "Độ tin cậy: 98%",
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 11.sp,
-                            color = Neutral500
-                        )
-                    }
-                }
-
-                if (selectedVersion == 1) {
+                if (state.summary.sections.isNotEmpty()) {
                     itemsIndexed(state.summary.sections) { index, section ->
                         SummaryCardItem(
                             index = index,
@@ -435,25 +498,24 @@ private fun SummarySuccessBody(
                             onTimestampClick = onTimestampClick
                         )
                     }
-
+                } else if (state.summary.rawSummary.isNotBlank()) {
                     item {
-                        CalloutCard(
-                            title = "Quy ước chuẩn PEP 8",
-                            content = "Nên dùng quy cách đặt tên snake_case cho biến và hàm trong Python (VD: total_count thay vì viết hoa)."
-                        )
-                    }
-                } else {
-                    itemsIndexed(Version2Sections) { index, section ->
-                        SummaryCardItem(
-                            index = index,
-                            section = section,
-                            onToggle = { onToggleSection(section.id) },
-                            onTimestampClick = onTimestampClick
-                        )
-                    }
-
-                    item {
-                        CodeSnippetBox()
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(Neutral50.copy(alpha = 0.8f))
+                                .border(1.dp, Primary200.copy(alpha = 0.8f), RoundedCornerShape(16.dp))
+                                .padding(14.dp)
+                        ) {
+                            Text(
+                                text = state.summary.rawSummary,
+                                fontFamily = EduMindFontFamily,
+                                fontSize = 14.sp,
+                                lineHeight = 20.sp,
+                                color = Neutral900
+                            )
+                        }
                     }
                 }
             }
@@ -482,13 +544,30 @@ private fun SummarySuccessBody(
                 .fillMaxWidth()
                 .background(Color.White)
                 .border(1.dp, Neutral200)
-                .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 24.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .weight(1f)
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .border(1.dp, Neutral300, RoundedCornerShape(12.dp))
+                    .background(Color.White)
+                    .clickable(role = Role.Button, onClick = onCopy),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.ContentCopy,
+                    contentDescription = "Sao chép tóm tắt",
+                    tint = Primary700,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .weight(1.15f)
                     .height(44.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .border(1.dp, Primary700, RoundedCornerShape(12.dp))
@@ -511,14 +590,16 @@ private fun SummarySuccessBody(
                         fontFamily = EduMindFontFamily,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Primary700
+                        color = Primary700,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
 
             Box(
                 modifier = Modifier
-                    .weight(1.6f)
+                    .weight(1.45f)
                     .height(44.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(NebulaGradient)
@@ -540,7 +621,9 @@ private fun SummarySuccessBody(
                         fontFamily = EduMindFontFamily,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -560,7 +643,7 @@ private fun SummaryCardItem(
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .background(Neutral50.copy(alpha = 0.8f))
-            .border(1.dp, Primary200.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
+            .border(1.dp, Primary200.copy(alpha = 0.8f), RoundedCornerShape(16.dp))
             .clickable(onClick = onToggle)
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -571,7 +654,9 @@ private fun SummaryCardItem(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
-                modifier = Modifier.weight(1f, fill = false),
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -638,100 +723,39 @@ private fun SummaryCardItem(
 }
 
 @Composable
-private fun CalloutCard(title: String, content: String) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(Primary50)
-            .border(1.dp, Primary200.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
-            .padding(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.Top
-    ) {
-        Icon(
-            imageVector = Icons.Filled.Lightbulb,
-            contentDescription = null,
-            tint = Primary700,
-            modifier = Modifier.size(20.dp)
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = title,
-                fontFamily = EduMindFontFamily,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                color = Primary950
-            )
-            Text(
-                text = content,
-                fontFamily = EduMindFontFamily,
-                fontSize = 12.sp,
-                lineHeight = 18.sp,
-                color = Primary900.copy(alpha = 0.9f)
-            )
-        }
-    }
-}
-
-@Composable
-private fun CodeSnippetBox() {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(Neutral950)
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Text(
-            text = "# Code mẫu ôn tập nhanh:",
-            fontFamily = FontFamily.Monospace,
-            fontSize = 11.sp,
-            color = Neutral400
-        )
-        Text(
-            text = "score = 100  # int",
-            fontFamily = FontFamily.Monospace,
-            fontSize = 11.sp,
-            color = NebulaPurple
-        )
-        Text(
-            text = "rate = 4.5  # float",
-            fontFamily = FontFamily.Monospace,
-            fontSize = 11.sp,
-            color = Warning600
-        )
-        Text(
-            text = "msg = f\"Điểm: {score}\"  # f-string",
-            fontFamily = FontFamily.Monospace,
-            fontSize = 11.sp,
-            color = Success600
-        )
-    }
-}
-
-@Composable
 private fun SaveToNotesModal(
     lessonTitle: String,
+    summary: LectureSummary,
     onClose: () -> Unit,
-    onSave: () -> Unit
+    onSave: (List<Pair<String, Float>>) -> Unit
 ) {
-    val selectedItems = remember {
-        mutableStateMapOf(
-            0 to true,
-            1 to true,
-            2 to false,
-            3 to true
-        )
+    val noteCandidates = remember(summary) {
+        if (summary.sections.isNotEmpty()) {
+            summary.sections.mapIndexed { index, section ->
+                Triple(
+                    "Mục ${index + 1}: ${section.title}",
+                    section.startMs?.let { PocPlayerState.formatTime(it) } ?: "Tóm tắt",
+                    section.content to ((section.startMs ?: 0L) / 1000f)
+                )
+            }
+        } else if (summary.rawSummary.isNotBlank()) {
+            listOf(
+                Triple(
+                    "Tóm tắt bài giảng",
+                    "Tóm tắt",
+                    summary.rawSummary to 0f
+                )
+            )
+        } else {
+            emptyList()
+        }
     }
 
-    val saveNotesItems = listOf(
-        Triple("Mục 1: Quy tắc đặt tên biến", "02:15", "Chỉ bắt đầu bằng chữ cái hoặc gạch dưới, không trùng 35 từ khóa."),
-        Triple("Mục 2: 4 Kiểu dữ liệu nguyên thủy", "07:40", "Gồm int (số nguyên), float (số thực), str (chuỗi) và bool (True/False)."),
-        Triple("Mục 3: Ép kiểu dữ liệu Casting", "11:50", "Chuyển đổi type() tường minh bằng hàm int(), str()."),
-        Triple("Lưu ý thực chiến PEP 8", "Quy chuẩn", "Quy ước đặt tên snake_case cho biến và hàm trong Python.")
-    )
+    val selectedItems = remember(noteCandidates) {
+        mutableStateMapOf<Int, Boolean>().apply {
+            noteCandidates.indices.forEach { put(it, true) }
+        }
+    }
 
     val selectedCount = selectedItems.values.count { it }
 
@@ -802,11 +826,13 @@ private fun SaveToNotesModal(
                     color = Primary700
                 )
                 Text(
-                    text = "Lập trình Python > Chương 1 > Bài 03: Biến",
+                    text = lessonTitle,
                     fontFamily = EduMindFontFamily,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Primary950
+                    color = Primary950,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = "Xem lại bất cứ lúc nào tại Sổ ghi chú.",
@@ -824,7 +850,7 @@ private fun SaveToNotesModal(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Chọn các mục muốn lưu ($selectedCount/4):",
+                    text = "Chọn các mục muốn lưu ($selectedCount/${noteCandidates.size}):",
                     fontFamily = EduMindFontFamily,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
@@ -837,7 +863,7 @@ private fun SaveToNotesModal(
                     fontWeight = FontWeight.SemiBold,
                     color = Primary700,
                     modifier = Modifier.clickable {
-                        for (i in 0..3) selectedItems[i] = true
+                        noteCandidates.indices.forEach { selectedItems[it] = true }
                     }
                 )
             }
@@ -849,8 +875,10 @@ private fun SaveToNotesModal(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                itemsIndexed(saveNotesItems) { index, item ->
+                itemsIndexed(noteCandidates) { index, item ->
                     val isChecked = selectedItems[index] == true
+                    val (title, badgeText, contentAndTime) = item
+                    val (contentText, _) = contentAndTime
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -863,7 +891,7 @@ private fun SaveToNotesModal(
                             )
                             .clickable { selectedItems[index] = !isChecked }
                             .padding(12.dp),
-                        verticalAlignment = Alignment.Top,
+                        verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Box(
@@ -900,11 +928,16 @@ private fun SaveToNotesModal(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(
-                                    text = item.first,
+                                    text = title,
                                     fontFamily = EduMindFontFamily,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (isChecked) Neutral900 else Neutral700
+                                    color = if (isChecked) Neutral900 else Neutral700,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(end = 8.dp),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 Box(
                                     modifier = Modifier
@@ -913,7 +946,7 @@ private fun SaveToNotesModal(
                                         .padding(horizontal = 6.dp, vertical = 2.dp)
                                 ) {
                                     Text(
-                                        text = item.second,
+                                        text = badgeText,
                                         fontFamily = FontFamily.Monospace,
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.SemiBold,
@@ -922,10 +955,12 @@ private fun SaveToNotesModal(
                                 }
                             }
                             Text(
-                                text = item.third,
+                                text = contentText,
                                 fontFamily = EduMindFontFamily,
                                 fontSize = 11.sp,
-                                color = Neutral600
+                                color = Neutral600,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -965,7 +1000,18 @@ private fun SaveToNotesModal(
                         .height(44.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .background(NebulaGradient)
-                        .clickable(onClick = onSave),
+                        .clickable(enabled = selectedCount > 0) {
+                            val payload = noteCandidates.mapIndexedNotNull { idx, candidate ->
+                                if (selectedItems[idx] == true) {
+                                    val (title, _, contentAndTime) = candidate
+                                    val (contentText, timeSec) = contentAndTime
+                                    "$title\n$contentText" to timeSec
+                                } else {
+                                    null
+                                }
+                            }
+                            onSave(payload)
+                        },
                     contentAlignment = Alignment.Center
                 ) {
                     Row(
@@ -1067,7 +1113,7 @@ private fun SummaryEmptyBody(onGenerate: () -> Unit) {
 }
 
 @Composable
-private fun SummaryLoadingBody() {
+private fun SummaryLoadingBody(onCancel: () -> Unit) {
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
             modifier = Modifier
@@ -1084,11 +1130,24 @@ private fun SummaryLoadingBody() {
                 strokeWidth = 2.dp
             )
             Text(
-                text = "EduAI đang tổng hợp ý chính và gắn mốc video...",
+                text = "AI đang tạo bản tóm tắt...",
+                modifier = Modifier.weight(1f),
                 fontFamily = EduMindFontFamily,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
                 fontWeight = FontWeight.Medium,
                 color = Primary950
+            )
+            Text(
+                text = "Hủy",
+                modifier = Modifier
+                    .clickable(role = Role.Button, onClick = onCancel)
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                fontFamily = EduMindFontFamily,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = Primary700
             )
         }
 
@@ -1171,6 +1230,96 @@ private fun SummaryLoadingBody() {
 }
 
 @Composable
+private fun SummaryNotReadyBody(message: String) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(56.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(Info100),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Info,
+                contentDescription = null,
+                tint = Info600,
+                modifier = Modifier.size(28.dp)
+            )
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(
+            text = "Chưa thể tạo tóm tắt",
+            fontFamily = EduMindFontFamily,
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+            fontWeight = FontWeight.Bold,
+            color = Neutral900
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = message,
+            fontFamily = EduMindFontFamily,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
+            color = Neutral600,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.width(260.dp)
+        )
+    }
+}
+
+@Composable
+private fun SummaryQuotaExceededBody(message: String) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(56.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(Warning100),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.HourglassEmpty,
+                contentDescription = null,
+                tint = Warning600,
+                modifier = Modifier.size(28.dp)
+            )
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(
+            text = "Đã hết lượt tóm tắt hôm nay",
+            fontFamily = EduMindFontFamily,
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+            fontWeight = FontWeight.Bold,
+            color = Neutral900
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = message,
+            fontFamily = EduMindFontFamily,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
+            color = Neutral600,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.width(260.dp)
+        )
+    }
+}
+
+@Composable
 private fun SummaryErrorBody(
     message: String,
     onRetry: () -> Unit
@@ -1247,6 +1396,13 @@ private fun SummaryErrorBody(
     }
 }
 
+private val GeneratedAtFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy")
+
+private fun formatGeneratedAt(iso: String): String? =
+    runCatching {
+        GeneratedAtFormatter.format(OffsetDateTime.parse(iso).atZoneSameInstant(ZoneId.systemDefault()))
+    }.getOrNull()
+
 private val Version1Summary = LectureSummary(
     lessonId = "lesson_03",
     keyPoints = listOf(
@@ -1277,28 +1433,7 @@ private val Version1Summary = LectureSummary(
     generatedAt = "2026-11-07T09:00:00Z"
 )
 
-private val Version2Sections = listOf(
-    SummarySection(
-        id = "sec_v2_1",
-        title = "Khởi tạo biến đa hình & Kiểm tra ID bộ nhớ",
-        content = "Mỗi biến trỏ tới một object trong bộ nhớ. Sử dụng hàm id(biến) để kiểm tra địa chỉ RAM khi gán lại giá trị mới.",
-        startMs = 270_000L
-    ),
-    SummarySection(
-        id = "sec_v2_2",
-        title = "Lỗi thường gặp: TypeError khi cộng chuỗi và số",
-        content = "Trong Python, lệnh \"Tuổi: \" + 20 sẽ văng lỗi TypeError. Bắt buộc dùng f-string: f\"Tuổi: {20}\".",
-        startMs = 555_000L
-    ),
-    SummarySection(
-        id = "sec_v2_3",
-        title = "Câu hỏi phỏng vấn: Mutable vs Immutable",
-        content = "Số nguyên (int), số thực (float) và chuỗi (str) là dạng bất biến (Immutable). Thay đổi giá trị thực chất là tạo ra ô nhớ mới.",
-        startMs = 800_000L
-    )
-)
-
-@Preview(name = "1. M-14 Bản 1 - Lý thuyết & Khái niệm", showBackground = true, heightDp = 720)
+@Preview(name = "1. M-14 Kết quả tóm tắt", showBackground = true, heightDp = 720)
 @Composable
 private fun SummaryVersion1Preview() {
     EduMindTheme {
@@ -1370,9 +1505,55 @@ private fun SummarySaveToNotesPreview() {
         ) {
             SaveToNotesModal(
                 lessonTitle = "Bài 03: Biến & Kiểu dữ liệu cơ bản",
+                summary = Version1Summary,
                 onClose = {},
                 onSave = {}
             )
         }
+    }
+}
+
+@Preview(name = "6. M-14 Bản đã lưu (Cached)", showBackground = true, heightDp = 720)
+@Composable
+private fun SummaryCachedPreview() {
+    EduMindTheme {
+        SummarySheetContent(
+            state = SummaryUiState.Success(Version1Summary.copy(isCached = true), emptySet()),
+            lessonTitle = "Bài 03: Biến & Kiểu dữ liệu cơ bản",
+            onGenerate = {},
+            onRetry = {},
+            onTimestampClick = {},
+            onClose = {}
+        )
+    }
+}
+
+@Preview(name = "7. M-14 Chưa thể tạo tóm tắt (NotReady)", showBackground = true, heightDp = 720)
+@Composable
+private fun SummaryNotReadyPreview() {
+    EduMindTheme {
+        SummarySheetContent(
+            state = SummaryUiState.NotReady("Nội dung bài giảng quá ngắn để tóm tắt."),
+            lessonTitle = "Bài 03: Biến & Kiểu dữ liệu cơ bản",
+            onGenerate = {},
+            onRetry = {},
+            onTimestampClick = {},
+            onClose = {}
+        )
+    }
+}
+
+@Preview(name = "8. M-14 Hết lượt sử dụng (QuotaExceeded)", showBackground = true, heightDp = 720)
+@Composable
+private fun SummaryQuotaExceededPreview() {
+    EduMindTheme {
+        SummarySheetContent(
+            state = SummaryUiState.QuotaExceeded("Bạn đã sử dụng hết hạn mức tóm tắt AI hôm nay."),
+            lessonTitle = "Bài 03: Biến & Kiểu dữ liệu cơ bản",
+            onGenerate = {},
+            onRetry = {},
+            onTimestampClick = {},
+            onClose = {}
+        )
     }
 }

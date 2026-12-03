@@ -581,17 +581,26 @@ fun PlayerScreen(
             }
 
             if (isSummaryVisible && !isInPipMode) {
+                val selectedScope by summaryViewModel.selectedScope.collectAsState()
+                val selectedChapterId by summaryViewModel.selectedChapterId.collectAsState()
                 SummaryScreen(
                     state = summaryState,
                     lessonTitle = state.title,
-                    onGenerate = summaryViewModel::onGenerate,
+                    chapters = chapters,
+                    selectedScope = selectedScope,
+                    selectedChapterId = selectedChapterId,
+                    onSelectScope = summaryViewModel::onSelectScope,
+                    onGenerate = { summaryViewModel.onGenerate() },
+                    onRegenerate = summaryViewModel::onRegenerate,
                     onRetry = summaryViewModel::onRetry,
+                    onCancel = summaryViewModel::onCancel,
                     onToggleSection = summaryViewModel::onToggleSection,
                     onTimestampClick = { targetMs ->
                         isSummaryVisible = false
                         wasPlayingBeforeSheet = false
-                        viewModel.seekTo(targetMs)
+                        viewModel.seekAndPlay(targetMs)
                     },
+                    onSaveToNotes = summaryViewModel::saveSectionsToNotes,
                     onDismiss = {
                         isSummaryVisible = false
                         if (wasPlayingBeforeSheet) {
