@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -124,6 +125,7 @@ fun NotificationContent(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.White)
+            .navigationBarsPadding()
     ) {
         NotificationTopBar(
             unreadCount = state.unreadCount,
@@ -374,7 +376,7 @@ private fun NotificationList(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 24.dp)
+            contentPadding = PaddingValues(bottom = 48.dp)
         ) {
             NotificationDayGroup.entries.forEach { group ->
                 val groupItems = grouped[group].orEmpty()
@@ -397,7 +399,7 @@ private fun NotificationList(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
+                            .padding(top = 16.dp, bottom = 32.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         CircularProgressIndicator(
