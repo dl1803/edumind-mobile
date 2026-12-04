@@ -60,6 +60,24 @@ data class FeedbackResponse(
     @SerializedName("message") val message: String = ""
 )
 
+data class KeyTimestampDto(
+    @SerializedName("label") val label: String = "",
+    @SerializedName("start_time") val startTime: Float = 0f,
+    @SerializedName("end_time") val endTime: Float = 0f
+)
+
+data class SummarizeResponse(
+    @SerializedName("summary") val summary: String = "",
+    @SerializedName("key_timestamps") val keyTimestamps: List<KeyTimestampDto> = emptyList(),
+    @SerializedName("is_cached") val isCached: Boolean = false,
+    @SerializedName("generated_at") val generatedAt: String = ""
+)
+
+data class SummarizeWrapperResponse(
+    @SerializedName("data") val data: SummarizeResponse? = null,
+    @SerializedName("message") val message: String? = null
+)
+
 data class ChatHistoryPage(
     val messages: List<ChatMessage>,
     val total: Int,

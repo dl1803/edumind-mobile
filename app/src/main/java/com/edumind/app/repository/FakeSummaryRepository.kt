@@ -2,6 +2,7 @@ package com.edumind.app.repository
 
 import com.edumind.app.data.model.response.LectureSummary
 import com.edumind.app.data.model.response.SummarySection
+import com.edumind.app.util.AppException
 import kotlinx.coroutines.delay
 import java.io.IOException
 import java.time.Instant
@@ -15,38 +16,65 @@ class FakeSummaryRepository @Inject constructor() : SummaryRepository {
     private val cache = ConcurrentHashMap<String, LectureSummary>()
     private val failedLessons = ConcurrentHashMap.newKeySet<String>()
 
-    override suspend fun getSummary(lessonId: String): Result<LectureSummary?> =
-        Result.success(cache[lessonId])
+    override suspend fun getSummary(
+        lessonId: String,
+        scope: String,
+        chapterId: String?
+    ): Result<LectureSummary?> =
+        Result.success(cache[cacheKey(lessonId, scope, chapterId)])
 
-    override suspend fun generateSummary(lessonId: String): Result<LectureSummary> {
+    override suspend fun generateSummary(
+        lessonId: String,
+        scope: String,
+        chapterId: String?,
+        forceRegenerate: Boolean
+    ): Result<LectureSummary> {
+        val key = cacheKey(lessonId, scope, chapterId)
+        if (!forceRegenerate) {
+            cache[key]?.let { return Result.success(it) }
+        }
         delay(GENERATE_DELAY_MS)
         if (lessonId == ERROR_LESSON_ID && failedLessons.add(lessonId)) {
             return Result.failure(IOException("Mock summary failure"))
         }
-        val generatedAt = Instant.now().toString()
-        if (lessonId == EMPTY_LESSON_ID) {
-            return Result.success(
-                LectureSummary(
-                    lessonId = lessonId,
-                    keyPoints = emptyList(),
-                    sections = emptyList(),
-                    generatedAt = generatedAt
+        if (lessonId == NOT_READY_LESSON_ID) {
+            return Result.failure(
+                AppException(
+                    httpCode = 400,
+                    errorCode = "TRANSCRIPT_TOO_SHORT",
+                    message = "Nội dung bài giảng quá ngắn để tóm tắt."
                 )
             )
         }
+        if (lessonId == QUOTA_EXCEEDED_LESSON_ID) {
+            return Result.failure(
+                AppException(
+                    httpCode = 429,
+                    errorCode = "AI_QUOTA_EXCEEDED",
+                    message = "Bạn đã sử dụng hết hạn mức tóm tắt AI hôm nay."
+                )
+            )
+        }
+        val generatedAt = Instant.now().toString()
         val summary = LectureSummary(
             lessonId = lessonId,
             keyPoints = MOCK_KEY_POINTS,
             sections = MOCK_SECTIONS,
             isCached = false,
-            generatedAt = generatedAt
+            generatedAt = generatedAt,
+            scope = scope,
+            chapterId = chapterId
         )
-        cache[lessonId] = summary.copy(isCached = true)
+        cache[key] = summary.copy(isCached = true)
         return Result.success(summary)
     }
 
+    private fun cacheKey(lessonId: String, scope: String, chapterId: String?): String =
+        "$lessonId:$scope:${chapterId.orEmpty()}"
+
     companion object {
-        const val EMPTY_LESSON_ID = "summary_empty_lesson"
+        const val NOT_READY_LESSON_ID = "summary_not_ready_lesson"
+        const val QUOTA_EXCEEDED_LESSON_ID = "summary_quota_exceeded"
         const val ERROR_LESSON_ID = "summary_error_lesson"
         private const val GENERATE_DELAY_MS = 1500L
 
