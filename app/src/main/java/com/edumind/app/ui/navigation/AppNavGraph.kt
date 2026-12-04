@@ -40,6 +40,7 @@ import com.edumind.app.ui.explore.ExploreScreen
 import com.edumind.app.ui.home.HomeScreen
 import com.edumind.app.ui.search.SearchScreen
 import com.edumind.app.ui.library.MyCoursesScreen
+import com.edumind.app.ui.notification.NotificationScreen
 import com.edumind.app.ui.onboarding.OnboardingScreen
 import com.edumind.app.ui.player.PlayerScreen
 import com.edumind.app.ui.profile.ChangePasswordScreen
@@ -275,43 +276,15 @@ fun AppNavGraph(
                 }
 
                 composable(Screen.Notification.route) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Color.White)
-                            .statusBarsPadding()
-                            .padding(24.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(16.dp)
-                        ) {
-                            Text(
-                                text = "Thông báo",
-                                fontFamily = EduMindFontFamily,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Neutral900
-                            )
-                            Text(
-                                text = "Trung tâm thông báo đang được phát triển",
-                                fontFamily = EduMindFontFamily,
-                                fontSize = 13.sp,
-                                color = Neutral500,
-                                textAlign = TextAlign.Center
-                            )
-                            androidx.compose.material3.OutlinedButton(
-                                onClick = { navController.popBackStack() }
-                            ) {
-                                Text(
-                                    text = "Quay lại",
-                                    fontFamily = EduMindFontFamily,
-                                    fontSize = 14.sp
-                                )
-                            }
+                    NotificationScreen(
+                        onBackClick = { navController.popBackStack() },
+                        onCourseClick = { courseId ->
+                            navController.navigate(Screen.CourseDetail.createRoute(courseId))
+                        },
+                        onLessonClick = { lessonId ->
+                            navController.navigate(Screen.VideoPlayer.createRoute(lessonId))
                         }
-                    }
+                    )
                 }
 
                 composable(

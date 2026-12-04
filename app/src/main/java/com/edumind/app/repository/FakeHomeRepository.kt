@@ -141,9 +141,4 @@ class FakeHomeRepository @Inject constructor(
             )
         )
     }
-
-    override suspend fun getUnreadNotificationCount(): Result<Int> {
-        delay(200)
-        return Result.success(3)
-    }
 }

@@ -9,5 +9,4 @@ interface HomeRepository {
     suspend fun getContinueLearningItems(): Result<List<ContinueLearningItem>>
     suspend fun getRecommendedCourses(): Result<List<CourseSummary>>
     suspend fun getNewCourses(page: Int = 1): Result<List<CourseSummary>>
-    suspend fun getUnreadNotificationCount(): Result<Int>
 }
