@@ -3,6 +3,7 @@ package com.edumind.app.ui.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.edumind.app.repository.HomeRepository
+import com.edumind.app.repository.NotificationRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -15,14 +16,24 @@ import javax.inject.Inject
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
-    private val homeRepository: HomeRepository
+    private val homeRepository: HomeRepository,
+    private val notificationRepository: NotificationRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
     init {
+        observeUnreadCount()
         loadHomeData()
+    }
+
+    private fun observeUnreadCount() {
+        viewModelScope.launch {
+            notificationRepository.unreadCount.collect { count ->
+                _uiState.update { it.copy(unreadNotificationCount = count) }
+            }
+        }
     }
 
     fun loadHomeData() {
@@ -46,13 +57,13 @@ class HomeViewModel @Inject constructor(
             val continueDeferred = async { homeRepository.getContinueLearningItems() }
             val recommendedDeferred = async { homeRepository.getRecommendedCourses() }
             val newCoursesDeferred = async { homeRepository.getNewCourses(page = 1) }
-            val unreadDeferred = async { homeRepository.getUnreadNotificationCount() }
+            val unreadDeferred = async { notificationRepository.refreshUnreadCount() }
 
             val featuredResult = featuredDeferred.await()
             val continueResult = continueDeferred.await()
             val recommendedResult = recommendedDeferred.await()
             val newCoursesResult = newCoursesDeferred.await()
-            val unreadResult = unreadDeferred.await()
+            unreadDeferred.await()
 
             // Chỉ kiểm tra lỗi trên các phân đoạn cốt lõi của trang chủ:
             val primaryFailure = listOf(featuredResult, recommendedResult, newCoursesResult)
@@ -78,7 +89,6 @@ class HomeViewModel @Inject constructor(
                         continueLearningItems = continueResult.getOrDefault(emptyList()),
                         recommendedCourses = recommendedResult.getOrDefault(it.recommendedCourses),
                         newCourses = newCoursesResult.getOrDefault(it.newCourses),
-                        unreadNotificationCount = unreadResult.getOrDefault(0),
                         errorMessage = null
                     )
                 }

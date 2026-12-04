@@ -174,7 +174,7 @@ fun HomeStickyHeader(
                     )
 
                     if (unreadCount > 0) {
-                        val displayCount = if (unreadCount > 99) "99+" else unreadCount.toString()
+                        val displayCount = if (unreadCount > 9) "9+" else unreadCount.toString()
                         val badgeSize = if (displayCount.length > 2) 18.dp else 16.dp
                         Box(
                             modifier = Modifier

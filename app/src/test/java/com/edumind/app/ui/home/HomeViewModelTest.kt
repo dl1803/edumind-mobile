@@ -4,11 +4,14 @@ import com.edumind.app.data.model.response.ContinueLearningItem
 import com.edumind.app.data.model.response.CourseSummary
 import com.edumind.app.data.model.response.FeaturedCourse
 import com.edumind.app.repository.HomeRepository
+import com.edumind.app.repository.NotificationRepository
 import io.mockk.coEvery
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -27,6 +30,8 @@ import org.junit.Test
 class HomeViewModelTest {
 
     private val homeRepository: HomeRepository = mockk(relaxed = true)
+    private val notificationRepository: NotificationRepository = mockk()
+    private val unreadCountFlow = MutableStateFlow(0)
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var viewModel: HomeViewModel
 
@@ -65,6 +70,8 @@ class HomeViewModelTest {
     @Before
     fun setup() {
         Dispatchers.setMain(testDispatcher)
+        every { notificationRepository.unreadCount } returns unreadCountFlow
+        coEvery { notificationRepository.refreshUnreadCount() } returns Result.success(0)
     }
 
     @After
@@ -78,9 +85,9 @@ class HomeViewModelTest {
         coEvery { homeRepository.getContinueLearningItems() } returns Result.success(sampleContinue)
         coEvery { homeRepository.getRecommendedCourses() } returns Result.success(sampleCourses)
         coEvery { homeRepository.getNewCourses(any()) } returns Result.success(sampleCourses)
-        coEvery { homeRepository.getUnreadNotificationCount() } returns Result.success(5)
+        unreadCountFlow.value = 5
 
-        viewModel = HomeViewModel(homeRepository)
+        viewModel = HomeViewModel(homeRepository, notificationRepository)
         testDispatcher.scheduler.advanceUntilIdle()
 
         val state = viewModel.uiState.value
@@ -100,9 +107,9 @@ class HomeViewModelTest {
         coEvery { homeRepository.getRecommendedCourses() } returns Result.success(sampleCourses)
         coEvery { homeRepository.getNewCourses(any()) } returns Result.success(sampleCourses)
         // Notification API bị lỗi
-        coEvery { homeRepository.getUnreadNotificationCount() } returns Result.failure(RuntimeException("Lỗi mạng"))
+        coEvery { notificationRepository.refreshUnreadCount() } returns Result.failure(RuntimeException("Lỗi mạng"))
 
-        viewModel = HomeViewModel(homeRepository)
+        viewModel = HomeViewModel(homeRepository, notificationRepository)
         testDispatcher.scheduler.advanceUntilIdle()
 
         val state = viewModel.uiState.value
@@ -119,9 +126,8 @@ class HomeViewModelTest {
         coEvery { homeRepository.getContinueLearningItems() } returns Result.failure(RuntimeException("Lỗi mạng tiếp tục học"))
         coEvery { homeRepository.getRecommendedCourses() } returns Result.success(sampleCourses)
         coEvery { homeRepository.getNewCourses(any()) } returns Result.success(sampleCourses)
-        coEvery { homeRepository.getUnreadNotificationCount() } returns Result.success(2)
 
-        viewModel = HomeViewModel(homeRepository)
+        viewModel = HomeViewModel(homeRepository, notificationRepository)
         testDispatcher.scheduler.advanceUntilIdle()
 
         val state = viewModel.uiState.value
@@ -138,9 +144,8 @@ class HomeViewModelTest {
         coEvery { homeRepository.getContinueLearningItems() } returns Result.success(emptyList())
         coEvery { homeRepository.getRecommendedCourses() } returns Result.success(emptyList())
         coEvery { homeRepository.getNewCourses(any()) } returns Result.success(emptyList())
-        coEvery { homeRepository.getUnreadNotificationCount() } returns Result.success(0)
 
-        viewModel = HomeViewModel(homeRepository)
+        viewModel = HomeViewModel(homeRepository, notificationRepository)
         testDispatcher.scheduler.advanceUntilIdle()
 
         val state = viewModel.uiState.value
@@ -155,9 +160,8 @@ class HomeViewModelTest {
         coEvery { homeRepository.getContinueLearningItems() } returns Result.success(sampleContinue)
         coEvery { homeRepository.getRecommendedCourses() } returns Result.success(sampleCourses)
         coEvery { homeRepository.getNewCourses(any()) } returns Result.success(sampleCourses)
-        coEvery { homeRepository.getUnreadNotificationCount() } returns Result.success(2)
 
-        viewModel = HomeViewModel(homeRepository)
+        viewModel = HomeViewModel(homeRepository, notificationRepository)
         testDispatcher.scheduler.advanceUntilIdle()
 
         viewModel.refresh()
@@ -174,9 +178,8 @@ class HomeViewModelTest {
         coEvery { homeRepository.getContinueLearningItems() } returns Result.success(sampleContinue)
         coEvery { homeRepository.getRecommendedCourses() } returns Result.success(sampleCourses)
         coEvery { homeRepository.getNewCourses(any()) } returns Result.success(sampleCourses)
-        coEvery { homeRepository.getUnreadNotificationCount() } returns Result.success(1)
 
-        viewModel = HomeViewModel(homeRepository)
+        viewModel = HomeViewModel(homeRepository, notificationRepository)
         assertTrue(viewModel.uiState.value.isLoading)
 
         testDispatcher.scheduler.advanceUntilIdle()
@@ -192,9 +195,8 @@ class HomeViewModelTest {
         coEvery { homeRepository.getContinueLearningItems() } returns Result.success(sampleContinue)
         coEvery { homeRepository.getRecommendedCourses() } returns Result.success(sampleCourses)
         coEvery { homeRepository.getNewCourses(any()) } returns Result.success(sampleCourses)
-        coEvery { homeRepository.getUnreadNotificationCount() } returns Result.success(1)
 
-        viewModel = HomeViewModel(homeRepository)
+        viewModel = HomeViewModel(homeRepository, notificationRepository)
         testDispatcher.scheduler.advanceUntilIdle()
         assertEquals("c1", viewModel.uiState.value.featuredCourses[0].id)
 
