@@ -9,7 +9,8 @@ import java.io.IOException
 class AppException(
     val httpCode: Int,
     val errorCode: String,
-    override val message: String
+    override val message: String,
+    val fieldErrors: Map<String, String> = emptyMap()
 ) : Exception(message)
 
 class NetworkException(
@@ -37,7 +38,8 @@ object ApiErrorParser {
                 AppException(
                     httpCode = httpCode,
                     errorCode = errorDetail.code,
-                    message = errorDetail.message
+                    message = errorDetail.message,
+                    fieldErrors = parseFieldErrors(errorDetail.details)
                 )
             } else {
                 parseFallback(httpCode, jsonString)
@@ -45,6 +47,20 @@ object ApiErrorParser {
         } catch (_: Exception) {
             parseFallback(httpCode, jsonString)
         }
+    }
+
+    private fun parseFieldErrors(details: Map<String, Any>?): Map<String, String> {
+        if (details == null) return emptyMap()
+        val result = mutableMapOf<String, String>()
+        for ((field, value) in details) {
+            val message = when (value) {
+                is List<*> -> value.firstOrNull()?.toString()
+                is String -> value
+                else -> null
+            }
+            if (!message.isNullOrBlank()) result[field] = message
+        }
+        return result
     }
 
     private fun parseFallback(httpCode: Int, jsonString: String): AppException {

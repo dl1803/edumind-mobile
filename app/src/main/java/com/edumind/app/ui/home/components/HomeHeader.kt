@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -36,6 +37,7 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.edumind.app.ui.theme.EduMindFontFamily
 import com.edumind.app.ui.theme.Error600
 import com.edumind.app.ui.theme.NebulaBrush
@@ -43,15 +45,19 @@ import com.edumind.app.ui.theme.Neutral500
 import com.edumind.app.ui.theme.Neutral900
 import com.edumind.app.ui.theme.Primary700
 
+private const val DEFAULT_DISPLAY_NAME = "Học viên"
+
 @Composable
 fun HomeHeader(
     userName: String,
+    avatarUrl: String?,
     streakDays: Int,
     unreadCount: Int,
     onAvatarClick: () -> Unit,
     onNotificationClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val displayName = userName.ifBlank { DEFAULT_DISPLAY_NAME }
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -78,13 +84,24 @@ fun HomeHeader(
                         .background(Color.White, shape = CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = userName.take(1).uppercase(),
-                        fontFamily = EduMindFontFamily,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 16.sp,
-                        color = Primary700
-                    )
+                    if (!avatarUrl.isNullOrBlank()) {
+                        AsyncImage(
+                            model = avatarUrl,
+                            contentDescription = "Ảnh đại diện",
+                            modifier = Modifier
+                                .matchParentSize()
+                                .clip(CircleShape),
+                            contentScale = ContentScale.Crop
+                        )
+                    } else {
+                        Text(
+                            text = displayName.take(1).uppercase(),
+                            fontFamily = EduMindFontFamily,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 16.sp,
+                            color = Primary700
+                        )
+                    }
                 }
             }
         }
@@ -118,10 +135,10 @@ fun HomeHeader(
                 }
             }
             Text(
-                text = userName,
+                text = displayName,
                 fontFamily = EduMindFontFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 15.sp,
+                fontSize = 18.sp,
                 color = Neutral900
             )
         }

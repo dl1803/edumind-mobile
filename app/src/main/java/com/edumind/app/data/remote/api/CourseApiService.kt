@@ -4,6 +4,7 @@ import com.edumind.app.data.model.response.CategoryListResponse
 import com.edumind.app.data.model.response.CourseDetailResponse
 import com.edumind.app.data.model.response.CourseSummary
 import com.edumind.app.data.model.response.EnrollmentResponseDto
+import com.edumind.app.data.model.response.FeaturedCourseDto
 import com.edumind.app.data.model.response.MyCoursesResponseDto
 import com.edumind.app.data.model.response.PagedResponse
 import retrofit2.Response
@@ -13,6 +14,9 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface CourseApiService {
+
+    @GET("courses/featured")
+    suspend fun getFeaturedCourses(): Response<List<FeaturedCourseDto>>
 
     @GET("courses")
     suspend fun getCourses(

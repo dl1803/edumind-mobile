@@ -2,14 +2,17 @@ package com.edumind.app.ui.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.edumind.app.data.local.datastore.AppPreferences
 import com.edumind.app.repository.HomeRepository
 import com.edumind.app.repository.NotificationRepository
+import com.edumind.app.repository.ProfileRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -17,7 +20,9 @@ import javax.inject.Inject
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val homeRepository: HomeRepository,
-    private val notificationRepository: NotificationRepository
+    private val notificationRepository: NotificationRepository,
+    private val profileRepository: ProfileRepository,
+    private val appPreferences: AppPreferences
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -25,6 +30,7 @@ class HomeViewModel @Inject constructor(
 
     init {
         observeUnreadCount()
+        observeUserProfile()
         loadHomeData()
     }
 
@@ -32,6 +38,16 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             notificationRepository.unreadCount.collect { count ->
                 _uiState.update { it.copy(unreadNotificationCount = count) }
+            }
+        }
+    }
+
+    private fun observeUserProfile() {
+        viewModelScope.launch {
+            combine(appPreferences.userFullName, appPreferences.userAvatarUrl) { name, avatar ->
+                name.orEmpty() to avatar
+            }.collect { (name, avatar) ->
+                _uiState.update { it.copy(userDisplayName = name, userAvatarUrl = avatar) }
             }
         }
     }
@@ -58,12 +74,14 @@ class HomeViewModel @Inject constructor(
             val recommendedDeferred = async { homeRepository.getRecommendedCourses() }
             val newCoursesDeferred = async { homeRepository.getNewCourses(page = 1) }
             val unreadDeferred = async { notificationRepository.refreshUnreadCount() }
+            val profileDeferred = async { profileRepository.getProfile() }
 
             val featuredResult = featuredDeferred.await()
             val continueResult = continueDeferred.await()
             val recommendedResult = recommendedDeferred.await()
             val newCoursesResult = newCoursesDeferred.await()
             unreadDeferred.await()
+            profileDeferred.await()
 
             // Chỉ kiểm tra lỗi trên các phân đoạn cốt lõi của trang chủ:
             val primaryFailure = listOf(featuredResult, recommendedResult, newCoursesResult)

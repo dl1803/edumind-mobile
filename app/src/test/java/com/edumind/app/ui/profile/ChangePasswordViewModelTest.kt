@@ -1,6 +1,7 @@
 package com.edumind.app.ui.profile
 
 import com.edumind.app.repository.ProfileRepository
+import com.edumind.app.util.AppException
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -155,7 +156,7 @@ class ChangePasswordViewModelTest {
     @Test
     fun changePassword_failure_currentPasswordWrong_setsCurrentPasswordError() = runTest(testDispatcher) {
         val errorMsg = "Mật khẩu hiện tại không chính xác."
-        coEvery { profileRepository.changePassword(any(), any()) } returns Result.failure(Exception(errorMsg))
+        coEvery { profileRepository.changePassword(any(), any()) } returns Result.failure(AppException(400, "WRONG_CURRENT_PASSWORD", errorMsg))
 
         viewModel.onCurrentPasswordChange("WrongPass123")
         viewModel.onNewPasswordChange("NewPass@123")

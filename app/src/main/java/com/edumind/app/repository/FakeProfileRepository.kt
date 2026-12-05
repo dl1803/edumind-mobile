@@ -27,14 +27,14 @@ class FakeProfileRepository @Inject constructor() : ProfileRepository {
         return Result.success(currentProfile)
     }
 
-    override suspend fun updateProfile(fullName: String, avatarUrl: String?): Result<UserProfile> {
+    override suspend fun updateProfile(fullName: String, avatarUri: String?): Result<UserProfile> {
         delay(300)
         if (shouldReturnError) {
             return Result.failure(Exception("Không thể cập nhật hồ sơ. Vui lòng thử lại."))
         }
         currentProfile = currentProfile.copy(
             fullName = fullName.trim(),
-            avatarUrl = avatarUrl ?: currentProfile.avatarUrl
+            avatarUrl = avatarUri ?: currentProfile.avatarUrl
         )
         return Result.success(currentProfile)
     }

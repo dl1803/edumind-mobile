@@ -133,8 +133,8 @@ fun HomeBannerPager(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(
                                 modifier = Modifier
-                                    .background(Color.White.copy(alpha = 0.25f), CircleShape)
-                                    .border(1.dp, Color.White.copy(alpha = 0.35f), CircleShape)
+                                    .background(Color(0xFF78350F).copy(alpha = 0.85f), CircleShape)
+                                    .border(1.dp, Color(0xFFFCD34D).copy(alpha = 0.6f), CircleShape)
                                     .padding(horizontal = 8.dp, vertical = 2.dp)
                             ) {
                                 Text(
@@ -142,7 +142,7 @@ fun HomeBannerPager(
                                     fontFamily = EduMindFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 10.sp,
-                                    color = Color.White
+                                    color = Color(0xFFFEF3C7)
                                 )
                             }
                             if (course.hasAiAssistant) {
