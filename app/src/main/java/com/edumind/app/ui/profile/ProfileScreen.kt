@@ -46,6 +46,10 @@ import com.edumind.app.data.model.response.UserProfile
 import com.edumind.app.ui.common.ErrorView
 import com.edumind.app.ui.common.SkeletonBox
 import com.edumind.app.ui.theme.*
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
 
 @Composable
 fun ProfileScreen(
@@ -329,7 +333,7 @@ private fun ProfileContent(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = unreadCount.toString(),
+                                    text = if (unreadCount > 9) "9+" else unreadCount.toString(),
                                     style = TextStyle(
                                         fontFamily = EduMindFontFamily,
                                         fontWeight = FontWeight.Bold,
@@ -410,6 +414,7 @@ private fun ProfileContent(
                 )
 
                 // Role badge & Join date
+                val joinDateText = formatJoinDate(user.createdAt)
                 Row(
                     modifier = Modifier.padding(top = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -430,19 +435,21 @@ private fun ProfileContent(
                         )
                     }
 
-                    Box(
-                        modifier = Modifier
-                            .background(Color.White, RoundedCornerShape(12.dp))
-                            .border(1.dp, Color(0xFFE5E5E5), RoundedCornerShape(12.dp))
-                            .padding(horizontal = 8.dp, vertical = 2.dp)
-                    ) {
-                        Text(
-                            text = "Tham gia: 08/2026",
-                            fontFamily = EduMindFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 11.sp,
-                            color = Neutral600
-                        )
+                    joinDateText?.let { text ->
+                        Box(
+                            modifier = Modifier
+                                .background(Color.White, RoundedCornerShape(12.dp))
+                                .border(1.dp, Color(0xFFE5E5E5), RoundedCornerShape(12.dp))
+                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = text,
+                                fontFamily = EduMindFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 11.sp,
+                                color = Neutral600
+                            )
+                        }
                     }
                 }
             }
@@ -498,7 +505,7 @@ private fun ProfileContent(
                         icon = Icons.Outlined.Notifications,
                         iconBg = Color(0xFFFFFBEB),
                         iconTint = Color(0xFFB45309),
-                        badgeText = "3 mới",
+                        badgeText = if (unreadCount > 0) "$unreadCount mới" else null,
                         onClick = onNotificationsClick
                     )
 
@@ -739,6 +746,18 @@ private fun ProfileLoadingSkeleton() {
 
             Spacer(modifier = Modifier.height(120.dp))
         }
+    }
+}
+
+private fun formatJoinDate(createdAt: String?): String? {
+    if (createdAt.isNullOrBlank()) return null
+    return try {
+        val joined = OffsetDateTime.parse(createdAt)
+            .atZoneSameInstant(ZoneId.systemDefault())
+            .format(DateTimeFormatter.ofPattern("MM/yyyy"))
+        "Tham gia: $joined"
+    } catch (e: DateTimeParseException) {
+        null
     }
 }
 

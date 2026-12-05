@@ -210,6 +210,7 @@ fun ChangePasswordContent(
                         value = uiState.newPassword,
                         onValueChange = onNewPasswordChange,
                         placeholder = "Nhập mật khẩu mới",
+                        errorText = uiState.newPasswordError,
                         visualTransformation = if (uiState.isNewPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         leadingIcon = {
@@ -323,7 +324,7 @@ fun ChangePasswordContent(
                                 text = "Mật khẩu xác nhận hoàn toàn trùng khớp",
                                 fontFamily = EduMindFontFamily,
                                 fontWeight = FontWeight.Medium,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 color = Color(0xFF15803D)
                             )
                         }
