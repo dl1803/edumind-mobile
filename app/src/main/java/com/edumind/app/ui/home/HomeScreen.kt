@@ -160,6 +160,7 @@ fun HomeScreen(
                         item(span = { GridItemSpan(maxLineSpan) }) {
                             HomeHeader(
                                 userName = uiState.userDisplayName,
+                                avatarUrl = uiState.userAvatarUrl,
                                 streakDays = uiState.streakDays,
                                 unreadCount = uiState.unreadNotificationCount,
                                 onAvatarClick = onAvatarClick,

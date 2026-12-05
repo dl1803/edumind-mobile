@@ -12,7 +12,8 @@ data class HomeUiState(
     val recommendedCourses: List<CourseSummary> = emptyList(),
     val newCourses: List<CourseSummary> = emptyList(),
     val unreadNotificationCount: Int = 0,
-    val userDisplayName: String = "Nguyễn Văn Minh",
+    val userDisplayName: String = "",
+    val userAvatarUrl: String? = null,
     val streakDays: Int = 5,
     val errorMessage: String? = null
 ) {
