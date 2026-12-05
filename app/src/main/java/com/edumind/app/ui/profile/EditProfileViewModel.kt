@@ -83,7 +83,7 @@ class EditProfileViewModel @Inject constructor(
             _uiState.update { it.copy(isSaving = true, errorMessage = null) }
             profileRepository.updateProfile(
                 fullName = currentState.fullName,
-                avatarUrl = currentState.selectedAvatarUri ?: currentState.currentAvatarUrl
+                avatarUri = currentState.selectedAvatarUri
             ).fold(
                 onSuccess = { updatedUser ->
                     _uiState.update {

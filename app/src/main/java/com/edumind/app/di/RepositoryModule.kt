@@ -8,7 +8,6 @@ import com.edumind.app.repository.ExerciseRepository
 import com.edumind.app.repository.FakeExerciseRepository
 import com.edumind.app.repository.FakeHomeRepository
 import com.edumind.app.repository.FakeNotificationRepository
-import com.edumind.app.repository.FakeProfileRepository
 import com.edumind.app.repository.HomeRepository
 import com.edumind.app.repository.LessonRepository
 import com.edumind.app.repository.LessonRepositoryImpl
@@ -18,6 +17,7 @@ import com.edumind.app.repository.NotificationRepository
 import com.edumind.app.repository.ProfileRepository
 import com.edumind.app.repository.ProgressRepository
 import com.edumind.app.repository.ProgressRepositoryImpl
+import com.edumind.app.repository.RemoteProfileRepository
 import com.edumind.app.repository.SubtitleRepository
 import com.edumind.app.repository.SubtitleRepositoryImpl
 import dagger.Binds
@@ -63,7 +63,7 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindProfileRepository(
-        fakeProfileRepository: FakeProfileRepository
+        remoteProfileRepository: RemoteProfileRepository
     ): ProfileRepository
 
     @Binds
