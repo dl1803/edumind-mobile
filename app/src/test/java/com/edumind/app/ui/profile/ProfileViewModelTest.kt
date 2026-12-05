@@ -2,12 +2,15 @@ package com.edumind.app.ui.profile
 
 import app.cash.turbine.test
 import com.edumind.app.data.model.response.UserProfile
+import com.edumind.app.repository.NotificationRepository
 import com.edumind.app.repository.ProfileRepository
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -23,6 +26,8 @@ import org.junit.Test
 class ProfileViewModelTest {
 
     private val profileRepository: ProfileRepository = mockk(relaxed = true)
+    private val notificationRepository: NotificationRepository = mockk()
+    private val unreadCountFlow = MutableStateFlow(3)
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var viewModel: ProfileViewModel
 
@@ -37,6 +42,7 @@ class ProfileViewModelTest {
     @Before
     fun setup() {
         Dispatchers.setMain(testDispatcher)
+        every { notificationRepository.unreadCount } returns unreadCountFlow
     }
 
     @After
@@ -48,7 +54,7 @@ class ProfileViewModelTest {
     fun init_loadProfile_success_emitsSuccessStateWithUserData() = runTest(testDispatcher) {
         coEvery { profileRepository.getProfile() } returns Result.success(sampleUser)
 
-        viewModel = ProfileViewModel(profileRepository)
+        viewModel = ProfileViewModel(profileRepository, notificationRepository)
         testDispatcher.scheduler.advanceUntilIdle()
 
         val state = viewModel.uiState.value
@@ -64,7 +70,7 @@ class ProfileViewModelTest {
         val errorMessage = "Không thể tải thông tin hồ sơ."
         coEvery { profileRepository.getProfile() } returns Result.failure(Exception(errorMessage))
 
-        viewModel = ProfileViewModel(profileRepository)
+        viewModel = ProfileViewModel(profileRepository, notificationRepository)
         testDispatcher.scheduler.advanceUntilIdle()
 
         val state = viewModel.uiState.value
@@ -77,7 +83,7 @@ class ProfileViewModelTest {
     fun retry_reloadsProfileSuccessfully() = runTest(testDispatcher) {
         coEvery { profileRepository.getProfile() } returns Result.failure(Exception("Lỗi mạng"))
 
-        viewModel = ProfileViewModel(profileRepository)
+        viewModel = ProfileViewModel(profileRepository, notificationRepository)
         testDispatcher.scheduler.advanceUntilIdle()
         assertTrue(viewModel.uiState.value is ProfileUiState.Error)
 
@@ -95,7 +101,7 @@ class ProfileViewModelTest {
         val updatedUser = sampleUser.copy(fullName = "Nguyễn Văn Đổi Mới")
         coEvery { profileRepository.getProfile() } returns Result.success(sampleUser)
 
-        viewModel = ProfileViewModel(profileRepository)
+        viewModel = ProfileViewModel(profileRepository, notificationRepository)
         testDispatcher.scheduler.advanceUntilIdle()
         assertTrue(viewModel.uiState.value is ProfileUiState.Success)
 
@@ -113,7 +119,7 @@ class ProfileViewModelTest {
         coEvery { profileRepository.getProfile() } returns Result.success(sampleUser)
         coEvery { profileRepository.logout() } returns Result.success(Unit)
 
-        viewModel = ProfileViewModel(profileRepository)
+        viewModel = ProfileViewModel(profileRepository, notificationRepository)
         testDispatcher.scheduler.advanceUntilIdle()
 
         viewModel.logoutEvent.test {
@@ -130,7 +136,7 @@ class ProfileViewModelTest {
         coEvery { profileRepository.getProfile() } returns Result.success(sampleUser)
         coEvery { profileRepository.logout() } returns Result.failure(Exception("Lỗi kết nối khi đăng xuất"))
 
-        viewModel = ProfileViewModel(profileRepository)
+        viewModel = ProfileViewModel(profileRepository, notificationRepository)
         testDispatcher.scheduler.advanceUntilIdle()
 
         viewModel.logout()

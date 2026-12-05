@@ -3,6 +3,7 @@ package com.edumind.app.ui.profile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.edumind.app.repository.ProfileRepository
+import com.edumind.app.util.AppException
 import com.edumind.app.util.Validators
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -98,10 +99,16 @@ class EditProfileViewModel @Inject constructor(
                     }
                 },
                 onFailure = { error ->
+                    val serverNameError = (error as? AppException)?.fieldErrors?.get("full_name")
                     _uiState.update {
                         it.copy(
                             isSaving = false,
-                            errorMessage = error.localizedMessage ?: "Cập nhật hồ sơ thất bại."
+                            fullNameError = serverNameError ?: it.fullNameError,
+                            errorMessage = if (serverNameError != null) {
+                                null
+                            } else {
+                                error.localizedMessage ?: "Cập nhật hồ sơ thất bại."
+                            }
                         )
                     }
                 }

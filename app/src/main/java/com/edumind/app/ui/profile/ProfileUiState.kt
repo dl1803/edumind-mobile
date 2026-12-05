@@ -8,7 +8,7 @@ sealed interface ProfileUiState {
     data class Success(
         val user: UserProfile,
         val isLoggingOut: Boolean = false,
-        val unreadNotificationCount: Int = 3
+        val unreadNotificationCount: Int = 0
     ) : ProfileUiState
 
     data class Error(val message: String) : ProfileUiState

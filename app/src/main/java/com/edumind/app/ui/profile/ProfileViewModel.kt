@@ -2,6 +2,7 @@ package com.edumind.app.ui.profile
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.edumind.app.repository.NotificationRepository
 import com.edumind.app.repository.ProfileRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -10,12 +11,14 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
-    private val profileRepository: ProfileRepository
+    private val profileRepository: ProfileRepository,
+    private val notificationRepository: NotificationRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<ProfileUiState>(ProfileUiState.Loading)
@@ -25,7 +28,18 @@ class ProfileViewModel @Inject constructor(
     val logoutEvent: SharedFlow<Unit> = _logoutEvent.asSharedFlow()
 
     init {
+        observeUnreadCount()
         loadProfile()
+    }
+
+    private fun observeUnreadCount() {
+        viewModelScope.launch {
+            notificationRepository.unreadCount.collect { count ->
+                _uiState.update { state ->
+                    if (state is ProfileUiState.Success) state.copy(unreadNotificationCount = count) else state
+                }
+            }
+        }
     }
 
     fun loadProfile(showLoading: Boolean = true) {
@@ -35,7 +49,10 @@ class ProfileViewModel @Inject constructor(
             }
             profileRepository.getProfile().fold(
                 onSuccess = { user ->
-                    _uiState.value = ProfileUiState.Success(user = user)
+                    _uiState.value = ProfileUiState.Success(
+                        user = user,
+                        unreadNotificationCount = notificationRepository.unreadCount.value
+                    )
                 },
                 onFailure = { error ->
                     if (_uiState.value !is ProfileUiState.Success) {
