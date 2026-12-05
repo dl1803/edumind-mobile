@@ -14,6 +14,7 @@ import com.edumind.app.data.remote.api.LessonApiService
 import com.edumind.app.data.remote.api.NoteApiService
 import com.edumind.app.data.remote.api.ProgressApiService
 import com.edumind.app.data.remote.api.QuizApiService
+import com.edumind.app.data.remote.api.UserApiService
 import com.edumind.app.data.remote.interceptor.AuthInterceptor
 import com.edumind.app.data.remote.interceptor.TokenAuthenticator
 import com.edumind.app.util.ClockProvider
@@ -130,6 +131,12 @@ object NetworkModule {
     @Singleton
     fun provideAuthApiService(retrofit: Retrofit): AuthApiService {
         return retrofit.create(AuthApiService::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideUserApiService(retrofit: Retrofit): UserApiService {
+        return retrofit.create(UserApiService::class.java)
     }
 
     @Provides

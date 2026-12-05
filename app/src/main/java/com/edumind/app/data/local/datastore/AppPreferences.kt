@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -21,6 +22,8 @@ class AppPreferences @Inject constructor(
     companion object {
         // Khóa lưu trạng thái đã xem qua màn hình Onboarding hay chưa
         val HAS_SEEN_ONBOARDING = booleanPreferencesKey("has_seen_onboarding")
+        val USER_FULL_NAME = stringPreferencesKey("user_full_name")
+        val USER_AVATAR_URL = stringPreferencesKey("user_avatar_url")
     }
 
     /**
@@ -36,6 +39,32 @@ class AppPreferences @Inject constructor(
     suspend fun setSeenOnboarding(hasSeen: Boolean = true) {
         context.dataStore.edit { preferences ->
             preferences[HAS_SEEN_ONBOARDING] = hasSeen
+        }
+    }
+
+    val userFullName: Flow<String?> = context.dataStore.data.map { preferences ->
+        preferences[USER_FULL_NAME]
+    }
+
+    val userAvatarUrl: Flow<String?> = context.dataStore.data.map { preferences ->
+        preferences[USER_AVATAR_URL]
+    }
+
+    suspend fun saveUserProfile(fullName: String, avatarUrl: String?) {
+        context.dataStore.edit { preferences ->
+            preferences[USER_FULL_NAME] = fullName
+            if (avatarUrl.isNullOrBlank()) {
+                preferences.remove(USER_AVATAR_URL)
+            } else {
+                preferences[USER_AVATAR_URL] = avatarUrl
+            }
+        }
+    }
+
+    suspend fun clearUserProfile() {
+        context.dataStore.edit { preferences ->
+            preferences.remove(USER_FULL_NAME)
+            preferences.remove(USER_AVATAR_URL)
         }
     }
 }
