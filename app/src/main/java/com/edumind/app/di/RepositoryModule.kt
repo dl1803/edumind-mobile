@@ -6,9 +6,9 @@ import com.edumind.app.repository.CourseRepository
 import com.edumind.app.repository.CourseRepositoryImpl
 import com.edumind.app.repository.ExerciseRepository
 import com.edumind.app.repository.FakeExerciseRepository
-import com.edumind.app.repository.FakeHomeRepository
 import com.edumind.app.repository.FakeNotificationRepository
 import com.edumind.app.repository.HomeRepository
+import com.edumind.app.repository.HomeRepositoryImpl
 import com.edumind.app.repository.LessonRepository
 import com.edumind.app.repository.LessonRepositoryImpl
 import com.edumind.app.repository.NoteRepository
@@ -39,7 +39,7 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindHomeRepository(
-        fakeHomeRepository: FakeHomeRepository
+        homeRepositoryImpl: HomeRepositoryImpl
     ): HomeRepository
 
     @Binds

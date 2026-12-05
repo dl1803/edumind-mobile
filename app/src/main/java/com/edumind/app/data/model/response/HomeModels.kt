@@ -66,3 +66,34 @@ data class CourseSummary(
     @SerializedName("price")
     val priceVnd: Long = 0L
 )
+
+data class FeaturedCourseDto(
+    @SerializedName("id")
+    val id: String = "",
+    @SerializedName("title")
+    val title: String = "",
+    @SerializedName("thumbnail_url")
+    val thumbnailUrl: String? = null,
+    @SerializedName("price")
+    val price: Long = 0L,
+    @SerializedName("original_price")
+    val originalPrice: Long? = null,
+    @SerializedName("rating_avg")
+    val ratingAvg: Float? = null,
+    @SerializedName("banner_url")
+    val bannerUrl: String? = null,
+    @SerializedName("instructor_name")
+    val instructorName: String? = null
+)
+
+fun FeaturedCourseDto.toDomain(): FeaturedCourse {
+    return FeaturedCourse(
+        id = id,
+        title = title,
+        subtitle = instructorName.orEmpty(),
+        bannerUrl = bannerUrl?.takeIf { it.isNotBlank() } ?: thumbnailUrl.orEmpty(),
+        priceVnd = price,
+        originalPriceVnd = originalPrice,
+        rating = ratingAvg ?: 0f
+    )
+}
