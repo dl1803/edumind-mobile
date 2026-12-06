@@ -9,12 +9,17 @@ import com.edumind.app.data.model.response.toChatAnswer
 import com.edumind.app.data.model.response.toChatMessage
 import com.edumind.app.data.remote.api.AIApiService
 import com.edumind.app.util.ApiErrorParser
+import com.edumind.app.util.AppException
 import com.edumind.app.util.NetworkException
 import kotlinx.coroutines.CancellationException
 import retrofit2.Response
 import java.io.IOException
+import java.net.SocketTimeoutException
 import javax.inject.Inject
 import javax.inject.Singleton
+
+private const val AI_TIMEOUT_CODE = "AI_TIMEOUT"
+private const val AI_TIMEOUT_MESSAGE = "AI phản hồi quá lâu"
 
 @Singleton
 class RemoteAIRepository @Inject constructor(
@@ -95,6 +100,8 @@ class RemoteAIRepository @Inject constructor(
                             "Bạn đang hỏi quá nhanh. Vui lòng chờ một lát rồi thử lại."
                         }
                         Result.failure(RateLimitedException(retryAfter, msg))
+                    } else if (response.code() == 504 && parsed.errorCode != AI_TIMEOUT_CODE) {
+                        Result.failure(AppException(504, AI_TIMEOUT_CODE, parsed.message))
                     } else {
                         Result.failure(parsed)
                     }
@@ -102,6 +109,8 @@ class RemoteAIRepository @Inject constructor(
             }
         } catch (e: CancellationException) {
             throw e
+        } catch (e: SocketTimeoutException) {
+            Result.failure(AppException(504, AI_TIMEOUT_CODE, AI_TIMEOUT_MESSAGE))
         } catch (e: IOException) {
             Result.failure(NetworkException())
         } catch (e: Exception) {
