@@ -51,13 +51,11 @@ class RemoteAIRepository @Inject constructor(
             aiApiService.getChatHistory(
                 lessonId = lessonId,
                 page = page,
-                pageSize = pageSize,
-                order = "desc"
+                pageSize = pageSize
             )
         }.map { dto ->
-            val chronological = dto.data.asReversed().map { it.toChatMessage() }
             ChatHistoryPage(
-                messages = chronological,
+                messages = dto.data.map { it.toChatMessage() },
                 total = dto.total,
                 questionsRemaining = dto.questionsRemaining,
                 dailyLimit = dto.dailyLimit

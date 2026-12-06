@@ -7,6 +7,12 @@ data class SummarySection(
     val startMs: Long? = null
 )
 
+data class SummaryKeyTimestamp(
+    val label: String,
+    val startMs: Long,
+    val endMs: Long
+)
+
 data class LectureSummary(
     val lessonId: String,
     val keyPoints: List<String>,
@@ -15,7 +21,8 @@ data class LectureSummary(
     val isCached: Boolean = false,
     val generatedAt: String,
     val scope: String = "full",
-    val chapterId: String? = null
+    val chapterId: String? = null,
+    val keyTimestamps: List<SummaryKeyTimestamp> = emptyList()
 ) {
     val hasContent: Boolean
         get() = keyPoints.isNotEmpty() || sections.isNotEmpty() || rawSummary.isNotBlank()
