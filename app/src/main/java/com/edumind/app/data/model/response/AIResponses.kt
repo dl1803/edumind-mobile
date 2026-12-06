@@ -98,6 +98,22 @@ fun ChatAnswerDto.toChatAnswer(): ChatAnswer = ChatAnswer(
     dailyLimit = dailyLimit
 )
 
+fun SummarizeResponse.toLectureSummary(
+    lessonId: String,
+    scope: String,
+    chapterId: String?
+): LectureSummary = LectureSummary(
+    lessonId = lessonId,
+    keyPoints = emptyList(),
+    sections = emptyList(),
+    rawSummary = summary,
+    isCached = isCached,
+    generatedAt = generatedAt,
+    scope = scope,
+    chapterId = chapterId,
+    keyTimestamps = keyTimestamps.map { it.toSummaryKeyTimestamp() }
+)
+
 fun ChatHistoryItemDto.toChatMessage(): ChatMessage {
     val parsedRole = if (role.equals("user", ignoreCase = true)) ChatRole.USER else ChatRole.AI
     return ChatMessage(
@@ -165,6 +181,12 @@ private val citationListType = object : TypeToken<List<Citation>>() {}.type
 private fun AiSourceDto.toCitation(): Citation = Citation(
     timestampMs = (startTime.coerceAtLeast(0f) * 1000f).toLong(),
     label = "${formatClock(startTime)} – ${formatClock(endTime)}"
+)
+
+private fun KeyTimestampDto.toSummaryKeyTimestamp(): SummaryKeyTimestamp = SummaryKeyTimestamp(
+    label = label,
+    startMs = (startTime.coerceAtLeast(0f) * 1000f).toLong(),
+    endMs = (endTime.coerceAtLeast(0f) * 1000f).toLong()
 )
 
 private fun formatClock(seconds: Float): String {
