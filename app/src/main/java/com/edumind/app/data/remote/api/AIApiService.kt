@@ -27,8 +27,7 @@ interface AIApiService {
     suspend fun getChatHistory(
         @Path("lesson_id") lessonId: String,
         @Query("page") page: Int = 1,
-        @Query("page_size") pageSize: Int = 50,
-        @Query("order") order: String = "desc"
+        @Query("page_size") pageSize: Int = 50
     ): Response<ChatHistoryResponse>
 
     @GET("lessons/{lesson_id}/suggested-questions")
