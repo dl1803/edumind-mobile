@@ -1397,17 +1397,31 @@ private fun CourseSyllabusTab(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.weight(1f)
                     ) {
-                        if (isLockedChapter) {
+                        Box(
+                            modifier = Modifier
+                                .size(26.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    when {
+                                        isLockedChapter -> Neutral100
+                                        isCurrentChapter -> Primary100
+                                        else -> Neutral100
+                                    }
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
                             Icon(
-                                imageVector = Icons.Default.Lock,
+                                imageVector = if (isLockedChapter) Icons.Default.Lock else Icons.Default.VideoLibrary,
                                 contentDescription = null,
-                                tint = Neutral400,
-                                modifier = Modifier.size(15.dp)
+                                tint = when {
+                                    isLockedChapter -> Neutral400
+                                    isCurrentChapter -> Primary700
+                                    else -> Neutral600
+                                },
+                                modifier = Modifier.size(13.dp)
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
-                        } else {
-                            Spacer(modifier = Modifier.width(23.dp))
                         }
+                        Spacer(modifier = Modifier.width(12.dp))
 
                         Column {
                             Text(
@@ -1421,7 +1435,7 @@ private fun CourseSyllabusTab(
                             Text(
                                 text = when {
                                     isCompletedChapter -> "${section.lessons.size} bài giảng • 45 phút • Đã hoàn thành 100%"
-                                    isCurrentChapter -> "${section.lessons.size} bài giảng • 1h 20p • Đang học (1/4)"
+                                    isCurrentChapter -> "${section.lessons.size} bài giảng • ${section.durationSummary.ifBlank { "1h 20p" }}"
                                     !isEnrolled && section.lessons.any { it.isFreePreview } -> "${section.lessons.size} bài giảng • ${section.durationSummary.ifBlank { "45 phút" }} • ${section.lessons.count { it.isFreePreview }} bài học thử"
                                     else -> "${section.lessons.size} bài giảng • ${section.durationSummary.ifBlank { "1h 20p" }}"
                                 },
@@ -1506,75 +1520,108 @@ private fun CourseSyllabusTab(
                                 ) {
                                     when {
                                         isCompleted -> {
-                                            Icon(
-                                                imageVector = Icons.Default.CheckCircle,
-                                                contentDescription = null,
-                                                tint = Success600,
-                                                modifier = Modifier.size(18.dp)
-                                            )
+                                            Box(
+                                                modifier = Modifier.size(26.dp),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(24.dp)
+                                                        .clip(CircleShape)
+                                                        .background(Success600),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.Star,
+                                                        contentDescription = null,
+                                                        tint = Color.White,
+                                                        modifier = Modifier.size(13.dp)
+                                                    )
+                                                }
+                                            }
                                         }
                                         isCurrent -> {
                                             Box(
-                                                modifier = Modifier
-                                                    .size(26.dp)
-                                                    .clip(CircleShape)
-                                                    .background(NebulaBrush),
+                                                modifier = Modifier.size(26.dp),
                                                 contentAlignment = Alignment.Center
                                             ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.PlayArrow,
-                                                    contentDescription = null,
-                                                    tint = Color.White,
-                                                    modifier = Modifier.size(11.dp)
-                                                )
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(24.dp)
+                                                        .clip(CircleShape)
+                                                        .background(NebulaBrush),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.PlayArrow,
+                                                        contentDescription = null,
+                                                        tint = Color.White,
+                                                        modifier = Modifier.size(11.dp)
+                                                    )
+                                                }
                                             }
                                         }
                                         isFreeTrial -> {
                                             Box(
-                                                modifier = Modifier
-                                                    .size(28.dp)
-                                                    .clip(CircleShape)
-                                                    .background(NebulaBrush),
+                                                modifier = Modifier.size(26.dp),
                                                 contentAlignment = Alignment.Center
                                             ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.PlayArrow,
-                                                    contentDescription = null,
-                                                    tint = Color.White,
-                                                    modifier = Modifier.size(12.dp)
-                                                )
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(24.dp)
+                                                        .clip(CircleShape)
+                                                        .background(NebulaBrush),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.PlayArrow,
+                                                        contentDescription = null,
+                                                        tint = Color.White,
+                                                        modifier = Modifier.size(11.dp)
+                                                    )
+                                                }
                                             }
                                         }
                                         isUnlocked -> {
                                             Box(
-                                                modifier = Modifier
-                                                    .size(26.dp)
-                                                    .clip(CircleShape)
-                                                    .background(Neutral100),
+                                                modifier = Modifier.size(26.dp),
                                                 contentAlignment = Alignment.Center
                                             ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.PlayArrow,
-                                                    contentDescription = null,
-                                                    tint = Neutral500,
-                                                    modifier = Modifier.size(11.dp)
-                                                )
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(24.dp)
+                                                        .clip(CircleShape)
+                                                        .background(Neutral100),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.PlayArrow,
+                                                        contentDescription = null,
+                                                        tint = Neutral500,
+                                                        modifier = Modifier.size(11.dp)
+                                                    )
+                                                }
                                             }
                                         }
                                         else -> {
                                             Box(
-                                                modifier = Modifier
-                                                    .size(28.dp)
-                                                    .clip(CircleShape)
-                                                    .background(Neutral100),
+                                                modifier = Modifier.size(26.dp),
                                                 contentAlignment = Alignment.Center
                                             ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Lock,
-                                                    contentDescription = null,
-                                                    tint = Neutral400,
-                                                    modifier = Modifier.size(13.dp)
-                                                )
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(24.dp)
+                                                        .clip(CircleShape)
+                                                        .background(Neutral100),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.Lock,
+                                                        contentDescription = null,
+                                                        tint = Neutral400,
+                                                        modifier = Modifier.size(12.dp)
+                                                    )
+                                                }
                                             }
                                         }
                                     }
@@ -1600,13 +1647,12 @@ private fun CourseSyllabusTab(
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Text(
                                                 text = when {
-                                                    isCurrent -> "Đang học dở"
                                                     lesson.type == LessonType.QUIZ -> "Quiz kiểm tra • ${lesson.durationText}"
-                                                    else -> "Video • ${lesson.durationText}"
+                                                    else -> "Thời lượng: ${lesson.durationText}"
                                                 },
                                                 fontFamily = EduMindFontFamily,
                                                 fontSize = 10.sp,
-                                                fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal,
+                                                fontWeight = if (isCurrent) FontWeight.Medium else FontWeight.Normal,
                                                 color = if (isCurrent) Primary700 else Neutral400
                                             )
                                             if (isFreeTrial) {
@@ -1664,20 +1710,30 @@ private fun CourseSyllabusTab(
                                         }
                                     }
                                     isCompleted -> {
-                                        Icon(
-                                            imageVector = if (lesson.type == LessonType.QUIZ) Icons.Outlined.CheckCircle else Icons.Outlined.PlayArrow,
-                                            contentDescription = null,
-                                            tint = if (lesson.type == LessonType.QUIZ) Primary600 else Neutral400,
-                                            modifier = Modifier.size(16.dp)
-                                        )
+                                        Box(
+                                            modifier = Modifier.width(58.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = if (lesson.type == LessonType.QUIZ) Icons.Outlined.CheckCircle else Icons.Outlined.PlayArrow,
+                                                contentDescription = null,
+                                                tint = if (lesson.type == LessonType.QUIZ) Primary600 else Success600.copy(alpha = 0.7f),
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
                                     }
                                     !isUnlocked -> {
-                                        Icon(
-                                            imageVector = if (lesson.type == LessonType.QUIZ) Icons.Outlined.CheckCircle else Icons.Outlined.Lock,
-                                            contentDescription = null,
-                                            tint = if (lesson.type == LessonType.QUIZ) Neutral400 else Neutral300,
-                                            modifier = Modifier.size(16.dp)
-                                        )
+                                        Box(
+                                            modifier = Modifier.width(58.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = if (lesson.type == LessonType.QUIZ) Icons.Outlined.CheckCircle else Icons.Outlined.Lock,
+                                                contentDescription = null,
+                                                tint = if (lesson.type == LessonType.QUIZ) Neutral400 else Neutral300,
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                        }
                                     }
                                 }
                             }

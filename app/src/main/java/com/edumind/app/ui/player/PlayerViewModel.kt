@@ -98,6 +98,9 @@ class PlayerViewModel @Inject constructor(
     private val _chapters = MutableStateFlow<List<PlayerChapter>>(emptyList())
     val chapters: StateFlow<List<PlayerChapter>> = _chapters.asStateFlow()
 
+    private val _courseLessons = MutableStateFlow<List<PlayerChapter>>(emptyList())
+    val courseLessons: StateFlow<List<PlayerChapter>> = _courseLessons.asStateFlow()
+
     private val _currentChapterIndex = MutableStateFlow<Int>(0)
     val currentChapterIndex: StateFlow<Int> = _currentChapterIndex.asStateFlow()
 
@@ -234,20 +237,24 @@ class PlayerViewModel @Inject constructor(
             }
         }
 
-        // Nạp danh sách phân đoạn mốc thời gian hoặc cấu trúc bài học
+        // Nạp danh sách phân đoạn mốc thời gian của bài hiện tại và cấu trúc bài học trong khóa
         if (lesson.chapters.isNotEmpty()) {
             val videoChapters = lesson.chapters.toPlayerChapters(lesson.id)
             _chapters.value = videoChapters
             updateCurrentChapterIndex(exoPlayer.currentPosition)
-        } else if (lesson.courseId.isNotBlank()) {
+        } else {
+            _chapters.value = emptyList()
+        }
+        if (lesson.courseId.isNotBlank()) {
             viewModelScope.launch {
                 courseRepository.getCourseDetail(lesson.courseId).onSuccess { courseDetail ->
-                    if (_chapters.value.isEmpty() || _chapters.value.firstOrNull()?.isTimestampMarker != true) {
-                        _chapters.value = courseDetail.sections.toPlayerChapters(lesson.id)
-                        updateCurrentChapterIndex(exoPlayer.currentPosition)
+                    if (currentLessonId == lesson.id) {
+                        _courseLessons.value = courseDetail.sections.toPlayerChapters(lesson.id)
                     }
                 }
             }
+        } else {
+            _courseLessons.value = emptyList()
         }
     }
 
