@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.draw.alpha
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Add
@@ -40,6 +41,9 @@ import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Replay
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -56,6 +60,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -132,6 +137,7 @@ fun PlayerScreen(
     val selectedQuality by viewModel.selectedQuality.collectAsState()
     val resumePromptPositionMs by viewModel.resumePromptPositionMs.collectAsState()
     val chapters by viewModel.chapters.collectAsState()
+    val courseLessons by viewModel.courseLessons.collectAsState()
     val currentChapterIndex by viewModel.currentChapterIndex.collectAsState()
     val userMessage by viewModel.userMessage.collectAsState()
     val isFullscreen by viewModel.isFullscreen.collectAsState()
@@ -141,8 +147,8 @@ fun PlayerScreen(
     val quizState by quizViewModel.uiState.collectAsState()
     val exerciseEntry by exerciseEntryViewModel.entry.collectAsState()
     val readyLesson = (loadState as? LessonLoadState.Ready)?.lesson
-    val currentLessonCompleted = remember(chapters, readyLesson) {
-        chapters.any { it.isCurrent && it.isCompleted } ||
+    val currentLessonCompleted = remember(chapters, courseLessons, readyLesson) {
+        (chapters + courseLessons).any { it.isCurrent && it.isCompleted } ||
             (readyLesson != null && readyLesson.durationMs > 0L &&
                 readyLesson.lastPositionMs >= (readyLesson.durationMs * 0.9f).toLong())
     }
@@ -360,7 +366,9 @@ fun PlayerScreen(
                 onQualityClick = { isQualitySheetVisible = true },
                 onChapterClick = { isChapterSheetVisible = true },
                 chapters = chapters,
+                courseLessons = courseLessons,
                 currentChapterIndex = currentChapterIndex,
+                isCurrentLessonCompleted = currentLessonCompleted,
                 onChapterSelect = { chapter -> viewModel.onChapterSelected(chapter) },
                 notesContent = {
                     NotesTab(
@@ -714,7 +722,9 @@ fun PlayerScreenContent(
     onQualityClick: () -> Unit = {},
     onChapterClick: () -> Unit = {},
     chapters: List<PlayerChapter> = emptyList(),
+    courseLessons: List<PlayerChapter> = emptyList(),
     currentChapterIndex: Int = 0,
+    isCurrentLessonCompleted: Boolean = false,
     onChapterSelect: (PlayerChapter) -> Unit = {},
     notesContent: @Composable () -> Unit = {},
     transcriptContent: @Composable () -> Unit = {},
@@ -1044,7 +1054,10 @@ fun PlayerScreenContent(
                     when (selectedSubTab) {
                         0 -> LessonContentTab(
                             chapters = chapters,
+                            courseLessons = courseLessons,
                             currentIndex = currentChapterIndex,
+                            isPlaying = state.isPlaying,
+                            isCurrentLessonCompleted = isCurrentLessonCompleted,
                             onChapterSelect = onChapterSelect,
                             exerciseEntryContent = exerciseEntryContent
                         )
@@ -1085,10 +1098,31 @@ fun PlayerScreenContent(
 @Composable
 private fun LessonContentTab(
     chapters: List<PlayerChapter>,
+    courseLessons: List<PlayerChapter>,
     currentIndex: Int,
+    isPlaying: Boolean,
+    isCurrentLessonCompleted: Boolean,
     onChapterSelect: (PlayerChapter) -> Unit,
     exerciseEntryContent: @Composable () -> Unit = {}
 ) {
+    val currentLessonIdx = remember(courseLessons) {
+        courseLessons.indexOfFirst { it.isCurrent }
+    }
+    val previousLesson = remember(courseLessons, currentLessonIdx) {
+        if (currentLessonIdx > 0) courseLessons[currentLessonIdx - 1] else null
+    }
+    val currentLesson = remember(courseLessons, currentLessonIdx) {
+        courseLessons.getOrNull(currentLessonIdx)
+    }
+    val nextLesson = remember(courseLessons, currentLessonIdx) {
+        when {
+            currentLessonIdx in 0 until courseLessons.lastIndex ->
+                courseLessons[currentLessonIdx + 1]
+            currentLessonIdx < 0 -> courseLessons.firstOrNull()
+            else -> null
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -1096,133 +1130,317 @@ private fun LessonContentTab(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "MỤC LỤC BÀI HỌC & PHÂN ĐOẠN",
-                fontFamily = EduMindFontFamily,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.5.sp,
-                color = Primary700
+        if (previousLesson != null) {
+            CurriculumSectionHeader(
+                title = "BÀI HỌC TRƯỚC",
+                trailingText = previousLesson.durationText,
+                accentColor = Neutral500,
+                leadingIcon = Icons.AutoMirrored.Filled.MenuBook
             )
-            Text(
-                text = "${chapters.size} mục",
-                fontFamily = FontFamily.Monospace,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = Primary700
+            CourseLessonCard(
+                lesson = previousLesson,
+                isPrevious = true,
+                isLocked = false,
+                onClick = { onChapterSelect(previousLesson) }
             )
+            Spacer(modifier = Modifier.height(2.dp))
         }
 
+        CurriculumSectionHeader(
+            title = "NỘI DUNG BÀI HIỆN TẠI",
+            trailingText = currentLesson?.durationText ?: if (chapters.isNotEmpty()) "${chapters.size} phần" else null,
+            accentColor = Primary700,
+            leadingIcon = Icons.AutoMirrored.Filled.MenuBook
+        )
+
         if (chapters.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 32.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "Bài giảng này không có phân đoạn riêng",
-                    fontFamily = EduMindFontFamily,
-                    fontSize = 13.sp,
-                    color = Neutral500
+            currentLesson?.let { lesson ->
+                CurrentLessonFallbackCard(
+                    lesson = lesson,
+                    isPlaying = isPlaying
                 )
             }
-            exerciseEntryContent()
         } else {
-            val isCourseLessonList = chapters.none { it.isTimestampMarker }
-            val hasCurrentLessonItem = isCourseLessonList && chapters.any { it.isCurrent }
-            var insertedAfterCurrent = false
-
-            chapters.forEachIndexed { index, chapter ->
-                val isCurrent = if (isCourseLessonList) chapter.isCurrent else index == currentIndex
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (isCurrent) Primary50.copy(alpha = 0.7f) else Color.White)
-                        .border(
-                            width = 1.dp,
-                            color = if (isCurrent) Primary300 else Neutral200,
-                            shape = RoundedCornerShape(12.dp)
-                        )
-                        .clickable { onChapterSelect(chapter) }
-                        .padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(if (isCurrent) Primary100 else Neutral100)
-                                .padding(horizontal = 6.dp, vertical = 3.dp)
-                        ) {
-                            Text(
-                                text = chapter.durationText,
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (isCurrent) Primary700 else Neutral600
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.width(10.dp))
-
-                        Text(
-                            text = chapter.title,
-                            fontFamily = EduMindFontFamily,
-                            fontSize = 12.sp,
-                            fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.SemiBold,
-                            color = if (isCurrent) Primary900 else Neutral800
-                        )
-                    }
-
-                    if (isCurrent) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                            contentDescription = "Đang phát",
-                            tint = Primary600,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    } else if (chapter.isCompleted) {
-                        Icon(
-                            imageVector = Icons.Filled.CheckCircle,
-                            contentDescription = "Đã xong",
-                            tint = Success600,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    } else if (chapter.isLocked) {
-                        Icon(
-                            imageVector = Icons.Filled.Lock,
-                            contentDescription = "Bị khóa",
-                            tint = Neutral400,
-                            modifier = Modifier.size(14.dp)
-                        )
-                    }
-                }
-
-                if (hasCurrentLessonItem && chapter.isCurrent && !insertedAfterCurrent) {
-                    insertedAfterCurrent = true
-                    exerciseEntryContent()
-                }
+            chapters.forEachIndexed { index, segment ->
+                SegmentTimestampCard(
+                    segment = segment,
+                    isActive = index == currentIndex,
+                    isPassed = index < currentIndex,
+                    isPlaying = isPlaying,
+                    onClick = { onChapterSelect(segment) }
+                )
             }
+        }
 
-            if (!insertedAfterCurrent) {
-                exerciseEntryContent()
-            }
+        Spacer(modifier = Modifier.height(2.dp))
+        exerciseEntryContent()
+
+        if (nextLesson != null) {
+            val nextUnavailable = !isCurrentLessonCompleted || nextLesson.isLocked
+            Spacer(modifier = Modifier.height(2.dp))
+            CurriculumSectionHeader(
+                title = "BÀI HỌC TIẾP THEO",
+                trailingText = nextLesson.durationText,
+                accentColor = Neutral500,
+                leadingIcon = Icons.AutoMirrored.Filled.MenuBook
+            )
+            CourseLessonCard(
+                lesson = nextLesson,
+                isPrevious = false,
+                isLocked = nextUnavailable,
+                onClick = { onChapterSelect(nextLesson) }
+            )
         }
 
         Spacer(modifier = Modifier.height(96.dp))
+    }
+}
+
+@Composable
+private fun CurriculumSectionHeader(
+    title: String,
+    trailingText: String?,
+    accentColor: Color,
+    leadingIcon: ImageVector? = null
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            if (leadingIcon != null) {
+                Icon(
+                    imageVector = leadingIcon,
+                    contentDescription = null,
+                    tint = accentColor,
+                    modifier = Modifier.size(12.dp)
+                )
+            }
+            Text(
+                text = title,
+                fontFamily = EduMindFontFamily,
+                fontSize = 10.sp,
+                lineHeight = 14.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.5.sp,
+                color = accentColor
+            )
+        }
+        if (!trailingText.isNullOrBlank()) {
+            Text(
+                text = trailingText,
+                fontFamily = FontFamily.Monospace,
+                fontSize = 10.sp,
+                lineHeight = 14.sp,
+                fontWeight = FontWeight.Medium,
+                color = accentColor
+            )
+        }
+    }
+}
+
+@Composable
+private fun SegmentTimestampCard(
+    segment: PlayerChapter,
+    isActive: Boolean,
+    isPassed: Boolean,
+    isPlaying: Boolean,
+    onClick: () -> Unit
+) {
+    val badgeModifier = Modifier.clip(RoundedCornerShape(6.dp))
+    val styledBadgeModifier = if (isActive && isPlaying) {
+        badgeModifier.background(NebulaGradient)
+    } else if (isActive || isPassed) {
+        badgeModifier.background(Primary100)
+    } else {
+        badgeModifier.background(Neutral100)
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (isActive) Primary50.copy(alpha = 0.8f) else Color.White)
+            .border(
+                width = 1.dp,
+                color = if (isActive) Primary300 else Neutral200,
+                shape = RoundedCornerShape(12.dp)
+            )
+            .clickable(onClick = onClick)
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.weight(1f)
+        ) {
+            Box(
+                modifier = styledBadgeModifier.padding(horizontal = 6.dp, vertical = 3.dp)
+            ) {
+                Text(
+                    text = segment.durationText,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = when {
+                        isActive && isPlaying -> Color.White
+                        isActive || isPassed -> Primary700
+                        else -> Neutral600
+                    }
+                )
+            }
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(
+                text = segment.title,
+                fontFamily = EduMindFontFamily,
+                fontSize = 12.sp,
+                fontWeight = if (isActive) FontWeight.Bold else FontWeight.SemiBold,
+                color = if (isActive) Primary900 else Neutral800
+            )
+        }
+        Icon(
+            imageVector = if (isActive) Icons.AutoMirrored.Filled.VolumeUp else Icons.Default.PlayArrow,
+            contentDescription = if (isActive) "Đang phát" else "Phát mốc giảng",
+            tint = if (isActive) Primary600 else Neutral400,
+            modifier = Modifier.size(16.dp)
+        )
+    }
+}
+
+@Composable
+private fun CurrentLessonFallbackCard(
+    lesson: PlayerChapter,
+    isPlaying: Boolean
+) {
+    val badgeModifier = if (isPlaying) {
+        Modifier
+            .clip(RoundedCornerShape(6.dp))
+            .background(NebulaGradient)
+    } else {
+        Modifier
+            .clip(RoundedCornerShape(6.dp))
+            .background(Primary100)
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(Primary50.copy(alpha = 0.8f))
+            .border(1.dp, Primary300, RoundedCornerShape(12.dp))
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.weight(1f)
+        ) {
+            Box(
+                modifier = badgeModifier.padding(horizontal = 6.dp, vertical = 3.dp)
+            ) {
+                Text(
+                    text = lesson.durationText,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (isPlaying) Color.White else Primary700
+                )
+            }
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(
+                text = lesson.title,
+                fontFamily = EduMindFontFamily,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = Primary900
+            )
+        }
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+            contentDescription = "Đang phát",
+            tint = Primary600,
+            modifier = Modifier.size(16.dp)
+        )
+    }
+}
+
+@Composable
+private fun CourseLessonCard(
+    lesson: PlayerChapter,
+    isPrevious: Boolean,
+    isLocked: Boolean,
+    onClick: () -> Unit
+) {
+    val isUnavailable = isLocked
+    val isCompleted = isPrevious || lesson.isCompleted
+    val iconContainerColor = when {
+        isUnavailable -> Neutral100
+        isCompleted -> Success600.copy(alpha = 0.12f)
+        else -> Primary50
+    }
+    val iconTint = when {
+        isUnavailable -> Neutral400
+        isCompleted -> Success600
+        else -> Primary600
+    }
+    val titleColor = if (isUnavailable) Neutral600 else Neutral800
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color.White)
+            .border(1.dp, Neutral200, RoundedCornerShape(16.dp))
+            .clickable(enabled = !isUnavailable, onClick = onClick)
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(iconContainerColor),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = if (isCompleted && !isUnavailable) Icons.Default.Star else Icons.Default.PlayArrow,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+        Text(
+            text = lesson.title,
+            fontFamily = EduMindFontFamily,
+            fontSize = 13.sp,
+            lineHeight = 18.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = titleColor,
+            modifier = Modifier.weight(1f)
+        )
+        Icon(
+            imageVector = when {
+                isUnavailable -> Icons.Filled.Lock
+                isCompleted -> Icons.Default.Replay
+                else -> Icons.AutoMirrored.Filled.KeyboardArrowRight
+            },
+            contentDescription = when {
+                isUnavailable -> "Bị khóa"
+                isCompleted -> "Xem lại"
+                else -> "Mở bài học"
+            },
+            tint = if (isCompleted && !isUnavailable) Success600.copy(alpha = 0.7f) else Neutral400,
+            modifier = Modifier.size(16.dp)
+        )
     }
 }
 

@@ -521,14 +521,16 @@ fun ChatErrorBubble(
                     .padding(horizontal = 14.dp, vertical = 10.dp)
             ) {
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.Top,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.ErrorOutline,
                         contentDescription = null,
                         tint = Error600,
-                        modifier = Modifier.size(15.dp)
+                        modifier = Modifier
+                            .padding(top = 1.dp)
+                            .size(15.dp)
                     )
                     Text(
                         text = message,

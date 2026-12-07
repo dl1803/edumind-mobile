@@ -181,8 +181,26 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideAIApiService(retrofit: Retrofit): AIApiService {
-        return retrofit.create(AIApiService::class.java)
+    @Named("ai")
+    fun provideAiOkHttpClient(
+        @Named("main") mainClient: OkHttpClient
+    ): OkHttpClient {
+        return mainClient.newBuilder()
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(60, TimeUnit.SECONDS)
+            .build()
+    }
+
+    @Provides
+    @Singleton
+    fun provideAIApiService(
+        retrofit: Retrofit,
+        @Named("ai") aiClient: OkHttpClient
+    ): AIApiService {
+        return retrofit.newBuilder()
+            .client(aiClient)
+            .build()
+            .create(AIApiService::class.java)
     }
 
     @Provides
