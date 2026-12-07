@@ -5,6 +5,7 @@ import com.edumind.app.data.model.request.AskQuestionRequest
 import com.edumind.app.data.model.request.FeedbackRequest
 import com.edumind.app.data.model.response.ChatAnswer
 import com.edumind.app.data.model.response.ChatHistoryPage
+import com.edumind.app.data.model.response.parseAiIsoTimestampMillis
 import com.edumind.app.data.model.response.toChatAnswer
 import com.edumind.app.data.model.response.toChatMessage
 import com.edumind.app.data.remote.api.AIApiService
@@ -59,8 +60,16 @@ class RemoteAIRepository @Inject constructor(
                 pageSize = pageSize
             )
         }.map { dto ->
+            val orderedMessages = dto.data
+                .sortedWith(
+                    compareBy<com.edumind.app.data.model.response.ChatHistoryItemDto>(
+                        { parseAiIsoTimestampMillis(it.createdAt, Long.MAX_VALUE) },
+                        { if (it.role.equals("user", ignoreCase = true)) 0 else 1 }
+                    )
+                )
+                .map { it.toChatMessage() }
             ChatHistoryPage(
-                messages = dto.data.map { it.toChatMessage() },
+                messages = orderedMessages,
                 total = dto.total,
                 questionsRemaining = dto.questionsRemaining,
                 dailyLimit = dto.dailyLimit
