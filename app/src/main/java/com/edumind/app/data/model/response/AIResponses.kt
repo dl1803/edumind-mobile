@@ -1,6 +1,7 @@
 package com.edumind.app.data.model.response
 
 import com.edumind.app.data.local.db.entity.ChatHistoryEntity
+import com.edumind.app.data.local.db.entity.SummaryCacheEntity
 import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
 import com.google.gson.reflect.TypeToken
@@ -166,6 +167,33 @@ fun ChatHistoryEntity.toChatMessage(gson: Gson = aiGson): ChatMessage {
     )
 }
 
+fun LectureSummary.toCacheEntity(): SummaryCacheEntity = SummaryCacheEntity(
+    lessonId = lessonId,
+    scope = scope,
+    chapterId = chapterId.orEmpty(),
+    summary = rawSummary,
+    keyTimestampsJson = aiGson.toJson(keyTimestamps),
+    generatedAt = generatedAt
+)
+
+fun SummaryCacheEntity.toLectureSummary(): LectureSummary {
+    val parsedTimestamps = runCatching {
+        aiGson.fromJson<List<SummaryKeyTimestamp>>(keyTimestampsJson, summaryKeyTimestampListType)
+            ?: emptyList()
+    }.getOrDefault(emptyList())
+    return LectureSummary(
+        lessonId = lessonId,
+        keyPoints = emptyList(),
+        sections = emptyList(),
+        rawSummary = summary,
+        isCached = true,
+        generatedAt = generatedAt,
+        scope = scope,
+        chapterId = chapterId.ifEmpty { null },
+        keyTimestamps = parsedTimestamps
+    )
+}
+
 fun parseAiIsoTimestampMillis(raw: String?, fallback: Long): Long {
     if (raw.isNullOrBlank()) return fallback
     val trimmed = raw.trim()
@@ -177,6 +205,7 @@ fun parseAiIsoTimestampMillis(raw: String?, fallback: Long): Long {
 
 private val aiGson = Gson()
 private val citationListType = object : TypeToken<List<Citation>>() {}.type
+private val summaryKeyTimestampListType = object : TypeToken<List<SummaryKeyTimestamp>>() {}.type
 
 private fun AiSourceDto.toCitation(): Citation = Citation(
     timestampMs = (startTime.coerceAtLeast(0f) * 1000f).toLong(),
