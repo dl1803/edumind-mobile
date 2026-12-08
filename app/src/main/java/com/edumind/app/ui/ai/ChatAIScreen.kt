@@ -222,7 +222,7 @@ fun ChatAISheetContent(
             }
 
             if (state.isQuotaExceeded) {
-                QuotaExceededBanner()
+                QuotaExceededBanner(dailyLimit = state.dailyLimit)
             }
 
             ChatInputBar(
@@ -634,7 +634,7 @@ private fun ChatMessageList(
 }
 
 @Composable
-private fun QuotaExceededBanner() {
+private fun QuotaExceededBanner(dailyLimit: Int) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -655,7 +655,7 @@ private fun QuotaExceededBanner() {
         )
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                text = "Đã hết lượt hỏi AI hôm nay",
+                text = "Bạn đã sử dụng hết lượt hỏi AI hôm nay ($dailyLimit/$dailyLimit câu)",
                 style = MaterialTheme.typography.bodyLarge,
                 color = Error700
             )
