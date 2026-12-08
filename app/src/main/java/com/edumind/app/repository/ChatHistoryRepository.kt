@@ -45,7 +45,7 @@ class ChatHistoryRepository @Inject constructor(
                     val resolvedMessages = if (BuildConfig.USE_FAKE_AI && cached.isNotEmpty()) {
                         (cached + page.messages).distinctBy { it.id }
                     } else {
-                        page.messages
+                        page.messages.keepingOutOfScopeFrom(cached)
                     }
                     if (!BuildConfig.USE_FAKE_AI || resolvedMessages.size != cached.size) {
                         saveHistorySnapshot(lessonId, resolvedMessages)
@@ -97,6 +97,12 @@ class ChatHistoryRepository @Inject constructor(
 
     private suspend fun readCachedMessages(lessonId: String): List<ChatMessage> {
         return chatHistoryDao.getHistoryListByLesson(lessonId).map { it.toChatMessage() }
+    }
+
+    private fun List<ChatMessage>.keepingOutOfScopeFrom(cached: List<ChatMessage>): List<ChatMessage> {
+        val outOfScopeIds = cached.filter { it.isOutOfScope }.map { it.id }.toSet()
+        if (outOfScopeIds.isEmpty()) return this
+        return map { if (it.id in outOfScopeIds) it.copy(isOutOfScope = true) else it }
     }
 
     private suspend fun saveHistorySnapshot(lessonId: String, messages: List<ChatMessage>) {
