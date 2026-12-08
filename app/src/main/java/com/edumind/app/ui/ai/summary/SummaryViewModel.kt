@@ -8,6 +8,7 @@ import com.edumind.app.repository.NoteRepository
 import com.edumind.app.repository.SummaryRepository
 import com.edumind.app.ui.navigation.Screen
 import com.edumind.app.util.AppException
+import com.edumind.app.util.NetworkException
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,6 +22,7 @@ private const val GENERATE_ERROR_MESSAGE = "Không thể tạo bản tóm tắt.
 private const val NOT_READY_DEFAULT_MESSAGE = "Nội dung bài giảng quá ngắn để tóm tắt."
 private const val QUOTA_EXCEEDED_DEFAULT_MESSAGE = "Bạn đã sử dụng hết hạn mức tóm tắt AI hôm nay."
 private const val QUOTA_EXCEEDED_ERROR_CODE = "AI_QUOTA_EXCEEDED"
+private const val RATE_LIMITED_HTTP_CODE = 429
 private val NOT_READY_ERROR_CODES = setOf("TRANSCRIPT_TOO_SHORT", "SUMMARY_TOO_SHORT")
 
 @HiltViewModel
@@ -42,6 +44,7 @@ class SummaryViewModel @Inject constructor(
     private var currentLessonId = savedStateHandle.get<String>(Screen.ARG_LESSON_ID).orEmpty()
     private var loadJob: Job? = null
     private var stateBeforeGenerate: SummaryUiState.Success? = null
+    private var lastAttemptForceRegenerate = false
 
     init {
         loadCached()
@@ -54,6 +57,7 @@ class SummaryViewModel @Inject constructor(
         _selectedScope.value = "full"
         _selectedChapterId.value = null
         stateBeforeGenerate = null
+        lastAttemptForceRegenerate = false
         _uiState.value = SummaryUiState.Empty
         loadCached()
     }
@@ -64,6 +68,7 @@ class SummaryViewModel @Inject constructor(
         _selectedScope.value = scope
         _selectedChapterId.value = chapterId
         stateBeforeGenerate = null
+        lastAttemptForceRegenerate = false
         _uiState.value = SummaryUiState.Empty
         loadCached()
     }
@@ -78,6 +83,7 @@ class SummaryViewModel @Inject constructor(
         val scope = _selectedScope.value
         val chapterId = _selectedChapterId.value
         val shouldForce = forceRegenerate || stateBeforeGenerate != null
+        lastAttemptForceRegenerate = shouldForce
         loadJob = viewModelScope.launch {
             repository.generateSummary(
                 lessonId = lessonId,
@@ -85,7 +91,10 @@ class SummaryViewModel @Inject constructor(
                 chapterId = chapterId,
                 forceRegenerate = shouldForce
             ).fold(
-                onSuccess = { _uiState.value = it.toUiState() },
+                onSuccess = {
+                    lastAttemptForceRegenerate = false
+                    _uiState.value = it.toUiState()
+                },
                 onFailure = { _uiState.value = it.toFailureState() }
             )
         }
@@ -112,9 +121,10 @@ class SummaryViewModel @Inject constructor(
         loadJob?.cancel()
         _uiState.value = stateBeforeGenerate ?: SummaryUiState.Empty
         stateBeforeGenerate = null
+        lastAttemptForceRegenerate = false
     }
 
-    fun onRetry() = onGenerate()
+    fun onRetry() = onGenerate(forceRegenerate = lastAttemptForceRegenerate)
 
     fun onToggleSection(sectionId: String) {
         _uiState.update { current ->
@@ -155,6 +165,10 @@ class SummaryViewModel @Inject constructor(
                 SummaryUiState.QuotaExceeded(message.ifBlank { QUOTA_EXCEEDED_DEFAULT_MESSAGE })
             this is AppException && errorCode in NOT_READY_ERROR_CODES ->
                 SummaryUiState.NotReady(message.ifBlank { NOT_READY_DEFAULT_MESSAGE })
+            this is AppException && httpCode == RATE_LIMITED_HTTP_CODE ->
+                SummaryUiState.Error(message.ifBlank { GENERATE_ERROR_MESSAGE })
+            this is NetworkException ->
+                SummaryUiState.Error(message)
             else ->
                 SummaryUiState.Error(GENERATE_ERROR_MESSAGE)
         }

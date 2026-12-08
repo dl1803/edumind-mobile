@@ -1,5 +1,6 @@
 package com.edumind.app.repository
 
+import com.edumind.app.data.local.db.dao.SummaryCacheDao
 import com.edumind.app.data.model.response.SummarizeWrapperResponse
 import com.edumind.app.data.remote.api.AIApiService
 import com.edumind.app.util.AppException
@@ -38,7 +39,8 @@ private const val TOO_SHORT_ERROR_JSON =
 class RemoteSummaryRepositoryTest {
 
     private val api = mockk<AIApiService>()
-    private val repository = RemoteSummaryRepository(api)
+    private val summaryCacheDao = mockk<SummaryCacheDao>(relaxed = true)
+    private val repository = RemoteSummaryRepository(api, summaryCacheDao)
     private val gson = Gson()
 
     @Test
