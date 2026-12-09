@@ -60,9 +60,13 @@ data class Note(
                 trimmed.startsWith("[Cú pháp]") -> "Cú pháp"
                 trimmed.startsWith("[Lỗi thường gặp]") -> "Lỗi thường gặp"
                 trimmed.startsWith("[Lưu ý quan trọng]") || trimmed.startsWith("[Lưu ý]") -> "Lưu ý quan trọng"
+                trimmed.startsWith("[Tóm tắt]") -> "Tóm tắt"
                 else -> null
             }
         }
+
+    val isAiSummary: Boolean
+        get() = tagLabel == "Tóm tắt"
 
     val cleanContent: String
         get() {
@@ -72,6 +76,7 @@ data class Note(
                 trimmed.startsWith("[Lỗi thường gặp]") -> trimmed.removePrefix("[Lỗi thường gặp]").trim()
                 trimmed.startsWith("[Lưu ý quan trọng]") -> trimmed.removePrefix("[Lưu ý quan trọng]").trim()
                 trimmed.startsWith("[Lưu ý]") -> trimmed.removePrefix("[Lưu ý]").trim()
+                trimmed.startsWith("[Tóm tắt]") -> trimmed.removePrefix("[Tóm tắt]").trim()
                 else -> trimmed
             }
         }

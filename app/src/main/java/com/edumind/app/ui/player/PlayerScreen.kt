@@ -76,6 +76,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import com.edumind.app.BuildConfig
 import com.edumind.app.data.local.datastore.SubtitleFontSize
 import com.edumind.app.data.model.response.PlayerChapter
 import com.edumind.app.ui.player.subtitle.SubtitleOverlay
@@ -594,7 +595,8 @@ fun PlayerScreen(
                 SummaryScreen(
                     state = summaryState,
                     lessonTitle = state.title,
-                    chapters = chapters,
+                    chapters = if (BuildConfig.USE_FAKE_AI) chapters else emptyList(),
+                    videoDurationMs = effectiveDurationMs,
                     selectedScope = selectedScope,
                     selectedChapterId = selectedChapterId,
                     onSelectScope = summaryViewModel::onSelectScope,
@@ -602,7 +604,6 @@ fun PlayerScreen(
                     onRegenerate = summaryViewModel::onRegenerate,
                     onRetry = summaryViewModel::onRetry,
                     onCancel = summaryViewModel::onCancel,
-                    onToggleSection = summaryViewModel::onToggleSection,
                     onTimestampClick = { targetMs ->
                         isSummaryVisible = false
                         wasPlayingBeforeSheet = false

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PlayArrow
@@ -27,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,12 +49,16 @@ import com.edumind.app.ui.theme.EduMindTheme
 import com.edumind.app.ui.theme.Error600
 import com.edumind.app.ui.theme.Neutral100
 import com.edumind.app.ui.theme.Neutral200
+import com.edumind.app.ui.theme.Neutral300
 import com.edumind.app.ui.theme.Neutral400
 import com.edumind.app.ui.theme.Neutral500
 import com.edumind.app.ui.theme.Neutral700
 import com.edumind.app.ui.theme.Neutral800
 import com.edumind.app.ui.theme.Primary100
+import com.edumind.app.ui.theme.Primary200
+import com.edumind.app.ui.theme.Primary400
 import com.edumind.app.ui.theme.Primary50
+import com.edumind.app.ui.theme.Primary600
 import com.edumind.app.ui.theme.Primary700
 import com.edumind.app.ui.theme.Warning700
 import java.text.SimpleDateFormat
@@ -67,6 +73,17 @@ fun NoteItem(
     onDeleteClick: (Note) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    if (note.isAiSummary) {
+        AiSummaryNoteCard(
+            note = note,
+            onSeek = onSeek,
+            onEditClick = onEditClick,
+            onDeleteClick = onDeleteClick,
+            modifier = modifier
+        )
+        return
+    }
+
     var isExpanded by remember { mutableStateOf(false) }
 
     Column(
@@ -236,6 +253,332 @@ fun NoteItem(
 }
 
 @Composable
+private fun AiSummaryNoteCard(
+    note: Note,
+    onSeek: (Long) -> Unit,
+    onEditClick: (Note) -> Unit,
+    onDeleteClick: (Note) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var isExpanded by rememberSaveable(note.id) { mutableStateOf(false) }
+    val parsed = remember(note.cleanContent) { parseAiNoteContent(note.cleanContent) }
+    val previewCount = 3
+    val hasMore = parsed.bullets.size > previewCount || parsed.timestamps.isNotEmpty()
+    val visibleBullets = if (isExpanded) parsed.bullets else parsed.bullets.take(previewCount)
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color.White)
+            .border(1.dp, Primary200, RoundedCornerShape(16.dp))
+            .padding(14.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AiSummaryNoteBadge()
+            Spacer(modifier = Modifier.weight(1f))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(
+                    onClick = { onEditClick(note) },
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Edit,
+                        contentDescription = "Sửa ghi chú",
+                        tint = Neutral400,
+                        modifier = Modifier.size(17.dp)
+                    )
+                }
+                IconButton(
+                    onClick = { onDeleteClick(note) },
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = "Xóa ghi chú",
+                        tint = Error600.copy(alpha = 0.8f),
+                        modifier = Modifier.size(17.dp)
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Column(modifier = Modifier.fillMaxWidth()) {
+            visibleBullets.forEachIndexed { index, bullet ->
+                if (index > 0) {
+                    HorizontalDivider(
+                        color = Neutral100,
+                        thickness = 1.dp,
+                        modifier = Modifier.padding(vertical = 7.dp)
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .padding(top = 3.dp)
+                            .size(width = 2.5.dp, height = 13.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(Primary400)
+                    )
+                    Text(
+                        text = bullet,
+                        fontFamily = EduMindFontFamily,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Neutral800,
+                        lineHeight = 19.sp,
+                        maxLines = if (isExpanded) Int.MAX_VALUE else 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+
+        if (isExpanded && parsed.timestamps.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(10.dp))
+            HorizontalDivider(color = Neutral100, thickness = 1.dp)
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "Mốc thời gian",
+                fontFamily = EduMindFontFamily,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Neutral500
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                parsed.timestamps.forEach { entry ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { onSeek(entry.startMs) }
+                            .padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(Primary50)
+                                .border(1.dp, Primary200, RoundedCornerShape(6.dp))
+                                .padding(horizontal = 7.dp, vertical = 3.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Default.PlayArrow,
+                                    contentDescription = "Tua đến mốc này",
+                                    tint = Primary700,
+                                    modifier = Modifier.size(11.dp)
+                                )
+                                Spacer(modifier = Modifier.width(3.dp))
+                                Text(
+                                    text = entry.formattedTime,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Primary700
+                                )
+                            }
+                        }
+                        Text(
+                            text = entry.label,
+                            fontFamily = EduMindFontFamily,
+                            fontSize = 12.sp,
+                            lineHeight = 17.sp,
+                            color = Neutral700,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+        }
+
+        if (hasMore) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = if (isExpanded) "Thu gọn" else "Xem thêm",
+                fontFamily = EduMindFontFamily,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Primary700,
+                modifier = Modifier
+                    .clickable { isExpanded = !isExpanded }
+                    .padding(vertical = 2.dp)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+        HorizontalDivider(color = Neutral100, thickness = 1.dp)
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Default.AutoAwesome,
+                    contentDescription = null,
+                    tint = Primary600,
+                    modifier = Modifier.size(11.dp)
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = "Tạo bởi EduAI",
+                    fontFamily = EduMindFontFamily,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Neutral500
+                )
+                if (!note.isSynced) {
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "•",
+                        fontFamily = EduMindFontFamily,
+                        fontSize = 10.sp,
+                        color = Neutral400
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Chưa đồng bộ",
+                        fontFamily = EduMindFontFamily,
+                        fontSize = 10.sp,
+                        lineHeight = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Warning700
+                    )
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (parsed.bullets.isNotEmpty()) {
+                    val countLabel = if (parsed.timestamps.isNotEmpty()) {
+                        "${parsed.bullets.size} ý / ${parsed.timestamps.size} mốc"
+                    } else {
+                        "${parsed.bullets.size} ý"
+                    }
+                    Text(
+                        text = countLabel,
+                        fontFamily = EduMindFontFamily,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Neutral500
+                    )
+                    Box(
+                        modifier = Modifier
+                            .padding(horizontal = 6.dp)
+                            .size(width = 1.dp, height = 10.dp)
+                            .background(Neutral300)
+                    )
+                }
+                Text(
+                    text = formatNoteDate(note.createdAt),
+                    fontFamily = EduMindFontFamily,
+                    fontSize = 10.sp,
+                    color = Neutral400
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AiSummaryNoteBadge() {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(6.dp))
+            .background(Primary100)
+            .border(1.dp, Primary200, RoundedCornerShape(6.dp))
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Default.AutoAwesome,
+            contentDescription = null,
+            tint = Primary700,
+            modifier = Modifier.size(11.dp)
+        )
+        Text(
+            text = "Tóm tắt",
+            fontFamily = EduMindFontFamily,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            color = Primary700
+        )
+    }
+}
+
+private data class AiNoteTimestampEntry(
+    val formattedTime: String,
+    val startMs: Long,
+    val label: String
+)
+
+private data class ParsedAiNoteContent(
+    val bullets: List<String>,
+    val timestamps: List<AiNoteTimestampEntry>
+)
+
+private val AiNoteTimestampLineRegex = Regex("""^[•\-*]\s*(\d{1,2}:\d{2}(?::\d{2})?)\s*[—\-–:]\s*(.+)$""")
+
+private fun parseAiNoteContent(cleanContent: String): ParsedAiNoteContent {
+    val bullets = mutableListOf<String>()
+    val timestamps = mutableListOf<AiNoteTimestampEntry>()
+    var inTimestampsSection = false
+
+    cleanContent.lineSequence()
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .forEach { line ->
+            if (line.equals("Mốc thời gian:", ignoreCase = true)) {
+                inTimestampsSection = true
+                return@forEach
+            }
+            if (inTimestampsSection) {
+                val match = AiNoteTimestampLineRegex.matchEntire(line)
+                if (match != null) {
+                    val timeText = match.groupValues[1]
+                    val label = match.groupValues[2].trim()
+                    timestamps.add(
+                        AiNoteTimestampEntry(
+                            formattedTime = timeText,
+                            startMs = parseClockToMillis(timeText),
+                            label = label
+                        )
+                    )
+                    return@forEach
+                }
+            }
+            val cleaned = line.removePrefix("•").removePrefix("-").removePrefix("*").trim()
+            if (cleaned.isNotEmpty()) {
+                bullets.add(cleaned)
+            }
+        }
+    return ParsedAiNoteContent(bullets = bullets, timestamps = timestamps)
+}
+
+private fun parseClockToMillis(clock: String): Long {
+    val parts = clock.split(":").mapNotNull { it.toLongOrNull() }
+    val seconds = when (parts.size) {
+        2 -> parts[0] * 60 + parts[1]
+        3 -> parts[0] * 3600 + parts[1] * 60 + parts[2]
+        else -> 0L
+    }
+    return seconds * 1000L
+}
+
+@Composable
 fun ZeroPillTimestamp(
     formattedTimestamp: String,
     onClick: () -> Unit,
@@ -349,6 +692,32 @@ private fun NoteItemPreview() {
                     timestampSeconds = 710f,
                     createdAt = System.currentTimeMillis() - 86400000,
                     updatedAt = System.currentTimeMillis() - 86400000
+                ),
+                onSeek = {},
+                onEditClick = {},
+                onDeleteClick = {}
+            )
+
+            NoteItem(
+                note = Note(
+                    id = "5",
+                    lessonId = "lesson_1",
+                    content = """
+                        [Tóm tắt]
+                        • Giới thiệu mệnh đề HAVING dùng để lọc dữ liệu sau khi thực hiện GROUP BY [00:06].
+                        • Phân biệt WHERE và HAVING: HAVING dùng cho hàm tổng hợp như COUNT, SUM, AVG [00:44].
+                        • Thực hành ví dụ lọc khách hàng có số đơn hàng lớn hơn 20 và sắp xếp giảm dần [02:27].
+                        • Giao bài tập cuối bài viết câu lệnh SQL lọc thành phố có số đơn hàng lớn hơn 16 [20:00].
+
+                        Mốc thời gian:
+                        • 00:06 — Giới thiệu mệnh đề HAVING và cấu trúc câu lệnh SQL
+                        • 00:44 — Sự khác biệt giữa WHERE và HAVING
+                        • 02:27 — Ví dụ 1: Lọc đơn hàng theo khách hàng
+                    """.trimIndent(),
+                    timestampSeconds = 0f,
+                    createdAt = System.currentTimeMillis(),
+                    updatedAt = System.currentTimeMillis(),
+                    isSynced = true
                 ),
                 onSeek = {},
                 onEditClick = {},

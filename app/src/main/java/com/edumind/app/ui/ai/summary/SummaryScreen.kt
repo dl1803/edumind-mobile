@@ -17,13 +17,13 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -51,8 +51,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -73,7 +71,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.edumind.app.data.model.response.LectureSummary
 import com.edumind.app.data.model.response.PlayerChapter
-import com.edumind.app.data.model.response.SummarySection
+import com.edumind.app.data.model.response.SummaryKeyTimestamp
+import com.edumind.app.data.model.response.parseAiIsoTimestampMillis
 import com.edumind.app.ui.player.PocPlayerState
 import com.edumind.app.ui.theme.EduMindFontFamily
 import com.edumind.app.ui.theme.EduMindTheme
@@ -99,12 +98,13 @@ import com.edumind.app.ui.theme.Primary100
 import com.edumind.app.ui.theme.Primary200
 import com.edumind.app.ui.theme.Primary300
 import com.edumind.app.ui.theme.Primary50
+import com.edumind.app.ui.theme.Primary600
 import com.edumind.app.ui.theme.Primary700
 import com.edumind.app.ui.theme.Primary950
 import com.edumind.app.ui.theme.Warning100
 import com.edumind.app.ui.theme.Warning600
 import kotlinx.coroutines.launch
-import java.time.OffsetDateTime
+import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
@@ -118,12 +118,12 @@ fun SummaryScreen(
     chapters: List<PlayerChapter> = emptyList(),
     selectedScope: String = "full",
     selectedChapterId: String? = null,
+    videoDurationMs: Long = 0L,
     onSelectScope: (String, String?) -> Unit = { _, _ -> },
     onGenerate: () -> Unit,
     onRegenerate: () -> Unit = onGenerate,
     onRetry: () -> Unit,
     onCancel: () -> Unit = {},
-    onToggleSection: (String) -> Unit = {},
     onTimestampClick: (Long) -> Unit,
     onSaveToNotes: (List<Pair<String, Float>>) -> Unit = {},
     onAskEduAI: () -> Unit = {},
@@ -146,12 +146,12 @@ fun SummaryScreen(
             chapters = chapters,
             selectedScope = selectedScope,
             selectedChapterId = selectedChapterId,
+            videoDurationMs = videoDurationMs,
             onSelectScope = onSelectScope,
             onGenerate = onGenerate,
             onRegenerate = onRegenerate,
             onRetry = onRetry,
             onCancel = onCancel,
-            onToggleSection = onToggleSection,
             onTimestampClick = onTimestampClick,
             onSaveToNotes = onSaveToNotes,
             onAskEduAI = onAskEduAI,
@@ -170,12 +170,12 @@ fun SummarySheetContent(
     chapters: List<PlayerChapter> = emptyList(),
     selectedScope: String = "full",
     selectedChapterId: String? = null,
+    videoDurationMs: Long = 0L,
     onSelectScope: (String, String?) -> Unit = { _, _ -> },
     onGenerate: () -> Unit,
     onRegenerate: () -> Unit = onGenerate,
     onRetry: () -> Unit,
     onCancel: () -> Unit = {},
-    onToggleSection: (String) -> Unit = {},
     onTimestampClick: (Long) -> Unit,
     onSaveToNotes: (List<Pair<String, Float>>) -> Unit = {},
     onAskEduAI: () -> Unit = {},
@@ -245,7 +245,7 @@ fun SummarySheetContent(
                 is SummaryUiState.Success -> {
                     SummarySuccessBody(
                         state = state,
-                        onToggleSection = onToggleSection,
+                        videoDurationMs = videoDurationMs,
                         onTimestampClick = onTimestampClick,
                         onRegenerate = onRegenerate,
                         onCopy = {
@@ -289,6 +289,7 @@ fun SummarySheetContent(
                 SaveToNotesModal(
                     lessonTitle = lessonTitle,
                     summary = currentSuccess.summary,
+                    videoDurationMs = videoDurationMs,
                     onClose = { showSaveModal = false },
                     onSave = { selectedNotes ->
                         showSaveModal = false
@@ -447,7 +448,7 @@ private fun SummaryScopeBar(
 @Composable
 private fun SummarySuccessBody(
     state: SummaryUiState.Success,
-    onToggleSection: (String) -> Unit = {},
+    videoDurationMs: Long = 0L,
     onTimestampClick: (Long) -> Unit,
     onRegenerate: () -> Unit,
     onCopy: () -> Unit,
@@ -455,6 +456,12 @@ private fun SummarySuccessBody(
     onAskEduAI: () -> Unit
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
+        val summaryBlocks = remember(state.summary.rawSummary) {
+            parseSummaryBlocks(state.summary.rawSummary)
+        }
+        val visibleKeyTimestamps = remember(state.summary.keyTimestamps, videoDurationMs) {
+            state.summary.keyTimestamps.filter { videoDurationMs <= 0L || it.startMs <= videoDurationMs }
+        }
         if (state.summary.isCached) {
             formatGeneratedAt(state.summary.generatedAt)?.let { generatedAt ->
                 Column(
@@ -486,36 +493,35 @@ private fun SummarySuccessBody(
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 84.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                if (state.summary.sections.isNotEmpty()) {
-                    itemsIndexed(state.summary.sections) { index, section ->
-                        SummaryCardItem(
-                            index = index,
-                            section = section,
-                            onToggle = { onToggleSection(section.id) },
+                if (summaryBlocks.isNotEmpty()) {
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SummarySectionHeader(
+                                title = "Ý chính bài giảng",
+                                countLabel = "${summaryBlocks.size} ý"
+                            )
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(Color.White)
+                                    .border(1.dp, Primary100, RoundedCornerShape(16.dp))
+                                    .padding(horizontal = 14.dp, vertical = 4.dp)
+                            ) {
+                                SummaryBlocksContent(blocks = summaryBlocks)
+                            }
+                        }
+                    }
+                }
+                if (visibleKeyTimestamps.isNotEmpty()) {
+                    item {
+                        SummaryKeyTimestamps(
+                            timestamps = visibleKeyTimestamps,
                             onTimestampClick = onTimestampClick
                         )
-                    }
-                } else if (state.summary.rawSummary.isNotBlank()) {
-                    item {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(Neutral50.copy(alpha = 0.8f))
-                                .border(1.dp, Primary200.copy(alpha = 0.8f), RoundedCornerShape(16.dp))
-                                .padding(14.dp)
-                        ) {
-                            Text(
-                                text = state.summary.rawSummary,
-                                fontFamily = EduMindFontFamily,
-                                fontSize = 14.sp,
-                                lineHeight = 20.sp,
-                                color = Neutral900
-                            )
-                        }
                     }
                 }
             }
@@ -632,93 +638,167 @@ private fun SummarySuccessBody(
 }
 
 @Composable
-private fun SummaryCardItem(
-    index: Int,
-    section: SummarySection,
-    onToggle: () -> Unit = {},
+private fun SummarySectionHeader(
+    title: String,
+    countLabel: String
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = title,
+            fontFamily = EduMindFontFamily,
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = Neutral900
+        )
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(50))
+                .background(Primary50)
+                .border(1.dp, Primary100, RoundedCornerShape(50))
+                .padding(horizontal = 8.dp, vertical = 2.dp)
+        ) {
+            Text(
+                text = countLabel,
+                fontFamily = EduMindFontFamily,
+                fontSize = 11.sp,
+                lineHeight = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Primary700
+            )
+        }
+    }
+}
+
+@Composable
+private fun SummaryTimestampChip(
+    startMs: Long,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(Primary100)
+            .border(1.dp, Primary200, RoundedCornerShape(8.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 9.dp, vertical = 5.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Filled.PlayArrow,
+                contentDescription = "Xem tại mốc thời gian",
+                tint = Primary700,
+                modifier = Modifier.size(12.dp)
+            )
+            Text(
+                text = PocPlayerState.formatTime(startMs),
+                fontFamily = FontFamily.Monospace,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = Primary700
+            )
+        }
+    }
+}
+
+@Composable
+private fun SummaryBlocksContent(blocks: List<SummaryBlock>) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        blocks.forEachIndexed { index, block ->
+            if (index > 0) {
+                HorizontalDivider(
+                    modifier = Modifier.fillMaxWidth(),
+                    thickness = 1.dp,
+                    color = Neutral100
+                )
+            }
+            when (block) {
+                is SummaryBlock.Bullet -> Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .padding(top = 8.dp)
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(Primary600)
+                    )
+                    Text(
+                        text = formatSummaryInlineText(block.text),
+                        fontFamily = EduMindFontFamily,
+                        fontSize = 14.sp,
+                        lineHeight = 21.sp,
+                        color = Neutral800,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                is SummaryBlock.Paragraph -> Text(
+                    text = formatSummaryInlineText(block.text),
+                    fontFamily = EduMindFontFamily,
+                    fontSize = 14.sp,
+                    lineHeight = 21.sp,
+                    color = Neutral800,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 10.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SummaryKeyTimestamps(
+    timestamps: List<SummaryKeyTimestamp>,
     onTimestampClick: (Long) -> Unit
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(Neutral50.copy(alpha = 0.8f))
-            .border(1.dp, Primary200.copy(alpha = 0.8f), RoundedCornerShape(16.dp))
-            .clickable(onClick = onToggle)
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
+        SummarySectionHeader(
+            title = "Mốc thời gian đáng chú ý",
+            countLabel = "${timestamps.size} mốc"
+        )
+        timestamps.forEach { item ->
             Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .padding(end = 8.dp),
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color.White)
+                    .border(1.dp, Neutral200, RoundedCornerShape(12.dp))
+                    .clickable(role = Role.Button) { onTimestampClick(item.startMs) }
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(20.dp)
-                        .clip(CircleShape)
-                        .background(Primary100),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "${index + 1}",
-                        fontFamily = EduMindFontFamily,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Primary700
-                    )
-                }
+                SummaryTimestampChip(
+                    startMs = item.startMs,
+                    onClick = { onTimestampClick(item.startMs) }
+                )
                 Text(
-                    text = section.title,
+                    text = item.label,
                     fontFamily = EduMindFontFamily,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Neutral900
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Neutral800,
+                    modifier = Modifier.weight(1f)
                 )
             }
-            section.startMs?.let { startMs ->
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(Primary100)
-                        .clickable(role = Role.Button) { onTimestampClick(startMs) }
-                        .padding(horizontal = 8.dp, vertical = 3.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.PlayArrow,
-                            contentDescription = "Xem tại mốc thời gian",
-                            tint = Primary700,
-                            modifier = Modifier.size(11.dp)
-                        )
-                        Text(
-                            text = PocPlayerState.formatTime(startMs),
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Primary700
-                        )
-                    }
-                }
-            }
         }
-        Text(
-            text = section.content,
-            fontFamily = EduMindFontFamily,
-            fontSize = 12.sp,
-            lineHeight = 18.sp,
-            color = Neutral600
-        )
     }
 }
 
@@ -726,38 +806,17 @@ private fun SummaryCardItem(
 private fun SaveToNotesModal(
     lessonTitle: String,
     summary: LectureSummary,
+    videoDurationMs: Long = 0L,
     onClose: () -> Unit,
     onSave: (List<Pair<String, Float>>) -> Unit
 ) {
-    val noteCandidates = remember(summary) {
-        if (summary.sections.isNotEmpty()) {
-            summary.sections.mapIndexed { index, section ->
-                Triple(
-                    "Mục ${index + 1}: ${section.title}",
-                    section.startMs?.let { PocPlayerState.formatTime(it) } ?: "Tóm tắt",
-                    section.content to ((section.startMs ?: 0L) / 1000f)
-                )
-            }
-        } else if (summary.rawSummary.isNotBlank()) {
-            listOf(
-                Triple(
-                    "Tóm tắt bài giảng",
-                    "Tóm tắt",
-                    summary.rawSummary to 0f
-                )
-            )
-        } else {
-            emptyList()
-        }
+    val summaryBlocks = remember(summary.rawSummary) {
+        parseSummaryBlocks(summary.rawSummary)
     }
-
-    val selectedItems = remember(noteCandidates) {
-        mutableStateMapOf<Int, Boolean>().apply {
-            noteCandidates.indices.forEach { put(it, true) }
-        }
+    val visibleKeyTimestamps = remember(summary.keyTimestamps, videoDurationMs) {
+        summary.keyTimestamps.filter { videoDurationMs <= 0L || it.startMs <= videoDurationMs }
     }
-
-    val selectedCount = selectedItems.values.count { it }
+    val hasSaveableContent = summaryBlocks.isNotEmpty() || summary.rawSummary.isNotBlank()
 
     Box(
         modifier = Modifier
@@ -796,15 +855,17 @@ private fun SaveToNotesModal(
                         Text(
                             text = "Lưu vào Sổ ghi chú",
                             fontFamily = EduMindFontFamily,
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                             color = Neutral900
                         )
                         Text(
                             text = lessonTitle,
                             fontFamily = EduMindFontFamily,
-                            fontSize = 11.sp,
-                            color = Neutral500
+                            fontSize = 12.sp,
+                            color = Neutral500,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -835,9 +896,9 @@ private fun SaveToNotesModal(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "Xem lại bất cứ lúc nào tại Sổ ghi chú.",
+                    text = "Xem lại bất cứ lúc nào tại tab Ghi chú.",
                     fontFamily = EduMindFontFamily,
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                     color = Neutral500
                 )
             }
@@ -845,123 +906,111 @@ private fun SaveToNotesModal(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Chọn các mục muốn lưu ($selectedCount/${noteCandidates.size}):",
+                    text = "Nội dung bản tóm tắt sẽ lưu:",
                     fontFamily = EduMindFontFamily,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Neutral700
-                )
-                Text(
-                    text = "Chọn tất cả",
-                    fontFamily = EduMindFontFamily,
-                    fontSize = 11.sp,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Primary700,
-                    modifier = Modifier.clickable {
-                        noteCandidates.indices.forEach { selectedItems[it] = true }
-                    }
+                    color = Neutral800
                 )
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(Primary100)
+                        .border(1.dp, Primary200, RoundedCornerShape(6.dp))
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.AutoAwesome,
+                        contentDescription = null,
+                        tint = Primary700,
+                        modifier = Modifier.size(11.dp)
+                    )
+                    Text(
+                        text = "Tóm tắt",
+                        fontFamily = EduMindFontFamily,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Primary700
+                    )
+                }
             }
 
             LazyColumn(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                itemsIndexed(noteCandidates) { index, item ->
-                    val isChecked = selectedItems[index] == true
-                    val (title, badgeText, contentAndTime) = item
-                    val (contentText, _) = contentAndTime
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (isChecked) Primary50.copy(alpha = 0.5f) else Color.White)
-                            .border(
-                                width = 1.dp,
-                                color = if (isChecked) Primary300 else Neutral200.copy(alpha = 0.7f),
-                                shape = RoundedCornerShape(12.dp)
-                            )
-                            .clickable { selectedItems[index] = !isChecked }
-                            .padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(20.dp)
-                                .clip(CircleShape)
-                                .border(
-                                    width = if (isChecked) 0.dp else 1.5.dp,
-                                    color = if (isChecked) Color.Transparent else Neutral300,
-                                    shape = CircleShape
-                                )
-                                .then(
-                                    if (isChecked) Modifier.background(NebulaGradient)
-                                    else Modifier.background(Color.White)
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (isChecked) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(8.dp)
-                                        .clip(CircleShape)
-                                        .background(Color.White)
-                                )
-                            }
-                        }
+                if (summaryBlocks.isNotEmpty()) {
+                    item {
                         Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(Color.White)
+                                .border(1.dp, Primary200, RoundedCornerShape(14.dp))
+                                .padding(horizontal = 14.dp, vertical = 4.dp)
                         ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    text = title,
-                                    fontFamily = EduMindFontFamily,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (isChecked) Neutral900 else Neutral700,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .padding(end = 8.dp),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(4.dp))
-                                        .background(if (isChecked) Primary100 else Neutral100)
-                                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                            SummaryBlocksContent(blocks = summaryBlocks)
+                        }
+                    }
+                }
+                if (visibleKeyTimestamps.isNotEmpty()) {
+                    item {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(Neutral50)
+                                .border(1.dp, Neutral200, RoundedCornerShape(14.dp))
+                                .padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "Mốc thời gian kèm theo (${visibleKeyTimestamps.size})",
+                                fontFamily = EduMindFontFamily,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Neutral700
+                            )
+                            visibleKeyTimestamps.forEach { ts ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(Primary100)
+                                            .padding(horizontal = 7.dp, vertical = 3.dp)
+                                    ) {
+                                        Text(
+                                            text = PocPlayerState.formatTime(ts.startMs),
+                                            fontFamily = FontFamily.Monospace,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Primary700
+                                        )
+                                    }
                                     Text(
-                                        text = badgeText,
-                                        fontFamily = FontFamily.Monospace,
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = if (isChecked) Primary700 else Neutral600
+                                        text = ts.label,
+                                        fontFamily = EduMindFontFamily,
+                                        fontSize = 12.sp,
+                                        lineHeight = 17.sp,
+                                        color = Neutral700,
+                                        modifier = Modifier.weight(1f)
                                     )
                                 }
                             }
-                            Text(
-                                text = contentText,
-                                fontFamily = EduMindFontFamily,
-                                fontSize = 11.sp,
-                                color = Neutral600,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
                         }
                     }
                 }
@@ -1000,17 +1049,25 @@ private fun SaveToNotesModal(
                         .height(44.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .background(NebulaGradient)
-                        .clickable(enabled = selectedCount > 0) {
-                            val payload = noteCandidates.mapIndexedNotNull { idx, candidate ->
-                                if (selectedItems[idx] == true) {
-                                    val (title, _, contentAndTime) = candidate
-                                    val (contentText, timeSec) = contentAndTime
-                                    "$title\n$contentText" to timeSec
-                                } else {
-                                    null
+                        .clickable(enabled = hasSaveableContent) {
+                            val bodyLines = summaryBlocks.joinToString("\n") { block ->
+                                val plain = stripSummaryMarkdown(
+                                    when (block) {
+                                        is SummaryBlock.Bullet -> block.text
+                                        is SummaryBlock.Paragraph -> block.text
+                                    }
+                                )
+                                "• $plain"
+                            }.ifBlank { stripSummaryMarkdown(summary.rawSummary.trim()) }
+                            val timestampsSection = if (visibleKeyTimestamps.isNotEmpty()) {
+                                val lines = visibleKeyTimestamps.joinToString("\n") { ts ->
+                                    "• ${PocPlayerState.formatTime(ts.startMs)} — ${ts.label}"
                                 }
+                                "\n\nMốc thời gian:\n$lines"
+                            } else {
+                                ""
                             }
-                            onSave(payload)
+                            onSave(listOf("[Tóm tắt]\n$bodyLines$timestampsSection" to 0f))
                         },
                     contentAlignment = Alignment.Center
                 ) {
@@ -1025,7 +1082,7 @@ private fun SaveToNotesModal(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = "Lưu $selectedCount mục đã chọn",
+                            text = "Lưu vào ghi chú",
                             fontFamily = EduMindFontFamily,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
@@ -1348,7 +1405,7 @@ private fun SummaryErrorBody(
         }
         Spacer(modifier = Modifier.height(14.dp))
         Text(
-            text = "Chưa thể tạo bản tóm tắt tự động",
+            text = "Không thể tạo bản tóm tắt",
             fontFamily = EduMindFontFamily,
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
@@ -1398,39 +1455,27 @@ private fun SummaryErrorBody(
 
 private val GeneratedAtFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy")
 
-private fun formatGeneratedAt(iso: String): String? =
-    runCatching {
-        GeneratedAtFormatter.format(OffsetDateTime.parse(iso).atZoneSameInstant(ZoneId.systemDefault()))
-    }.getOrNull()
+private fun formatGeneratedAt(iso: String): String? {
+    val millis = parseAiIsoTimestampMillis(iso, Long.MIN_VALUE)
+    if (millis == Long.MIN_VALUE) return null
+    return GeneratedAtFormatter.format(Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()))
+}
 
-private val Version1Summary = LectureSummary(
+private val SampleLectureSummary = LectureSummary(
     lessonId = "lesson_03",
-    keyPoints = listOf(
-        "Quy tắc đặt tên biến",
-        "4 Kiểu dữ liệu nguyên thủy cơ bản",
-        "Ép kiểu tường minh"
-    ),
-    sections = listOf(
-        SummarySection(
-            id = "sec_1",
-            title = "Quy tắc đặt tên biến (Identifier)",
-            content = "Tên biến chỉ được bắt đầu bằng chữ cái (a-z, A-Z) hoặc dấu gạch dưới (_). Tuyệt đối không bắt đầu bằng số và không trùng 35 từ khóa bảo lưu của Python.",
-            startMs = 135_000L
-        ),
-        SummarySection(
-            id = "sec_2",
-            title = "4 Kiểu dữ liệu nguyên thủy cơ bản",
-            content = "Bao gồm: int (số nguyên), float (số thực), str (chuỗi ký tự nháy đơn/kép), và bool (True/False).",
-            startMs = 460_000L
-        ),
-        SummarySection(
-            id = "sec_3",
-            title = "Ép kiểu tường minh (Type Casting)",
-            content = "Dùng hàm type() để xem kiểu dữ liệu. Chuyển đổi qua lại bằng hàm int('20'), str(100).",
-            startMs = 710_000L
-        )
-    ),
-    generatedAt = "2026-11-07T09:00:00Z"
+    keyPoints = emptyList(),
+    sections = emptyList(),
+    rawSummary = """
+        - Giới thiệu về mệnh đề **HAVING** dùng để lọc dữ liệu sau khi thực hiện `GROUP BY` [00:06].
+        - Phân biệt giữa `WHERE` và `HAVING`: `HAVING` dùng cho hàm tổng hợp như `COUNT`, `SUM`, `AVG` sau khi nhóm dữ liệu [00:44].
+        - Thực hành ví dụ lọc khách hàng có số đơn hàng lớn hơn 20 và sắp xếp giảm dần [02:27].
+    """.trimIndent(),
+    generatedAt = "2026-11-07T09:00:00Z",
+    keyTimestamps = listOf(
+        SummaryKeyTimestamp("Giới thiệu mệnh đề HAVING và cấu trúc câu lệnh SQL", 6_000L, 43_000L),
+        SummaryKeyTimestamp("Sự khác biệt giữa WHERE và HAVING", 44_000L, 146_000L),
+        SummaryKeyTimestamp("Ví dụ 1: Lọc đơn hàng theo khách hàng", 147_000L, 300_000L)
+    )
 )
 
 @Preview(name = "1. M-14 Kết quả tóm tắt", showBackground = true, heightDp = 720)
@@ -1438,7 +1483,7 @@ private val Version1Summary = LectureSummary(
 private fun SummaryVersion1Preview() {
     EduMindTheme {
         SummarySheetContent(
-            state = SummaryUiState.Success(Version1Summary, emptySet()),
+            state = SummaryUiState.Success(SampleLectureSummary),
             lessonTitle = "Bài 03: Biến & Kiểu dữ liệu cơ bản",
             onGenerate = {},
             onRetry = {},
@@ -1505,7 +1550,7 @@ private fun SummarySaveToNotesPreview() {
         ) {
             SaveToNotesModal(
                 lessonTitle = "Bài 03: Biến & Kiểu dữ liệu cơ bản",
-                summary = Version1Summary,
+                summary = SampleLectureSummary,
                 onClose = {},
                 onSave = {}
             )
@@ -1518,7 +1563,7 @@ private fun SummarySaveToNotesPreview() {
 private fun SummaryCachedPreview() {
     EduMindTheme {
         SummarySheetContent(
-            state = SummaryUiState.Success(Version1Summary.copy(isCached = true), emptySet()),
+            state = SummaryUiState.Success(SampleLectureSummary.copy(isCached = true)),
             lessonTitle = "Bài 03: Biến & Kiểu dữ liệu cơ bản",
             onGenerate = {},
             onRetry = {},

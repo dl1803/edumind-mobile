@@ -14,7 +14,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -126,19 +125,6 @@ class SummaryViewModel @Inject constructor(
 
     fun onRetry() = onGenerate(forceRegenerate = lastAttemptForceRegenerate)
 
-    fun onToggleSection(sectionId: String) {
-        _uiState.update { current ->
-            if (current !is SummaryUiState.Success) {
-                current
-            } else {
-                val expanded = current.expandedSectionIds
-                current.copy(
-                    expandedSectionIds = if (sectionId in expanded) expanded - sectionId else expanded + sectionId
-                )
-            }
-        }
-    }
-
     private fun loadCached() {
         if (currentLessonId.isBlank()) return
         loadJob?.cancel()
@@ -154,7 +140,7 @@ class SummaryViewModel @Inject constructor(
 
     private fun LectureSummary.toUiState(): SummaryUiState =
         if (hasContent) {
-            SummaryUiState.Success(summary = this, expandedSectionIds = sections.map { it.id }.toSet())
+            SummaryUiState.Success(summary = this)
         } else {
             SummaryUiState.Empty
         }
