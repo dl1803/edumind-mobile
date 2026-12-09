@@ -8,6 +8,7 @@ import com.edumind.app.data.local.db.dao.CourseCacheDao
 import com.edumind.app.data.local.db.dao.NoteDao
 import com.edumind.app.data.local.db.dao.PlaybackPositionDao
 import com.edumind.app.data.local.db.dao.SubtitleCacheDao
+import com.edumind.app.data.local.db.dao.SummaryCacheDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -33,7 +34,8 @@ object DatabaseModule {
                 AppDatabase.MIGRATION_1_2,
                 AppDatabase.MIGRATION_2_3,
                 AppDatabase.MIGRATION_3_4,
-                AppDatabase.MIGRATION_4_5
+                AppDatabase.MIGRATION_4_5,
+                AppDatabase.MIGRATION_5_6
             )
             .build()
     }
@@ -61,5 +63,10 @@ object DatabaseModule {
     @Provides
     fun provideSubtitleCacheDao(database: AppDatabase): SubtitleCacheDao {
         return database.subtitleCacheDao()
+    }
+
+    @Provides
+    fun provideSummaryCacheDao(database: AppDatabase): SummaryCacheDao {
+        return database.summaryCacheDao()
     }
 }

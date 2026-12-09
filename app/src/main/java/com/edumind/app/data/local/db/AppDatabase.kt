@@ -9,11 +9,13 @@ import com.edumind.app.data.local.db.dao.CourseCacheDao
 import com.edumind.app.data.local.db.dao.NoteDao
 import com.edumind.app.data.local.db.dao.PlaybackPositionDao
 import com.edumind.app.data.local.db.dao.SubtitleCacheDao
+import com.edumind.app.data.local.db.dao.SummaryCacheDao
 import com.edumind.app.data.local.db.entity.ChatHistoryEntity
 import com.edumind.app.data.local.db.entity.CourseCache
 import com.edumind.app.data.local.db.entity.NoteEntity
 import com.edumind.app.data.local.db.entity.PlaybackPositionEntity
 import com.edumind.app.data.local.db.entity.SubtitleCacheEntity
+import com.edumind.app.data.local.db.entity.SummaryCacheEntity
 
 @Database(
     entities = [
@@ -21,9 +23,10 @@ import com.edumind.app.data.local.db.entity.SubtitleCacheEntity
         CourseCache::class,
         ChatHistoryEntity::class,
         PlaybackPositionEntity::class,
-        SubtitleCacheEntity::class
+        SubtitleCacheEntity::class,
+        SummaryCacheEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -32,6 +35,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun chatHistoryDao(): ChatHistoryDao
     abstract fun playbackPositionDao(): PlaybackPositionDao
     abstract fun subtitleCacheDao(): SubtitleCacheDao
+    abstract fun summaryCacheDao(): SummaryCacheDao
 
     companion object {
         const val DATABASE_NAME = "edumind.db"
@@ -80,6 +84,14 @@ abstract class AppDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(
                     "ALTER TABLE `chat_history` ADD COLUMN `is_out_of_scope` INTEGER NOT NULL DEFAULT 0"
+                )
+            }
+        }
+
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `summary_cache` (`lesson_id` TEXT NOT NULL, `scope` TEXT NOT NULL, `chapter_id` TEXT NOT NULL, `summary` TEXT NOT NULL, `key_timestamps_json` TEXT NOT NULL, `generated_at` TEXT NOT NULL, PRIMARY KEY(`lesson_id`, `scope`, `chapter_id`))"
                 )
             }
         }
