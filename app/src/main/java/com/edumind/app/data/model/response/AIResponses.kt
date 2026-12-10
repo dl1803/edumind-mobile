@@ -41,6 +41,7 @@ data class ChatHistoryItemDto(
     @SerializedName("content") val content: String = "",
     @SerializedName("sources") val sources: List<AiSourceDto>? = null,
     @SerializedName("is_out_of_scope") val isOutOfScope: Boolean? = null,
+    @SerializedName("feedback") val feedback: String? = null,
     @SerializedName("created_at") val createdAt: String? = null
 )
 
@@ -71,7 +72,9 @@ data class SummarizeResponse(
     @SerializedName("summary") val summary: String = "",
     @SerializedName("key_timestamps") val keyTimestamps: List<KeyTimestampDto> = emptyList(),
     @SerializedName("is_cached") val isCached: Boolean = false,
-    @SerializedName("generated_at") val generatedAt: String = ""
+    @SerializedName("generated_at") val generatedAt: String = "",
+    @SerializedName("summaries_remaining") val summariesRemaining: Int? = null,
+    @SerializedName("daily_limit") val dailyLimit: Int? = null
 )
 
 data class SummarizeWrapperResponse(
