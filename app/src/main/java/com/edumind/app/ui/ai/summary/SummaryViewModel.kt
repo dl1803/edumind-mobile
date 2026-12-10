@@ -19,8 +19,10 @@ import javax.inject.Inject
 
 private const val GENERATE_ERROR_MESSAGE = "Không thể tạo bản tóm tắt. Vui lòng thử lại."
 private const val NOT_READY_DEFAULT_MESSAGE = "Nội dung bài giảng quá ngắn để tóm tắt."
+private const val VIDEO_NOT_READY_DEFAULT_MESSAGE = "Video bài giảng đang được xử lý. Vui lòng quay lại sau."
 private const val QUOTA_EXCEEDED_DEFAULT_MESSAGE = "Bạn đã sử dụng hết hạn mức tóm tắt AI hôm nay."
 private const val QUOTA_EXCEEDED_ERROR_CODE = "AI_QUOTA_EXCEEDED"
+private const val VIDEO_NOT_READY_ERROR_CODE = "VIDEO_NOT_READY"
 private const val RATE_LIMITED_HTTP_CODE = 429
 private val NOT_READY_ERROR_CODES = setOf("TRANSCRIPT_TOO_SHORT", "SUMMARY_TOO_SHORT")
 
@@ -151,6 +153,8 @@ class SummaryViewModel @Inject constructor(
                 SummaryUiState.QuotaExceeded(message.ifBlank { QUOTA_EXCEEDED_DEFAULT_MESSAGE })
             this is AppException && errorCode in NOT_READY_ERROR_CODES ->
                 SummaryUiState.NotReady(message.ifBlank { NOT_READY_DEFAULT_MESSAGE })
+            this is AppException && errorCode == VIDEO_NOT_READY_ERROR_CODE ->
+                SummaryUiState.NotReady(message.ifBlank { VIDEO_NOT_READY_DEFAULT_MESSAGE })
             this is AppException && httpCode == RATE_LIMITED_HTTP_CODE ->
                 SummaryUiState.Error(message.ifBlank { GENERATE_ERROR_MESSAGE })
             this is NetworkException ->
