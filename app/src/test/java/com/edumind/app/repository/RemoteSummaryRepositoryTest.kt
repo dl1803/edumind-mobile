@@ -168,4 +168,40 @@ class RemoteSummaryRepositoryTest {
         assertEquals(412_500L, summary.keyTimestamps[0].startMs)
         assertEquals("Khái niệm đệ quy", summary.keyTimestamps[0].label)
     }
+
+    @Test
+    fun generateSummary_withVideoNotReady_keepsErrorCode() = runTest {
+        val errorJson = """{"error":{"code":"VIDEO_NOT_READY","message":"Video bài giảng chưa xử lý xong."}}"""
+        coEvery { api.summarize(LESSON_ID, any()) } returns Response.error(
+            422,
+            errorJson.toResponseBody("application/json".toMediaTypeOrNull())
+        )
+
+        val error = repository.generateSummary(LESSON_ID).exceptionOrNull() as AppException
+
+        assertEquals(422, error.httpCode)
+        assertEquals("VIDEO_NOT_READY", error.errorCode)
+    }
+
+    @Test
+    fun summarizeResponse_withQuotaFields_parsesRemainingAndDailyLimit() {
+        val json = """
+            {
+              "data": {
+                "summary": "- Ý chính",
+                "key_timestamps": [],
+                "is_cached": false,
+                "generated_at": "2026-12-10T10:00:00Z",
+                "summaries_remaining": 9,
+                "daily_limit": 10
+              },
+              "message": "OK"
+            }
+        """.trimIndent()
+
+        val wrapper = gson.fromJson(json, SummarizeWrapperResponse::class.java)
+
+        assertEquals(9, wrapper.data?.summariesRemaining)
+        assertEquals(10, wrapper.data?.dailyLimit)
+    }
 }
