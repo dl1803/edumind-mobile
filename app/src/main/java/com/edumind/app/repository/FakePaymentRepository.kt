@@ -151,7 +151,7 @@ class FakePaymentRepository @Inject constructor() : PaymentRepository {
         const val SHORT_EXPIRY_MS = 20_000L
         const val MOCK_AMOUNT = 499_000L
         const val MOCK_COURSE_TITLE = "Khóa học mô phỏng"
-        const val MOCK_QR_URL = "https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=edumind-mock-order"
+        const val MOCK_QR_URL = "android.resource://com.edumind.app/drawable/payment_preview_vietqr"
         const val HISTORY_PAGE_SIZE = 3
 
         val HISTORY_SEED = listOf(

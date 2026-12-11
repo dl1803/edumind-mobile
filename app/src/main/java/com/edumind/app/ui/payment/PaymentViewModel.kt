@@ -6,12 +6,14 @@ import androidx.lifecycle.viewModelScope
 import com.edumind.app.data.model.response.CourseDetail
 import com.edumind.app.data.model.response.OrderDto
 import com.edumind.app.data.model.response.parseAiIsoTimestampMillis
+import com.edumind.app.di.ApplicationScope
 import com.edumind.app.repository.CourseRepository
 import com.edumind.app.repository.PaymentRepository
 import com.edumind.app.ui.navigation.Screen
 import com.edumind.app.util.AppException
 import com.edumind.app.util.ClockProvider
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,7 +26,8 @@ class PaymentViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val courseRepository: CourseRepository,
     private val paymentRepository: PaymentRepository,
-    private val clockProvider: ClockProvider
+    private val clockProvider: ClockProvider,
+    @ApplicationScope private val applicationScope: CoroutineScope
 ) : ViewModel() {
     private val courseId = savedStateHandle.get<String>(Screen.ARG_COURSE_ID).orEmpty()
     private val state = MutableStateFlow<PaymentUiState>(PaymentUiState.LoadingCourse)
@@ -44,10 +47,10 @@ class PaymentViewModel @Inject constructor(
         viewModelScope.launch {
             courseRepository.getCourseDetail(courseId).fold(
                 onSuccess = { course ->
-                    state.value = when {
-                        course.isEnrolled -> owned(course)
-                        course.priceVnd <= 0 -> PaymentUiState.Exit("Khóa học này hiện miễn phí.")
-                        else -> PaymentUiState.Idle(course)
+                    when {
+                        course.isEnrolled -> state.value = owned(course)
+                        course.priceVnd <= 0 -> state.value = PaymentUiState.Exit("Khóa học này hiện miễn phí.")
+                        else -> createOrder(course)
                     }
                 },
                 onFailure = { state.value = PaymentUiState.Error(it.message ?: "Không tải được khóa học.", null) }
@@ -57,17 +60,16 @@ class PaymentViewModel @Inject constructor(
 
     fun retry() {
         val error = state.value as? PaymentUiState.Error ?: return
-        if (error.course == null) loadCourse() else onPayClick()
+        if (error.course == null) loadCourse() else createOrder(error.course)
     }
 
-    fun onPayClick() {
-        val course = when (val current = state.value) {
-            is PaymentUiState.Idle -> current.course
-            is PaymentUiState.Expired -> current.course
-            is PaymentUiState.Error -> current.course
-            else -> null
-        } ?: return
-        state.value = PaymentUiState.CreatingOrder(course)
+    fun renewQr() {
+        val expired = state.value as? PaymentUiState.Expired ?: return
+        createOrder(expired.course)
+    }
+
+    private fun createOrder(course: CourseDetail) {
+        state.value = PaymentUiState.CreatingOrder
         viewModelScope.launch {
             paymentRepository.createOrder(courseId).fold(
                 onSuccess = { order -> awaitOrder(course, order) },
@@ -89,7 +91,7 @@ class PaymentViewModel @Inject constructor(
         return PaymentUiState.Exit("Bạn đã sở hữu khóa học này", lessonId)
     }
 
-    private fun awaitOrder(course: CourseDetail, order: OrderDto, message: String? = null) {
+    private fun awaitOrder(course: CourseDetail, order: OrderDto) {
         timer?.cancel()
         val deadline = parseAiIsoTimestampMillis(order.expiresAt, Long.MIN_VALUE)
         if (deadline == Long.MIN_VALUE) {
@@ -103,7 +105,7 @@ class PaymentViewModel @Inject constructor(
                 return false
             }
             val seconds = (deadline - now - 1) / 1000 + 1
-            state.value = PaymentUiState.AwaitingPayment(course, order, deadline, seconds, message)
+            state.value = PaymentUiState.AwaitingPayment(course, order, deadline, seconds)
             return true
         }
         if (!updateTime()) return
@@ -115,7 +117,7 @@ class PaymentViewModel @Inject constructor(
         }
     }
 
-    fun onCancelConfirmed(orderId: String) {
+    fun onCancelConfirmed(orderId: String, onMessage: (String) -> Unit) {
         val pending = state.value as? PaymentUiState.AwaitingPayment ?: return
         if (pending.order.orderId != orderId) return
         timer?.cancel()
@@ -123,20 +125,14 @@ class PaymentViewModel @Inject constructor(
             state.value = PaymentUiState.Expired(pending.course, pending.order)
             return
         }
-        state.value = PaymentUiState.Cancelling(pending.order)
-        viewModelScope.launch {
-            val result = paymentRepository.cancelOrder(orderId)
-            val active = state.value as? PaymentUiState.Cancelling ?: return@launch
-            if (active.order.orderId != orderId) return@launch
-            val error = result.exceptionOrNull()
-            val code = (error as? AppException)?.errorCode
-            when {
-                error == null || code == "ORDER_ALREADY_CANCELLED" -> state.value = PaymentUiState.Exit()
-                code == "ORDER_ALREADY_PAID" -> state.value = PaymentUiState.Exit("Đơn hàng đã được thanh toán.")
-                code == "ORDER_CANNOT_CANCEL" -> state.value = PaymentUiState.Unavailable(
-                    pending.order, error.message.ifBlank { "Đơn hàng hiện không thể hủy." }
-                )
-                else -> awaitOrder(pending.course, pending.order, error.message ?: "Chưa hủy được đơn.")
+        state.value = PaymentUiState.Exit()
+        applicationScope.launch {
+            paymentRepository.cancelOrder(orderId).onFailure { error ->
+                when ((error as? AppException)?.errorCode) {
+                    "ORDER_ALREADY_CANCELLED" -> Unit
+                    "ORDER_ALREADY_PAID" -> onMessage("Đơn hàng đã được thanh toán.")
+                    else -> onMessage(error.message ?: "Chưa hủy được đơn hàng.")
+                }
             }
         }
     }
