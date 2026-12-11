@@ -8,6 +8,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import com.edumind.app.data.model.response.CourseDetail
 import com.edumind.app.data.model.response.CourseLesson
 import com.edumind.app.data.model.response.CourseSection
 import com.edumind.app.data.model.response.LessonDetail
@@ -115,6 +116,10 @@ class PlayerViewModelTest {
         every { mockExoPlayer.playerError } returns null
 
         coEvery { lessonRepository.getLessonDetail(sampleLessonId) } returns Result.success(sampleLessonDetail)
+        val courseDetail = mockk<CourseDetail> {
+            every { sections } returns emptyList()
+        }
+        coEvery { courseRepository.getCourseDetail(sampleCourseId) } returns Result.success(courseDetail)
         coEvery { videoUrlManager.getPlaybackUrl(any()) } returns Result.success(
             VideoPlaybackInfo(
                 lessonId = sampleLessonId,

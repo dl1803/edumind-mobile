@@ -125,6 +125,7 @@ import com.edumind.app.util.toVnd
 fun CourseDetailScreen(
     onNavigateBack: () -> Unit,
     onNavigateToPlayer: (String) -> Unit,
+    onNavigateToPayment: (String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: CourseDetailViewModel = hiltViewModel()
 ) {
@@ -302,9 +303,7 @@ fun CourseDetailScreen(
                 CourseStickyCtaBar(
                     course = course,
                     isEnrolling = state.isEnrolling,
-                    onBuyClick = {
-                        Toast.makeText(context, "Chuyển tới cổng thanh toán...", Toast.LENGTH_SHORT).show()
-                    },
+                    onBuyClick = { onNavigateToPayment(course.id) },
                     onEnrollFreeClick = {
                         viewModel.onEnrollClick(
                             onPaymentRequired = {

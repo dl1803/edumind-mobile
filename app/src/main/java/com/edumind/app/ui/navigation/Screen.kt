@@ -23,6 +23,9 @@ sealed class Screen(val route: String) {
     data object CourseDetail : Screen("course_detail/{$ARG_COURSE_ID}") {
         fun createRoute(courseId: String): String = "course_detail/$courseId"
     }
+    data object Payment : Screen("payment/{$ARG_COURSE_ID}") {
+        fun createRoute(courseId: String): String = "payment/$courseId"
+    }
     data object Search : Screen("search")
     data object VideoPlayer : Screen("video_player/{$ARG_LESSON_ID}") {
         fun createRoute(lessonId: String): String = "video_player/$lessonId"
