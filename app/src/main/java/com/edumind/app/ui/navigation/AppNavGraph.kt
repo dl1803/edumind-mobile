@@ -42,6 +42,7 @@ import com.edumind.app.ui.search.SearchScreen
 import com.edumind.app.ui.library.MyCoursesScreen
 import com.edumind.app.ui.notification.NotificationScreen
 import com.edumind.app.ui.onboarding.OnboardingScreen
+import com.edumind.app.ui.payment.PaymentScreen
 import com.edumind.app.ui.player.PlayerScreen
 import com.edumind.app.ui.profile.ChangePasswordScreen
 import com.edumind.app.ui.profile.EditProfileScreen
@@ -297,6 +298,39 @@ fun AppNavGraph(
                         onNavigateBack = { navController.popBackStack() },
                         onNavigateToPlayer = { lessonId ->
                             navController.navigate(Screen.VideoPlayer.createRoute(lessonId))
+                        },
+                        onNavigateToPayment = { courseId ->
+                            navController.navigate(Screen.Payment.createRoute(courseId)) {
+                                launchSingleTop = true
+                            }
+                        }
+                    )
+                }
+
+                composable(
+                    route = Screen.Payment.route,
+                    arguments = listOf(
+                        navArgument(Screen.ARG_COURSE_ID) { type = NavType.StringType }
+                    ),
+                    enterTransition = {
+                        slideIntoContainer(
+                            AnimatedContentTransitionScope.SlideDirection.Left,
+                            animationSpec = tween(250)
+                        )
+                    },
+                    popExitTransition = {
+                        slideOutOfContainer(
+                            AnimatedContentTransitionScope.SlideDirection.Right,
+                            animationSpec = tween(200)
+                        )
+                    }
+                ) {
+                    PaymentScreen(
+                        onBackClick = { navController.popBackStack() },
+                        onAlreadyOwned = { lessonId ->
+                            navController.navigate(Screen.VideoPlayer.createRoute(lessonId)) {
+                                popUpTo(Screen.Payment.route) { inclusive = true }
+                            }
                         }
                     )
                 }
