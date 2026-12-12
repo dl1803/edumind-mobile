@@ -26,6 +26,14 @@ sealed class Screen(val route: String) {
     data object Payment : Screen("payment/{$ARG_COURSE_ID}") {
         fun createRoute(courseId: String): String = "payment/$courseId"
     }
+    data object PaymentResult : Screen("payment_result/{$ARG_ORDER_ID}?$ARG_COURSE_ID={$ARG_COURSE_ID}") {
+        fun createRoute(orderId: String, courseId: String? = null): String =
+            if (courseId.isNullOrBlank()) {
+                "payment_result/$orderId"
+            } else {
+                "payment_result/$orderId?$ARG_COURSE_ID=$courseId"
+            }
+    }
     data object Search : Screen("search")
     data object VideoPlayer : Screen("video_player/{$ARG_LESSON_ID}") {
         fun createRoute(lessonId: String): String = "video_player/$lessonId"
@@ -46,6 +54,7 @@ sealed class Screen(val route: String) {
 
     companion object {
         const val ARG_COURSE_ID = "courseId"
+        const val ARG_ORDER_ID = "orderId"
         const val ARG_LESSON_ID = "lessonId"
         const val ARG_EXERCISE_ID = "exerciseId"
     }

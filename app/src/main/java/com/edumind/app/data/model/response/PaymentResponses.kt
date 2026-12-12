@@ -18,7 +18,10 @@ data class PaymentStatusDto(
     @SerializedName("status") val status: String = "",
     @SerializedName("paid_at") val paidAt: String? = null,
     @SerializedName("transaction_id") val transactionId: String? = null,
-    @SerializedName("failure_reason") val failureReason: String? = null
+    @SerializedName("failure_reason") val failureReason: String? = null,
+    @SerializedName("order_code") val orderCode: String? = null,
+    @SerializedName("amount") val amount: Long? = null,
+    @SerializedName("course_title") val courseTitle: String? = null
 )
 
 data class CancelOrderDto(
