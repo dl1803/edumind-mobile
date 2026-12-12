@@ -43,6 +43,7 @@ import com.edumind.app.ui.search.SearchScreen
 import com.edumind.app.ui.library.MyCoursesScreen
 import com.edumind.app.ui.notification.NotificationScreen
 import com.edumind.app.ui.onboarding.OnboardingScreen
+import com.edumind.app.ui.payment.PaymentHistoryScreen
 import com.edumind.app.ui.payment.PaymentResultScreen
 import com.edumind.app.ui.payment.PaymentScreen
 import com.edumind.app.ui.player.PlayerScreen
@@ -255,6 +256,9 @@ fun AppNavGraph(
                         onNotificationsClick = {
                             navController.navigate(Screen.Notification.route)
                         },
+                        onPaymentHistoryClick = {
+                            navController.navigate(Screen.PaymentHistory.route)
+                        },
                         onLogoutSuccess = {
                             navController.navigate(Screen.Login.route) {
                                 popUpTo(0) { inclusive = true }
@@ -286,6 +290,21 @@ fun AppNavGraph(
                         },
                         onLessonClick = { lessonId ->
                             navController.navigate(Screen.VideoPlayer.createRoute(lessonId))
+                        }
+                    )
+                }
+
+                composable(Screen.PaymentHistory.route) {
+                    PaymentHistoryScreen(
+                        onBackClick = { navController.popBackStack() },
+                        onPendingOrderClick = { orderId ->
+                            navController.navigate(Screen.PaymentResult.createRoute(orderId))
+                        },
+                        onExploreCourses = {
+                            navController.navigate(Screen.Explore.route) {
+                                popUpTo(Screen.Home.route)
+                                launchSingleTop = true
+                            }
                         }
                     )
                 }
