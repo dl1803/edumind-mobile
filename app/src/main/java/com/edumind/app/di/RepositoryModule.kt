@@ -4,8 +4,6 @@ import com.edumind.app.repository.AuthRepository
 import com.edumind.app.repository.AuthRepositoryImpl
 import com.edumind.app.repository.CourseRepository
 import com.edumind.app.repository.CourseRepositoryImpl
-import com.edumind.app.repository.ExerciseRepository
-import com.edumind.app.repository.FakeExerciseRepository
 import com.edumind.app.repository.FakeNotificationRepository
 import com.edumind.app.repository.FakePaymentRepository
 import com.edumind.app.repository.HomeRepository
@@ -79,12 +77,6 @@ abstract class RepositoryModule {
     abstract fun bindSubtitleRepository(
         subtitleRepositoryImpl: SubtitleRepositoryImpl
     ): SubtitleRepository
-
-    @Binds
-    @Singleton
-    abstract fun bindExerciseRepository(
-        fakeExerciseRepository: FakeExerciseRepository
-    ): ExerciseRepository
 
     @Binds
     @Singleton

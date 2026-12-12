@@ -40,6 +40,9 @@ android {
         val useFakeQuizApi = localProperties.getProperty("USE_FAKE_QUIZ_API")?.toBoolean() ?: false
         buildConfigField("boolean", "USE_FAKE_QUIZ_API", useFakeQuizApi.toString())
 
+        val useFakeExerciseApi = localProperties.getProperty("USE_FAKE_EXERCISE_API")?.toBoolean() ?: false
+        buildConfigField("boolean", "USE_FAKE_EXERCISE_API", useFakeExerciseApi.toString())
+
         val useFakeAi = localProperties.getProperty("USE_FAKE_AI")?.toBoolean() ?: false
         buildConfigField("boolean", "USE_FAKE_AI", useFakeAi.toString())
     }
