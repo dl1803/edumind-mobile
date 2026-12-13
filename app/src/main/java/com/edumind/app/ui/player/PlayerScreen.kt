@@ -130,7 +130,8 @@ fun PlayerScreen(
     chatViewModel: ChatAIViewModel = hiltViewModel(),
     summaryViewModel: SummaryViewModel = hiltViewModel(),
     quizViewModel: QuizViewModel = hiltViewModel(),
-    exerciseEntryViewModel: ExerciseEntryViewModel = hiltViewModel()
+    exerciseEntryViewModel: ExerciseEntryViewModel = hiltViewModel(),
+    playbackDefaultsViewModel: PlaybackDefaultsViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
     val loadState by viewModel.loadState.collectAsState()
@@ -148,6 +149,17 @@ fun PlayerScreen(
     val quizState by quizViewModel.uiState.collectAsState()
     val exerciseEntry by exerciseEntryViewModel.entry.collectAsState()
     val readyLesson = (loadState as? LessonLoadState.Ready)?.lesson
+    val defaultQualityHeight by playbackDefaultsViewModel.defaultQualityHeight.collectAsState()
+    LaunchedEffect(readyLesson?.id, availableQualities, defaultQualityHeight) {
+        if (readyLesson != null) {
+            playbackDefaultsViewModel.applyDefaultQuality(
+                lessonId = readyLesson.id,
+                options = availableQualities,
+                selectedQuality = selectedQuality,
+                setQuality = viewModel::setQuality
+            )
+        }
+    }
     val currentLessonCompleted = remember(chapters, courseLessons, readyLesson) {
         (chapters + courseLessons).any { it.isCurrent && it.isCompleted } ||
             (readyLesson != null && readyLesson.durationMs > 0L &&
@@ -496,6 +508,7 @@ fun PlayerScreen(
                     availableQualities = availableQualities,
                     selectedQuality = selectedQuality,
                     onQualitySelected = { quality ->
+                        readyLesson?.let { playbackDefaultsViewModel.markQualityChosen(it.id) }
                         viewModel.setQuality(quality)
                     },
                     onDismiss = { isQualitySheetVisible = false }
