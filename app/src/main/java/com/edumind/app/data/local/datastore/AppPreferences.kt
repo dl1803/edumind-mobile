@@ -24,6 +24,8 @@ class AppPreferences @Inject constructor(
         val HAS_SEEN_ONBOARDING = booleanPreferencesKey("has_seen_onboarding")
         val USER_FULL_NAME = stringPreferencesKey("user_full_name")
         val USER_AVATAR_URL = stringPreferencesKey("user_avatar_url")
+        val THEME_MODE = stringPreferencesKey("theme_mode")
+        val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
     }
 
     /**
@@ -39,6 +41,26 @@ class AppPreferences @Inject constructor(
     suspend fun setSeenOnboarding(hasSeen: Boolean = true) {
         context.dataStore.edit { preferences ->
             preferences[HAS_SEEN_ONBOARDING] = hasSeen
+        }
+    }
+
+    val themeMode: Flow<ThemeMode> = context.dataStore.data.map { preferences ->
+        ThemeMode.entries.firstOrNull { it.name == preferences[THEME_MODE] } ?: ThemeMode.SYSTEM
+    }
+
+    suspend fun setThemeMode(mode: ThemeMode) {
+        context.dataStore.edit { preferences ->
+            preferences[THEME_MODE] = mode.name
+        }
+    }
+
+    val notificationsEnabled: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[NOTIFICATIONS_ENABLED] ?: true
+    }
+
+    suspend fun setNotificationsEnabled(enabled: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[NOTIFICATIONS_ENABLED] = enabled
         }
     }
 

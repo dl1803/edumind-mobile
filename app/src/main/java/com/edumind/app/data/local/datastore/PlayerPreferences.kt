@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -39,6 +40,8 @@ class PlayerPreferences @Inject constructor(
             ?: SubtitleFontSize.MEDIUM
     }
 
+    val defaultQualityHeight: Flow<Int> = preferences.map { it[DEFAULT_QUALITY_HEIGHT] ?: 0 }
+
     suspend fun setSubtitleEnabled(enabled: Boolean) {
         context.playerDataStore.edit { it[SUBTITLE_ENABLED] = enabled }
     }
@@ -47,8 +50,13 @@ class PlayerPreferences @Inject constructor(
         context.playerDataStore.edit { it[SUBTITLE_FONT_SIZE] = fontSize.name }
     }
 
+    suspend fun setDefaultQualityHeight(height: Int) {
+        context.playerDataStore.edit { it[DEFAULT_QUALITY_HEIGHT] = height }
+    }
+
     private companion object {
         val SUBTITLE_ENABLED = booleanPreferencesKey("subtitle_enabled")
         val SUBTITLE_FONT_SIZE = stringPreferencesKey("subtitle_font_size")
+        val DEFAULT_QUALITY_HEIGHT = intPreferencesKey("default_quality_height")
     }
 }
