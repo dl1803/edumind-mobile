@@ -426,12 +426,14 @@ private fun UnlockedFeatureCard() {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
                     text = "Đã mở khóa khóa học & AI Trợ giảng",
+                    modifier = Modifier.weight(1f, fill = false),
                     fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
+                    lineHeight = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
                     color = Primary800,
                     fontFamily = EduMindFontFamily
                 )
