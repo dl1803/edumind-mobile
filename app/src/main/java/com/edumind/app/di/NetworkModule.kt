@@ -12,6 +12,7 @@ import com.edumind.app.data.remote.api.ExerciseApiService
 import com.edumind.app.data.remote.api.FakeLessonApiService
 import com.edumind.app.data.remote.api.LessonApiService
 import com.edumind.app.data.remote.api.NoteApiService
+import com.edumind.app.data.remote.api.NotificationApiService
 import com.edumind.app.data.remote.api.ProgressApiService
 import com.edumind.app.data.remote.api.QuizApiService
 import com.edumind.app.data.remote.api.UserApiService
@@ -165,6 +166,12 @@ object NetworkModule {
     @Singleton
     fun provideNoteApiService(retrofit: Retrofit): NoteApiService {
         return retrofit.create(NoteApiService::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideNotificationApiService(retrofit: Retrofit): NotificationApiService {
+        return retrofit.create(NotificationApiService::class.java)
     }
 
     @Provides

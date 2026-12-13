@@ -4,7 +4,6 @@ import com.edumind.app.repository.AuthRepository
 import com.edumind.app.repository.AuthRepositoryImpl
 import com.edumind.app.repository.CourseRepository
 import com.edumind.app.repository.CourseRepositoryImpl
-import com.edumind.app.repository.FakeNotificationRepository
 import com.edumind.app.repository.FakePaymentRepository
 import com.edumind.app.repository.HomeRepository
 import com.edumind.app.repository.HomeRepositoryImpl
@@ -17,6 +16,7 @@ import com.edumind.app.repository.PaymentRepository
 import com.edumind.app.repository.ProfileRepository
 import com.edumind.app.repository.ProgressRepository
 import com.edumind.app.repository.ProgressRepositoryImpl
+import com.edumind.app.repository.RemoteNotificationRepository
 import com.edumind.app.repository.RemoteProfileRepository
 import com.edumind.app.repository.SubtitleRepository
 import com.edumind.app.repository.SubtitleRepositoryImpl
@@ -81,7 +81,7 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindNotificationRepository(
-        fakeNotificationRepository: FakeNotificationRepository
+        remoteNotificationRepository: RemoteNotificationRepository
     ): NotificationRepository
 
     @Binds
