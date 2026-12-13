@@ -35,7 +35,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshContainer
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
@@ -68,7 +67,6 @@ import com.edumind.app.ui.theme.EduMindTheme
 import com.edumind.app.ui.theme.Error500
 import com.edumind.app.ui.theme.Neutral100
 import com.edumind.app.ui.theme.Neutral200
-import com.edumind.app.ui.theme.Neutral400
 import com.edumind.app.ui.theme.Neutral50
 import com.edumind.app.ui.theme.Neutral500
 import com.edumind.app.ui.theme.Neutral600
@@ -98,7 +96,6 @@ fun NotificationScreen(
         onRefresh = viewModel::refresh,
         onRetry = viewModel::retry,
         onLoadMore = viewModel::loadMore,
-        onMarkAllRead = viewModel::markAllRead,
         onItemClick = { item ->
             viewModel.markRead(item.id)
             val targetId = item.targetId.orEmpty()
@@ -118,7 +115,6 @@ fun NotificationContent(
     onRefresh: () -> Unit = {},
     onRetry: () -> Unit = {},
     onLoadMore: () -> Unit = {},
-    onMarkAllRead: () -> Unit = {},
     onItemClick: (AppNotification) -> Unit = {}
 ) {
     Column(
@@ -129,10 +125,7 @@ fun NotificationContent(
     ) {
         NotificationTopBar(
             unreadCount = state.unreadCount,
-            showMarkAllRead = state.items.isNotEmpty(),
-            canMarkAllRead = state.items.isNotEmpty() && state.unreadCount > 0,
-            onBackClick = onBackClick,
-            onMarkAllRead = onMarkAllRead
+            onBackClick = onBackClick
         )
         HorizontalDivider(thickness = 1.dp, color = Neutral100)
 
@@ -166,10 +159,7 @@ fun NotificationContent(
 @Composable
 private fun NotificationTopBar(
     unreadCount: Int,
-    showMarkAllRead: Boolean,
-    canMarkAllRead: Boolean,
-    onBackClick: () -> Unit,
-    onMarkAllRead: () -> Unit
+    onBackClick: () -> Unit
 ) {
     Row(
         modifier = Modifier
@@ -211,19 +201,6 @@ private fun NotificationTopBar(
                     fontSize = 10.sp,
                     lineHeight = 14.sp,
                     color = Color.White
-                )
-            }
-        }
-        Spacer(modifier = Modifier.weight(1f))
-        if (showMarkAllRead) {
-            TextButton(onClick = onMarkAllRead, enabled = canMarkAllRead) {
-                Text(
-                    text = "Đọc tất cả",
-                    fontFamily = EduMindFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp,
-                    color = if (canMarkAllRead) Primary700 else Neutral400
                 )
             }
         }

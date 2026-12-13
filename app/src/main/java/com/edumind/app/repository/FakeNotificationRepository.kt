@@ -48,13 +48,6 @@ class FakeNotificationRepository @Inject constructor() : NotificationRepository 
         return Result.success(Unit)
     }
 
-    override suspend fun markAllRead(): Result<Unit> {
-        delay(MUTATE_DELAY_MS)
-        items = items.map { it.copy(isRead = true) }
-        publishUnreadCount()
-        return Result.success(Unit)
-    }
-
     private fun publishUnreadCount() {
         _unreadCount.value = items.count { !it.isRead }
     }
