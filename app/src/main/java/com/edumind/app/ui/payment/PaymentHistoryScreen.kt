@@ -113,14 +113,16 @@ private fun PaymentHistoryContent(
     onExploreCourses: () -> Unit
 ) {
     val listState = rememberLazyListState()
-    val shouldLoadMore by remember {
+    val nearEnd by remember(listState) {
         derivedStateOf {
-            val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-            state.hasMore && !state.isLoading && !state.isLoadingMore && !state.loadMoreFailed &&
-                lastVisible >= state.items.size - 2
+            val layout = listState.layoutInfo
+            val lastVisible = layout.visibleItemsInfo.lastOrNull()?.index ?: return@derivedStateOf false
+            lastVisible >= layout.totalItemsCount - 3
         }
     }
-    LaunchedEffect(shouldLoadMore) {
+    val shouldLoadMore = nearEnd && state.hasMore && !state.isLoading &&
+        !state.isLoadingMore && !state.loadMoreFailed
+    LaunchedEffect(shouldLoadMore, state.filter, state.page) {
         if (shouldLoadMore) onLoadMore()
     }
 

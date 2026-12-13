@@ -19,7 +19,9 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.core.content.ContextCompat
 import androidx.core.util.Consumer
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navOptions
 import com.edumind.app.ui.navigation.AppNavGraph
+import com.edumind.app.ui.navigation.Screen
 import com.edumind.app.ui.player.pip.PipHost
 import com.edumind.app.ui.player.pip.PipPlayerController
 import com.edumind.app.ui.theme.EduMindTheme
@@ -62,7 +64,19 @@ class MainActivity : ComponentActivity(), PipHost {
             EduMindTheme {
                 val navController = rememberNavController()
                 DisposableEffect(navController) {
-                    val listener = Consumer<Intent> { intent -> navController.handleDeepLink(intent) }
+                    val listener = Consumer<Intent> { intent ->
+                        val uri = intent.data
+                        if (intent.action == Intent.ACTION_VIEW && uri != null && navController.graph.hasDeepLink(uri)) {
+                            // Giữ màn trước khi quay lại từ ứng dụng thanh toán.
+                            navController.navigate(uri, navOptions {
+                                if (navController.currentDestination?.route == Screen.PaymentResult.route) {
+                                    popUpTo(Screen.PaymentResult.route) { inclusive = true }
+                                }
+                            })
+                        } else {
+                            navController.handleDeepLink(intent)
+                        }
+                    }
                     addOnNewIntentListener(listener)
                     onDispose { removeOnNewIntentListener(listener) }
                 }
