@@ -1,6 +1,8 @@
 package com.edumind.app.ui.settings
 
 import android.text.format.Formatter
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,7 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Info
@@ -33,12 +35,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -46,6 +51,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.annotation.ExperimentalCoilApi
 import coil.imageLoader
+import com.edumind.app.R
 import com.edumind.app.data.local.datastore.ThemeMode
 import com.edumind.app.ui.common.EduMindButton
 import com.edumind.app.ui.theme.*
@@ -203,24 +209,53 @@ private fun SettingsContent(
     when (panel) {
         SettingsPanel.QUALITY -> QualitySheet(quality, onQualityChange, dismiss)
         SettingsPanel.LANGUAGE -> SettingsSheet("Ngôn ngữ", onDismiss = dismiss) {
+            val shape = RoundedCornerShape(16.dp)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .clip(shape)
+                    .background(Primary50)
+                    .border(1.dp, Primary200, shape)
                     .selectable(selected = true, role = Role.RadioButton, onClick = dismiss)
-                    .heightIn(min = 48.dp),
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                Box(
+                    modifier = Modifier.size(36.dp, 24.dp).background(Error600, RoundedCornerShape(4.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Default.Star, contentDescription = null, modifier = Modifier.size(20.dp), tint = Color(0xFFFBBF24))
+                }
                 Text("Tiếng Việt", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = Neutral950)
                 Icon(Icons.Default.Check, contentDescription = null, tint = Primary700)
             }
         }
-        SettingsPanel.ABOUT -> SettingsSheet(
-            title = "Về chúng tôi",
-            subtitle = "Phiên bản v${state.versionName}",
-            onDismiss = dismiss
-        ) {
+        SettingsPanel.ABOUT -> SettingsSheet("Về chúng tôi", onDismiss = dismiss) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.horizontalGradient(listOf(Info100, Primary50, Primary100)),
+                        RoundedCornerShape(16.dp)
+                    )
+                    .padding(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.logo_edumind),
+                    contentDescription = null,
+                    modifier = Modifier.size(56.dp).background(Color.White, RoundedCornerShape(16.dp))
+                )
+                Column {
+                    Text("EduMind", style = MaterialTheme.typography.headlineMedium, color = Primary900)
+                    Text("Phiên bản v${state.versionName}", style = MaterialTheme.typography.bodySmall, color = Neutral600)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
             Text(
-                "EduMind là ứng dụng học trực tuyến với bài giảng video, phụ đề, ghi chú, bài tập và trợ giảng AI.",
+                "Học qua video có phụ đề, ghi chú và làm bài tập. Khi cần giải đáp, bạn có thể hỏi trợ giảng AI.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = Neutral700
             )
@@ -386,44 +421,60 @@ private fun CacheRow() {
     }
 
     if (confirmClear) {
+        val message = cacheSize?.takeUnless { failed }?.let { "Chỉ xóa $it ảnh lưu tạm." }
+            ?: "Chỉ xóa ảnh lưu tạm trên thiết bị."
         AlertDialog(
             onDismissRequest = { confirmClear = false },
             containerColor = Color.White,
             shape = RoundedCornerShape(20.dp),
             tonalElevation = 0.dp,
+            icon = {
+                Box(
+                    modifier = Modifier.size(56.dp).background(Error50, CircleShape).border(1.dp, Error100, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Outlined.DeleteOutline, contentDescription = null, tint = Error600)
+                }
+            },
             title = {
                 val window = (LocalView.current.parent as? DialogWindowProvider)?.window
                 SideEffect { window?.setDimAmount(BgOverlay.alpha) }
-                Text("Xóa cache", style = MaterialTheme.typography.titleLarge, color = Neutral950)
+                Text("Xóa cache?", style = MaterialTheme.typography.titleLarge, color = Neutral950)
             },
             text = {
                 Text(
-                    "Xóa ảnh đã lưu tạm trên thiết bị này? Ghi chú và tiến độ học của bạn vẫn được giữ lại.",
+                    "$message\nGhi chú và tiến độ học được giữ lại.",
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.bodyMedium,
                     color = Neutral700
                 )
             },
             confirmButton = {
-                Button(
-                    onClick = {
-                        confirmClear = false
-                        failed = false
-                        if (!preview) clearing = true
-                    },
-                    modifier = Modifier.heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(8.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Error600, contentColor = Color.White)
-                ) {
-                    Text("Xóa cache", style = MaterialTheme.typography.bodyLarge)
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { confirmClear = false },
-                    modifier = Modifier.padding(end = 4.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-                ) {
-                    Text("Hủy", style = MaterialTheme.typography.bodyLarge, color = Primary700)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedButton(
+                        onClick = { confirmClear = false },
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, NebulaPurple),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Primary700)
+                    ) {
+                        Text("Hủy", style = MaterialTheme.typography.bodyLarge)
+                    }
+                    Button(
+                        onClick = {
+                            confirmClear = false
+                            failed = false
+                            if (!preview) clearing = true
+                        },
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        shape = RoundedCornerShape(8.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Error600, contentColor = Color.White)
+                    ) {
+                        Text("Xóa cache", style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+                    }
                 }
             }
         )
@@ -472,9 +523,15 @@ private fun QualitySheet(selected: Int, onSave: (Int) -> Unit, onDismiss: () -> 
                 spotColor = NebulaShadow
             )
         )
-        Spacer(Modifier.height(8.dp))
-        TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
-            Text("Hủy bỏ", style = MaterialTheme.typography.bodyLarge, color = Primary700)
+        Spacer(Modifier.height(12.dp))
+        OutlinedButton(
+            onClick = onDismiss,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(1.dp, NebulaPurple),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = Primary700)
+        ) {
+            Text("Hủy bỏ", style = MaterialTheme.typography.bodyLarge)
         }
     }
 }
@@ -509,20 +566,12 @@ private fun SettingsSheet(
                 .padding(horizontal = 20.dp)
                 .navigationBarsPadding()
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(title, style = MaterialTheme.typography.titleLarge, color = Neutral950)
-                    if (subtitle != null) {
-                        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Neutral500)
-                    }
-                }
-                IconButton(onClick = onDismiss) {
-                    Box(Modifier.size(32.dp).background(Neutral100, CircleShape), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.Close, contentDescription = "Đóng", tint = Neutral600, modifier = Modifier.size(24.dp))
-                    }
-                }
+            Text(title, style = MaterialTheme.typography.titleLarge, color = Neutral950)
+            if (subtitle != null) {
+                Spacer(Modifier.height(4.dp))
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Neutral500)
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(16.dp))
             content()
             Spacer(Modifier.height(20.dp))
         }
@@ -540,7 +589,7 @@ private fun QualityCard(option: VideoQuality, selected: Boolean, onClick: () -> 
             .heightIn(min = 48.dp)
             .clip(shape)
             .background(if (selected) Primary50 else Color.White)
-            .border(if (selected) 2.dp else 1.dp, if (selected) NebulaPurple else Neutral200, shape)
+            .border(1.dp, if (selected) Primary300 else Neutral200, shape)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -565,22 +614,23 @@ private fun QualityCard(option: VideoQuality, selected: Boolean, onClick: () -> 
                     color = Neutral950
                 )
                 if (option.height == 1080) {
-                    Text(
-                        "Khuyên dùng",
+                    val badgeShape = RoundedCornerShape(6.dp)
+                    Row(
                         modifier = Modifier
                             .align(Alignment.CenterVertically)
-                            .background(Primary200, RoundedCornerShape(6.dp))
+                            .background(Primary100, badgeShape)
+                            .border(1.dp, Primary200, badgeShape)
+                            .heightIn(min = 20.dp)
                             .padding(horizontal = 4.dp),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Primary800
-                    )
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.Star, contentDescription = null, modifier = Modifier.size(12.dp), tint = Primary700)
+                        Text("Khuyên dùng", style = MaterialTheme.typography.labelSmall, color = Primary800)
+                    }
                 }
             }
             Text(option.description, style = MaterialTheme.typography.bodySmall, color = Neutral500)
-        }
-        if (selected) {
-            Spacer(Modifier.width(8.dp))
-            Icon(Icons.Default.Check, contentDescription = null, tint = Primary700, modifier = Modifier.size(24.dp))
         }
     }
 }
