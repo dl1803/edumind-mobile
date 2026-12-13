@@ -51,6 +51,7 @@ import com.edumind.app.ui.profile.ChangePasswordScreen
 import com.edumind.app.ui.profile.EditProfileScreen
 import com.edumind.app.ui.profile.ProfileScreen
 import com.edumind.app.ui.progress.ProgressScreen
+import com.edumind.app.ui.settings.SettingsScreen
 import com.edumind.app.ui.splash.SplashDestination
 import com.edumind.app.ui.splash.SplashScreen
 
@@ -259,6 +260,9 @@ fun AppNavGraph(
                         onPaymentHistoryClick = {
                             navController.navigate(Screen.PaymentHistory.route)
                         },
+                        onSettingsClick = {
+                            navController.navigate(Screen.Settings.route)
+                        },
                         onLogoutSuccess = {
                             navController.navigate(Screen.Login.route) {
                                 popUpTo(0) { inclusive = true }
@@ -306,6 +310,12 @@ fun AppNavGraph(
                                 launchSingleTop = true
                             }
                         }
+                    )
+                }
+
+                composable(Screen.Settings.route) {
+                    SettingsScreen(
+                        onBackClick = { navController.popBackStack() }
                     )
                 }
 

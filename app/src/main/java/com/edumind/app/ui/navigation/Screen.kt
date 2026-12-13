@@ -50,6 +50,7 @@ sealed class Screen(val route: String) {
     }
     data object Notification : Screen("notification")
     data object PaymentHistory : Screen("payment_history")
+    data object Settings : Screen("settings")
     data object EditProfile : Screen("edit_profile")
     data object ChangePassword : Screen("change_password")
 
