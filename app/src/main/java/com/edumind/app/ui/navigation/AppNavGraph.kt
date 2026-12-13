@@ -30,6 +30,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.navArgument
+import androidx.navigation.navDeepLink
 import com.edumind.app.ui.auth.forgot.ForgotPasswordScreen
 import com.edumind.app.ui.auth.login.LoginScreen
 import com.edumind.app.ui.auth.register.RegisterScreen
@@ -42,6 +43,8 @@ import com.edumind.app.ui.search.SearchScreen
 import com.edumind.app.ui.library.MyCoursesScreen
 import com.edumind.app.ui.notification.NotificationScreen
 import com.edumind.app.ui.onboarding.OnboardingScreen
+import com.edumind.app.ui.payment.PaymentHistoryScreen
+import com.edumind.app.ui.payment.PaymentResultScreen
 import com.edumind.app.ui.payment.PaymentScreen
 import com.edumind.app.ui.player.PlayerScreen
 import com.edumind.app.ui.profile.ChangePasswordScreen
@@ -253,6 +256,9 @@ fun AppNavGraph(
                         onNotificationsClick = {
                             navController.navigate(Screen.Notification.route)
                         },
+                        onPaymentHistoryClick = {
+                            navController.navigate(Screen.PaymentHistory.route)
+                        },
                         onLogoutSuccess = {
                             navController.navigate(Screen.Login.route) {
                                 popUpTo(0) { inclusive = true }
@@ -284,6 +290,21 @@ fun AppNavGraph(
                         },
                         onLessonClick = { lessonId ->
                             navController.navigate(Screen.VideoPlayer.createRoute(lessonId))
+                        }
+                    )
+                }
+
+                composable(Screen.PaymentHistory.route) {
+                    PaymentHistoryScreen(
+                        onBackClick = { navController.popBackStack() },
+                        onPendingOrderClick = { orderId ->
+                            navController.navigate(Screen.PaymentResult.createRoute(orderId))
+                        },
+                        onExploreCourses = {
+                            navController.navigate(Screen.Explore.route) {
+                                popUpTo(Screen.Home.route)
+                                launchSingleTop = true
+                            }
                         }
                     )
                 }
@@ -330,6 +351,50 @@ fun AppNavGraph(
                         onAlreadyOwned = { lessonId ->
                             navController.navigate(Screen.VideoPlayer.createRoute(lessonId)) {
                                 popUpTo(Screen.Payment.route) { inclusive = true }
+                            }
+                        }
+                    )
+                }
+
+                composable(
+                    route = Screen.PaymentResult.route,
+                    arguments = listOf(
+                        navArgument(Screen.ARG_ORDER_ID) { type = NavType.StringType },
+                        navArgument(Screen.ARG_COURSE_ID) {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        }
+                    ),
+                    deepLinks = listOf(
+                        navDeepLink {
+                            uriPattern = "edumind://payment/result?orderId={orderId}&courseId={courseId}"
+                        }
+                    )
+                ) {
+                    PaymentResultScreen(
+                        onNavigateToCourse = { courseId ->
+                            navController.navigate(Screen.CourseDetail.createRoute(courseId)) {
+                                popUpTo(Screen.PaymentResult.route) { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        },
+                        onNavigateToMyCourses = {
+                            navController.navigate(Screen.MyCourses.route) {
+                                popUpTo(Screen.PaymentResult.route) { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        },
+                        onNavigateToHome = {
+                            navController.navigate(Screen.Home.route) {
+                                popUpTo(Screen.PaymentResult.route) { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        },
+                        onRetryPayment = { courseId ->
+                            navController.navigate(Screen.Payment.createRoute(courseId)) {
+                                popUpTo(Screen.PaymentResult.route) { inclusive = true }
+                                launchSingleTop = true
                             }
                         }
                     )

@@ -32,7 +32,8 @@ data class LessonDetailResponseDto(
     @SerializedName("chapters") val chapters: List<VideoChapterDto> = emptyList(),
     @SerializedName("quiz_markers") val quizMarkers: List<QuizMarkerDto> = emptyList(),
     @SerializedName("next_lesson_id") val nextLessonId: String? = null,
-    @SerializedName("prev_lesson_id") val prevLessonId: String? = null
+    @SerializedName("prev_lesson_id") val prevLessonId: String? = null,
+    @SerializedName("exercise_id") val exerciseId: String? = null
 )
 
 // Domain Models

@@ -71,8 +71,13 @@ class FakePaymentRepository @Inject constructor() : PaymentRepository {
 
     override suspend fun getOrderStatus(orderId: String): Result<PaymentStatusDto> {
         delay(NETWORK_DELAY_MS)
-        val order = orders[orderId] ?: return Result.failure(orderNotFound())
-        return Result.success(resolveStatus(order, System.currentTimeMillis()))
+        val order = orders[orderId]
+        if (order != null) {
+            return Result.success(resolveStatus(order, System.currentTimeMillis()).withOrderInfo(order))
+        }
+        val seed = HISTORY_SEED.firstOrNull { it.orderId == orderId }
+            ?: return Result.failure(orderNotFound())
+        return Result.success(seed.toStatusDto())
     }
 
     override suspend fun cancelOrder(orderId: String): Result<CancelOrderDto> {
@@ -133,6 +138,23 @@ class FakePaymentRepository @Inject constructor() : PaymentRepository {
         }
     }
 
+    private fun PaymentStatusDto.withOrderInfo(order: FakeOrder): PaymentStatusDto = copy(
+        orderCode = order.orderCode,
+        amount = MOCK_AMOUNT,
+        courseTitle = MOCK_COURSE_TITLE
+    )
+
+    private fun PaymentHistoryItem.toStatusDto(): PaymentStatusDto = PaymentStatusDto(
+        orderId = orderId,
+        status = status.name.lowercase(),
+        paidAt = if (status == PaymentStatus.PAID) createdAt else null,
+        transactionId = transactionId,
+        failureReason = if (status == PaymentStatus.FAILED) SEED_FAILURE_REASON else null,
+        orderCode = orderCode,
+        amount = amount,
+        courseTitle = courseTitle
+    )
+
     private fun orderNotFound() = AppException(404, "NOT_FOUND", "Không tìm thấy đơn hàng.")
 
     private class FakeOrder(
@@ -153,6 +175,7 @@ class FakePaymentRepository @Inject constructor() : PaymentRepository {
         const val MOCK_COURSE_TITLE = "Khóa học mô phỏng"
         const val MOCK_QR_URL = "android.resource://com.edumind.app/drawable/payment_preview_vietqr"
         const val HISTORY_PAGE_SIZE = 3
+        const val SEED_FAILURE_REASON = "Giao dịch bị ngân hàng từ chối."
 
         val HISTORY_SEED = listOf(
             PaymentHistoryItem("order-seed-1", "EDU000001", "Khóa học mô phỏng A", 499_000L, PaymentStatus.PAID, "2026-12-01T09:30:00Z", "FT-SEED-1"),
