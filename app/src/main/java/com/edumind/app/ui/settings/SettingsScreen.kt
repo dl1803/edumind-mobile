@@ -1,0 +1,600 @@
+package com.edumind.app.ui.settings
+
+import android.text.format.Formatter
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.OndemandVideo
+import androidx.compose.material.icons.outlined.PlayCircleOutline
+import androidx.compose.material.icons.outlined.Smartphone
+import androidx.compose.material.icons.outlined.Translate
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.hilt.navigation.compose.hiltViewModel
+import coil.annotation.ExperimentalCoilApi
+import coil.imageLoader
+import com.edumind.app.data.local.datastore.ThemeMode
+import com.edumind.app.ui.common.EduMindButton
+import com.edumind.app.ui.theme.*
+import com.edumind.app.ui.theme.Typography as EduMindTypography
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.IOException
+
+@Composable
+fun SettingsScreen(
+    onBackClick: () -> Unit,
+    viewModel: SettingsViewModel = hiltViewModel()
+) {
+    val state by viewModel.uiState.collectAsState()
+    SettingsContent(
+        state = state,
+        onBackClick = onBackClick,
+        onThemeChange = viewModel::setThemeMode,
+        onQualityChange = viewModel::setDefaultQualityHeight
+    )
+}
+
+private enum class SettingsPanel { LANGUAGE, QUALITY, ABOUT }
+
+private val settingsTypography = EduMindTypography.run {
+    val bodyEmphasis = bodyLarge.copy(letterSpacing = 0.01.em)
+    copy(
+        bodyLarge = bodyEmphasis,
+        bodyMedium = bodyMedium.copy(letterSpacing = 0.01.em),
+        bodySmall = bodySmall.copy(letterSpacing = 0.02.em),
+        labelLarge = bodyEmphasis,
+        labelMedium = labelMedium.copy(letterSpacing = 0.04.em),
+        labelSmall = labelSmall.copy(letterSpacing = 0.08.em)
+    )
+}
+
+@Composable
+private fun SettingsContent(
+    state: SettingsUiState,
+    onBackClick: () -> Unit,
+    onThemeChange: (ThemeMode) -> Unit,
+    onQualityChange: (Int) -> Unit
+) = MaterialTheme(typography = settingsTypography) {
+    var panel by rememberSaveable { mutableStateOf<SettingsPanel?>(null) }
+    var autoPlay by rememberSaveable { mutableStateOf(true) }
+    val darkMode = when (state.themeMode) {
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
+    val quality = state.defaultQualityHeight.takeIf { height -> qualityOptions.any { it.height == height } } ?: 0
+
+    val backdrop = if (panel == SettingsPanel.QUALITY) {
+        Modifier.blur(2.dp)
+    } else Modifier
+
+    Column(Modifier.fillMaxSize().background(Color.White).then(backdrop).statusBarsPadding()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onBackClick) {
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Quay lại",
+                    modifier = Modifier.size(24.dp),
+                    tint = Neutral700
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Text("Cài đặt", style = MaterialTheme.typography.titleLarge, color = Neutral950)
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Neutral100))
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .background(BgCanvasMobile)
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            SettingsGroup("Hiển thị") {
+                SettingsRow(
+                    icon = Icons.Outlined.DarkMode,
+                    label = "Chế độ tối",
+                    description = "Dùng nền tối cho ứng dụng",
+                    modifier = Modifier.toggleable(darkMode, role = Role.Switch) {
+                        onThemeChange(if (it) ThemeMode.DARK else ThemeMode.LIGHT)
+                    }
+                ) {
+                    SettingsSwitch(darkMode)
+                }
+                SettingsDivider()
+                SettingsRow(
+                    icon = Icons.Outlined.Translate,
+                    iconColor = Primary700,
+                    iconBackground = Primary50,
+                    label = "Ngôn ngữ",
+                    description = "Giao diện ứng dụng",
+                    modifier = Modifier.clickable(role = Role.Button) { panel = SettingsPanel.LANGUAGE }
+                ) {
+                    SettingValue("Tiếng Việt")
+                }
+            }
+            SettingsGroup("Video") {
+                SettingsRow(
+                    icon = Icons.Outlined.OndemandVideo,
+                    iconColor = Info600,
+                    iconBackground = Info100,
+                    label = "Chất lượng video mặc định",
+                    description = "Độ phân giải khi phát video",
+                    modifier = Modifier.clickable(role = Role.Button) { panel = SettingsPanel.QUALITY }
+                ) {
+                    SettingValue(qualityLabel(quality))
+                }
+                SettingsDivider()
+                SettingsRow(
+                    icon = Icons.Outlined.PlayCircleOutline,
+                    iconColor = Success700,
+                    iconBackground = Success100,
+                    label = "Tự động phát",
+                    description = "Tự phát bài tiếp theo",
+                    modifier = Modifier.toggleable(autoPlay, role = Role.Switch) { autoPlay = it }
+                ) {
+                    SettingsSwitch(autoPlay)
+                }
+            }
+            SettingsGroup("Lưu trữ") {
+                CacheRow()
+            }
+            SettingsGroup("Thông tin") {
+                SettingsRow(
+                    icon = Icons.Outlined.Info,
+                    label = "Về chúng tôi",
+                    description = "Thông tin ứng dụng",
+                    modifier = Modifier.clickable(role = Role.Button) { panel = SettingsPanel.ABOUT }
+                ) {
+                    SettingsChevron()
+                }
+                SettingsDivider()
+                SettingsRow(icon = Icons.Outlined.Smartphone, label = "Phiên bản") {
+                    Text(
+                        "v${state.versionName}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Neutral600
+                    )
+                }
+            }
+        }
+    }
+
+    val dismiss = { panel = null }
+    when (panel) {
+        SettingsPanel.QUALITY -> QualitySheet(quality, onQualityChange, dismiss)
+        SettingsPanel.LANGUAGE -> SettingsSheet("Ngôn ngữ", onDismiss = dismiss) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .selectable(selected = true, role = Role.RadioButton, onClick = dismiss)
+                    .heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Tiếng Việt", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = Neutral950)
+                Icon(Icons.Default.Check, contentDescription = null, tint = Primary700)
+            }
+        }
+        SettingsPanel.ABOUT -> SettingsSheet(
+            title = "Về chúng tôi",
+            subtitle = "Phiên bản v${state.versionName}",
+            onDismiss = dismiss
+        ) {
+            Text(
+                "EduMind là ứng dụng học trực tuyến với bài giảng video, phụ đề, ghi chú, bài tập và trợ giảng AI.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = Neutral700
+            )
+        }
+        null -> Unit
+    }
+}
+
+@Composable
+private fun SettingsDivider() {
+    Box(Modifier.fillMaxWidth().height(1.dp).background(Neutral100))
+}
+
+@Composable
+private fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = title.uppercase(),
+            modifier = Modifier.padding(horizontal = 8.dp),
+            style = MaterialTheme.typography.labelMedium,
+            color = Neutral500
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .background(Color.White)
+                .border(1.dp, Neutral200, shape),
+            content = content
+        )
+    }
+}
+
+@Composable
+private fun SettingsRow(
+    icon: ImageVector,
+    label: String,
+    modifier: Modifier = Modifier,
+    description: String? = null,
+    iconColor: Color = Neutral700,
+    iconBackground: Color = Neutral100,
+    trailing: @Composable () -> Unit
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 60.dp)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier.size(32.dp).background(iconBackground, RoundedCornerShape(12.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = iconColor, modifier = Modifier.size(24.dp))
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge, color = Neutral950)
+            if (description != null) {
+                Text(description, style = MaterialTheme.typography.bodySmall, color = Neutral500)
+            }
+        }
+        Spacer(Modifier.width(8.dp))
+        trailing()
+    }
+}
+
+@Composable
+private fun SettingValue(value: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(value, style = MaterialTheme.typography.bodyMedium, color = Neutral600)
+        Spacer(Modifier.width(4.dp))
+        SettingsChevron()
+    }
+}
+
+@Composable
+private fun SettingsChevron() {
+    Icon(
+        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+        contentDescription = null,
+        modifier = Modifier.size(24.dp),
+        tint = Neutral400
+    )
+}
+
+@Composable
+private fun SettingsSwitch(checked: Boolean) {
+    Box(
+        modifier = Modifier
+            .size(width = 44.dp, height = 24.dp)
+            .background(if (checked) Primary700 else Neutral300, CircleShape),
+        contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart
+    ) {
+        Box(
+            Modifier
+                .size(24.dp)
+                .wrapContentSize()
+                .size(20.dp)
+                .background(Color.White, CircleShape)
+        )
+    }
+}
+
+@OptIn(ExperimentalCoilApi::class)
+@Composable
+private fun CacheRow() {
+    val context = LocalContext.current
+    val preview = LocalInspectionMode.current
+    var cacheSize by remember { mutableStateOf<String?>(null) }
+    var clearing by remember { mutableStateOf(false) }
+    var confirmClear by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+
+    LaunchedEffect(context, clearing) {
+        if (preview) return@LaunchedEffect
+        try {
+            val bytes = withContext(Dispatchers.IO) {
+                val loader = context.imageLoader
+                val disk = loader.diskCache
+                if (clearing) {
+                    disk?.clear()
+                    loader.memoryCache?.clear()
+                }
+                disk?.size ?: 0L
+            }
+            cacheSize = Formatter.formatShortFileSize(context, bytes)
+        } catch (_: IOException) {
+            failed = true
+        } finally {
+            clearing = false
+        }
+    }
+
+    SettingsRow(
+        icon = Icons.Outlined.DeleteOutline,
+        label = "Xóa cache",
+        description = when {
+            failed -> "Không thể truy cập bộ nhớ tạm"
+            clearing -> "Đang xóa bộ nhớ tạm…"
+            else -> "Ảnh lưu tạm: ${cacheSize ?: "—"}"
+        }
+    ) {
+        Box(
+            modifier = Modifier
+                .heightIn(min = 48.dp)
+                .clickable(enabled = !clearing, role = Role.Button) { confirmClear = true },
+            contentAlignment = Alignment.Center
+        ) {
+            val shape = RoundedCornerShape(8.dp)
+            Text(
+                "Xóa cache",
+                modifier = Modifier
+                    .background(Neutral100, shape)
+                    .border(1.dp, Neutral200, shape)
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                style = MaterialTheme.typography.labelMedium,
+                color = Neutral700
+            )
+        }
+    }
+
+    if (confirmClear) {
+        AlertDialog(
+            onDismissRequest = { confirmClear = false },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(20.dp),
+            tonalElevation = 0.dp,
+            title = {
+                val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+                SideEffect { window?.setDimAmount(BgOverlay.alpha) }
+                Text("Xóa cache", style = MaterialTheme.typography.titleLarge, color = Neutral950)
+            },
+            text = {
+                Text(
+                    "Xóa ảnh đã lưu tạm trên thiết bị này? Ghi chú và tiến độ học của bạn vẫn được giữ lại.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Neutral700
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        confirmClear = false
+                        failed = false
+                        if (!preview) clearing = true
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(8.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Error600, contentColor = Color.White)
+                ) {
+                    Text("Xóa cache", style = MaterialTheme.typography.bodyLarge)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { confirmClear = false },
+                    modifier = Modifier.padding(end = 4.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    Text("Hủy", style = MaterialTheme.typography.bodyLarge, color = Primary700)
+                }
+            }
+        )
+    }
+}
+
+private data class VideoQuality(val height: Int, val label: String, val description: String)
+
+private val qualityOptions = QUALITY_HEIGHT_OPTIONS.mapNotNull { height ->
+    when (height) {
+        0 -> VideoQuality(height, "Tự động (Auto)", "Điều chỉnh chất lượng theo tốc độ mạng")
+        1080 -> VideoQuality(height, "1080p Full HD", "Hình ảnh sắc nét, dùng nhiều dữ liệu hơn")
+        720 -> VideoQuality(height, "720p HD", "Cân bằng độ nét và lượng dữ liệu")
+        480 -> VideoQuality(height, "480p SD", "Tiết kiệm dữ liệu di động")
+        else -> null
+    }
+}
+
+@Composable
+private fun QualitySheet(selected: Int, onSave: (Int) -> Unit, onDismiss: () -> Unit) {
+    var pending by rememberSaveable(selected) { mutableIntStateOf(selected) }
+    SettingsSheet(
+        title = "Chất lượng video mặc định",
+        subtitle = "Ưu tiên mức này nếu video có hỗ trợ",
+        onDismiss = onDismiss
+    ) {
+        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            qualityOptions.forEach { option ->
+                QualityCard(option = option, selected = option.height == pending) {
+                    pending = option.height
+                }
+            }
+        }
+        Spacer(Modifier.height(20.dp))
+        EduMindButton(
+            text = "Lưu cài đặt",
+            onClick = {
+                onSave(pending)
+                onDismiss()
+            },
+            modifier = Modifier.fillMaxWidth().shadow(
+                elevation = 8.dp,
+                shape = RoundedCornerShape(12.dp),
+                clip = false,
+                ambientColor = NebulaShadow,
+                spotColor = NebulaShadow
+            )
+        )
+        Spacer(Modifier.height(8.dp))
+        TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
+            Text("Hủy bỏ", style = MaterialTheme.typography.bodyLarge, color = Primary700)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SettingsSheet(
+    title: String,
+    subtitle: String? = null,
+    onDismiss: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+        containerColor = Color.White,
+        tonalElevation = 0.dp,
+        scrimColor = BgOverlay,
+        dragHandle = {
+            Box(
+                Modifier.padding(top = 20.dp, bottom = 12.dp)
+                    .size(width = 40.dp, height = 4.dp)
+                    .background(Neutral300, CircleShape)
+            )
+        }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .navigationBarsPadding()
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(title, style = MaterialTheme.typography.titleLarge, color = Neutral950)
+                    if (subtitle != null) {
+                        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Neutral500)
+                    }
+                }
+                IconButton(onClick = onDismiss) {
+                    Box(Modifier.size(32.dp).background(Neutral100, CircleShape), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.Close, contentDescription = "Đóng", tint = Neutral600, modifier = Modifier.size(24.dp))
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            content()
+            Spacer(Modifier.height(20.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun QualityCard(option: VideoQuality, selected: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    val mark = RoundedCornerShape(8.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clip(shape)
+            .background(if (selected) Primary50 else Color.White)
+            .border(if (selected) 2.dp else 1.dp, if (selected) NebulaPurple else Neutral200, shape)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(20.dp)
+                .then(if (selected) Modifier.background(NebulaPurple, mark) else Modifier.border(2.dp, Neutral300, mark)),
+            contentAlignment = Alignment.Center
+        ) {
+            if (selected) {
+                Icon(Icons.Default.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    option.label,
+                    modifier = Modifier.align(Alignment.CenterVertically),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = Neutral950
+                )
+                if (option.height == 1080) {
+                    Text(
+                        "Khuyên dùng",
+                        modifier = Modifier
+                            .align(Alignment.CenterVertically)
+                            .background(Primary200, RoundedCornerShape(6.dp))
+                            .padding(horizontal = 4.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Primary800
+                    )
+                }
+            }
+            Text(option.description, style = MaterialTheme.typography.bodySmall, color = Neutral500)
+        }
+        if (selected) {
+            Spacer(Modifier.width(8.dp))
+            Icon(Icons.Default.Check, contentDescription = null, tint = Primary700, modifier = Modifier.size(24.dp))
+        }
+    }
+}
+
+@Preview(showBackground = true, showSystemUi = false)
+@Composable
+private fun SettingsScreenPreview() {
+    var state by remember { mutableStateOf(SettingsUiState(defaultQualityHeight = 720)) }
+    EduMindTheme {
+        SettingsContent(
+            state = state,
+            onBackClick = {},
+            onThemeChange = { state = state.copy(themeMode = it) },
+            onQualityChange = { state = state.copy(defaultQualityHeight = it) }
+        )
+    }
+}
