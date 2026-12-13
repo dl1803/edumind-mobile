@@ -11,6 +11,7 @@ import com.edumind.app.data.model.response.ExerciseQuestionType
 import com.edumind.app.data.model.response.ExerciseResultDto
 import com.edumind.app.repository.ExerciseRepository
 import com.edumind.app.ui.navigation.Screen
+import com.edumind.app.util.AppException
 import com.edumind.app.util.ClockProvider
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -165,7 +166,7 @@ class ExerciseViewModel @Inject constructor(
         viewModelScope.launch {
             val loaded = exerciseRepository.getExercise(exerciseId).fold(
                 onSuccess = { toLoadedState(it) },
-                onFailure = { ExerciseUiState.Error(LOAD_ERROR_MESSAGE) }
+                onFailure = { error -> ExerciseUiState.Error(loadErrorMessage(error)) }
             )
             _uiState.value = loaded
             (loaded as? ExerciseUiState.InProgress)?.let { startTimer(it) }
@@ -278,11 +279,26 @@ class ExerciseViewModel @Inject constructor(
         _uiState.value = latest.copy(
             submitPhase = ExerciseSubmitPhase.Idle,
             submitError = ExerciseSubmitError(
-                message = error.message?.takeIf { it.isNotBlank() } ?: SUBMIT_ERROR_MESSAGE,
+                message = submitErrorMessage(error),
                 isAuto = auto
             )
         )
     }
+
+    private fun loadErrorMessage(error: Throwable): String =
+        when ((error as? AppException)?.httpCode) {
+            403 -> NOT_ENROLLED_MESSAGE
+            404 -> NOT_FOUND_MESSAGE
+            else -> LOAD_ERROR_MESSAGE
+        }
+
+    private fun submitErrorMessage(error: Throwable): String =
+        when ((error as? AppException)?.errorCode) {
+            ERROR_MAX_ATTEMPTS -> MAX_ATTEMPTS_MESSAGE
+            ERROR_ALREADY_SUBMITTED -> ALREADY_SUBMITTED_MESSAGE
+            ERROR_INCOMPLETE_ANSWERS -> INCOMPLETE_ANSWERS_MESSAGE
+            else -> error.message?.takeIf { it.isNotBlank() } ?: SUBMIT_ERROR_MESSAGE
+        }
 
     private fun clearSavedAttempt() {
         savedStateHandle.remove<Any>(KEY_STARTED_AT_MS)
@@ -298,6 +314,14 @@ class ExerciseViewModel @Inject constructor(
         const val LOAD_ERROR_MESSAGE = "Không thể tải bài tập. Vui lòng thử lại."
         const val INVALID_EXERCISE_MESSAGE = "Bài tập chưa có nội dung hợp lệ để làm."
         const val SUBMIT_ERROR_MESSAGE = "Không thể nộp bài. Vui lòng thử lại."
+        const val NOT_ENROLLED_MESSAGE = "Bạn cần ghi danh khóa học để làm bài tập này."
+        const val NOT_FOUND_MESSAGE = "Không tìm thấy bài tập này."
+        const val MAX_ATTEMPTS_MESSAGE = "Bạn đã hết số lần làm bài cho bài tập này."
+        const val ALREADY_SUBMITTED_MESSAGE = "Bài làm này đã được nộp trước đó."
+        const val INCOMPLETE_ANSWERS_MESSAGE = "Vui lòng trả lời đủ các câu hỏi trước khi nộp."
+        const val ERROR_MAX_ATTEMPTS = "MAX_ATTEMPTS_REACHED"
+        const val ERROR_ALREADY_SUBMITTED = "ALREADY_SUBMITTED"
+        const val ERROR_INCOMPLETE_ANSWERS = "INCOMPLETE_ANSWERS"
     }
 }
 

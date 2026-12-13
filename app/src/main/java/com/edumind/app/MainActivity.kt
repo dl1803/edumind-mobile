@@ -15,7 +15,9 @@ import android.util.Rational
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.DisposableEffect
 import androidx.core.content.ContextCompat
+import androidx.core.util.Consumer
 import androidx.navigation.compose.rememberNavController
 import com.edumind.app.ui.navigation.AppNavGraph
 import com.edumind.app.ui.player.pip.PipHost
@@ -59,6 +61,11 @@ class MainActivity : ComponentActivity(), PipHost {
         setContent {
             EduMindTheme {
                 val navController = rememberNavController()
+                DisposableEffect(navController) {
+                    val listener = Consumer<Intent> { intent -> navController.handleDeepLink(intent) }
+                    addOnNewIntentListener(listener)
+                    onDispose { removeOnNewIntentListener(listener) }
+                }
                 AppNavGraph(navController = navController)
             }
         }
