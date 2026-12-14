@@ -16,13 +16,13 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -31,16 +31,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.edumind.app.data.model.response.ExerciseEntry
 import com.edumind.app.ui.theme.EduMindFontFamily
-import com.edumind.app.ui.theme.Neutral100
-import com.edumind.app.ui.theme.Neutral200
-import com.edumind.app.ui.theme.Neutral400
-import com.edumind.app.ui.theme.Neutral500
-import com.edumind.app.ui.theme.Neutral700
-import com.edumind.app.ui.theme.Neutral950
-import com.edumind.app.ui.theme.Primary300
-import com.edumind.app.ui.theme.Primary50
-import com.edumind.app.ui.theme.Primary600
-import com.edumind.app.ui.theme.Primary700
 
 @Composable
 fun ExerciseEntryCard(
@@ -49,6 +39,7 @@ fun ExerciseEntryCard(
     modifier: Modifier = Modifier,
     isLocked: Boolean = false
 ) {
+    val colors = MaterialTheme.colorScheme
     if (entry == null) return
 
     val displayTitle = remember(entry.title) {
@@ -64,11 +55,11 @@ fun ExerciseEntryCard(
         detail.ifEmpty { entry.title }
     }
 
-    val headerColor = if (isLocked) Neutral400 else Primary700
-    val cardBorderColor = if (isLocked) Neutral200 else Primary300
-    val iconContainerColor = if (isLocked) Neutral100 else Primary50
-    val iconTint = if (isLocked) Neutral400 else Primary700
-    val titleColor = if (isLocked) Neutral700 else Neutral950
+    val headerColor = if (isLocked) colors.onSurfaceVariant.copy(alpha = 0.65f) else colors.primary
+    val cardBorderColor = if (isLocked) colors.outlineVariant else colors.primary.copy(alpha = 0.55f)
+    val iconContainerColor = if (isLocked) colors.surfaceVariant else colors.primaryContainer.copy(alpha = 0.5f)
+    val iconTint = if (isLocked) colors.onSurfaceVariant.copy(alpha = 0.65f) else colors.onPrimaryContainer
+    val titleColor = if (isLocked) colors.onSurfaceVariant else colors.onSurface
 
     Column(
         modifier = modifier
@@ -119,7 +110,7 @@ fun ExerciseEntryCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
-                .background(Color.White)
+                .background(colors.surface)
                 .border(1.dp, cardBorderColor, RoundedCornerShape(16.dp))
                 .clickable(
                     enabled = !isLocked,
@@ -162,7 +153,7 @@ fun ExerciseEntryCard(
                     fontSize = 11.sp,
                     lineHeight = 14.sp,
                     fontWeight = if (isLocked) FontWeight.Normal else FontWeight.Medium,
-                    color = if (isLocked) Neutral500 else Primary600
+                    color = if (isLocked) colors.onSurfaceVariant.copy(alpha = 0.8f) else colors.secondary
                 )
             }
             Row(
@@ -176,13 +167,13 @@ fun ExerciseEntryCard(
                         fontFamily = EduMindFontFamily,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Primary700
+                        color = colors.primary
                     )
                 }
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                     contentDescription = null,
-                    tint = if (isLocked) Neutral400 else Primary700,
+                    tint = if (isLocked) colors.onSurfaceVariant.copy(alpha = 0.65f) else colors.primary,
                     modifier = Modifier.size(16.dp)
                 )
             }

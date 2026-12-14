@@ -20,9 +20,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.edumind.app.ui.theme.NebulaBrush
-import com.edumind.app.ui.theme.Neutral500
-import com.edumind.app.ui.theme.Neutral950
-import com.edumind.app.ui.theme.Primary100
 
 @Composable
 fun ProgressRing(
@@ -31,6 +28,7 @@ fun ProgressRing(
     size: Dp = 136.dp,
     strokeWidth: Dp = 12.dp
 ) {
+    val colors = MaterialTheme.colorScheme
     val animatedPercent by animateFloatAsState(
         targetValue = percent.toFloat().coerceIn(0f, 100f),
         animationSpec = tween(durationMillis = 1000, easing = FastOutSlowInEasing),
@@ -45,7 +43,7 @@ fun ProgressRing(
             val strokePx = strokeWidth.toPx()
 
             drawArc(
-                color = Primary100,
+                color = colors.primaryContainer,
                 startAngle = -90f,
                 sweepAngle = 360f,
                 useCenter = false,
@@ -71,7 +69,7 @@ fun ProgressRing(
                     lineHeight = 36.sp,
                     fontWeight = FontWeight.Bold
                 ),
-                color = Neutral950
+                color = colors.onSurface
             )
             Text(
                 text = "Tổng tiến độ",
@@ -80,7 +78,7 @@ fun ProgressRing(
                     lineHeight = 16.sp,
                     fontWeight = FontWeight.Medium
                 ),
-                color = Neutral500
+                color = colors.onSurfaceVariant.copy(alpha = 0.8f)
             )
         }
     }

@@ -1,15 +1,12 @@
 package com.edumind.app.ui.ai.summary
 
+import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
-import com.edumind.app.ui.theme.Neutral950
-import com.edumind.app.ui.theme.Primary50
-import com.edumind.app.ui.theme.Primary600
-import com.edumind.app.ui.theme.Primary700
 
 internal sealed interface SummaryBlock {
     data class Bullet(val text: String) : SummaryBlock
@@ -39,7 +36,7 @@ internal fun parseSummaryBlocks(raw: String): List<SummaryBlock> =
         }
         .toList()
 
-internal fun formatSummaryInlineText(text: String): AnnotatedString = buildAnnotatedString {
+internal fun formatSummaryInlineText(text: String, colors: ColorScheme): AnnotatedString = buildAnnotatedString {
     var cursor = 0
     for (match in InlineTokenPattern.findAll(text)) {
         if (match.range.first > cursor) {
@@ -52,7 +49,7 @@ internal fun formatSummaryInlineText(text: String): AnnotatedString = buildAnnot
             boldGroup != null -> withStyle(
                 SpanStyle(
                     fontWeight = FontWeight.SemiBold,
-                    color = Neutral950
+                    color = colors.onSurface
                 )
             ) {
                 append(boldGroup)
@@ -61,8 +58,8 @@ internal fun formatSummaryInlineText(text: String): AnnotatedString = buildAnnot
                 SpanStyle(
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Medium,
-                    color = Primary700,
-                    background = Primary50
+                    color = colors.onPrimaryContainer,
+                    background = colors.primaryContainer
                 )
             ) {
                 append(" $codeGroup ")
@@ -71,7 +68,7 @@ internal fun formatSummaryInlineText(text: String): AnnotatedString = buildAnnot
                 SpanStyle(
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.SemiBold,
-                    color = Primary600
+                    color = colors.secondary
                 )
             ) {
                 append("[$timeGroup]")

@@ -12,7 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -30,10 +29,11 @@ fun WeeklyBarChart(
     onEditGoalClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = colors.surface),
         border = CardDefaults.outlinedCardBorder()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -50,7 +50,7 @@ fun WeeklyBarChart(
                         fontSize = 12.5.sp,
                         lineHeight = 18.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Neutral900
+                        color = colors.onSurface
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
@@ -58,7 +58,7 @@ fun WeeklyBarChart(
                             withStyle(
                                 SpanStyle(
                                     fontFamily = EduMindFontFamily,
-                                    color = Neutral500,
+                                    color = colors.onSurfaceVariant.copy(alpha = 0.8f),
                                     fontSize = 10.5.sp,
                                     fontWeight = FontWeight.Medium
                                 )
@@ -68,7 +68,7 @@ fun WeeklyBarChart(
                             withStyle(
                                 SpanStyle(
                                     fontFamily = EduMindFontFamily,
-                                    color = Primary700,
+                                    color = colors.primary,
                                     fontSize = 10.5.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -83,7 +83,7 @@ fun WeeklyBarChart(
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
                         .clickable { onEditGoalClick() },
-                    color = Primary50,
+                    color = colors.primaryContainer.copy(alpha = 0.5f),
                     shape = RoundedCornerShape(8.dp),
                     border = CardDefaults.outlinedCardBorder()
                 ) {
@@ -95,7 +95,7 @@ fun WeeklyBarChart(
                         Icon(
                             imageVector = Icons.Outlined.Edit,
                             contentDescription = "Đổi mục tiêu",
-                            tint = Primary700,
+                            tint = colors.onPrimaryContainer,
                             modifier = Modifier.size(12.dp)
                         )
                         Text(
@@ -103,7 +103,7 @@ fun WeeklyBarChart(
                             fontFamily = EduMindFontFamily,
                             fontSize = 10.5.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Primary700
+                            color = colors.onPrimaryContainer
                         )
                     }
                 }
@@ -140,7 +140,7 @@ fun WeeklyBarChart(
                                     fontFamily = EduMindFontFamily,
                                     fontSize = 9.5.sp,
                                     fontWeight = if (item.isToday) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (item.isToday) Primary700 else if (item.minutes == 0) Neutral300 else Neutral400
+                                    color = if (item.isToday) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.8f)
                                 )
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Box(
@@ -150,8 +150,8 @@ fun WeeklyBarChart(
                                         .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
                                         .then(
                                             if (item.isToday) Modifier.background(NebulaBrush)
-                                            else if (item.minutes > 0) Modifier.background(Primary200)
-                                            else Modifier.background(Neutral100)
+                                            else if (item.minutes > 0) Modifier.background(colors.primary.copy(alpha = 0.35f))
+                                            else Modifier.background(colors.surfaceVariant)
                                         )
                                 )
                             }
@@ -166,7 +166,7 @@ fun WeeklyBarChart(
                                 fontFamily = EduMindFontFamily,
                                 fontSize = if (item.isToday) 9.5.sp else 10.sp,
                                 fontWeight = if (item.isToday) FontWeight.Bold else FontWeight.Medium,
-                                color = if (item.isToday) Primary700 else if (item.minutes == 0) Neutral400 else Neutral500,
+                                color = if (item.isToday) colors.primary else if (item.minutes == 0) colors.onSurfaceVariant.copy(alpha = 0.65f) else colors.onSurfaceVariant.copy(alpha = 0.8f),
                                 maxLines = 1,
                                 softWrap = false,
                                 overflow = TextOverflow.Visible,

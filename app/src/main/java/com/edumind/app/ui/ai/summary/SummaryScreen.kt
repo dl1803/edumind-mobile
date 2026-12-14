@@ -42,9 +42,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -73,36 +72,12 @@ import com.edumind.app.data.model.response.LectureSummary
 import com.edumind.app.data.model.response.PlayerChapter
 import com.edumind.app.data.model.response.SummaryKeyTimestamp
 import com.edumind.app.data.model.response.parseAiIsoTimestampMillis
+import com.edumind.app.ui.common.EduMindSnackbar
 import com.edumind.app.ui.player.PocPlayerState
 import com.edumind.app.ui.theme.EduMindFontFamily
 import com.edumind.app.ui.theme.EduMindTheme
-import com.edumind.app.ui.theme.Error200
-import com.edumind.app.ui.theme.Error50
-import com.edumind.app.ui.theme.Error600
-import com.edumind.app.ui.theme.Info100
-import com.edumind.app.ui.theme.Info600
 import com.edumind.app.ui.theme.NebulaGradient
-import com.edumind.app.ui.theme.NebulaPurple
-import com.edumind.app.ui.theme.Neutral100
-import com.edumind.app.ui.theme.Neutral200
-import com.edumind.app.ui.theme.Neutral300
-import com.edumind.app.ui.theme.Neutral400
-import com.edumind.app.ui.theme.Neutral50
-import com.edumind.app.ui.theme.Neutral500
-import com.edumind.app.ui.theme.Neutral600
-import com.edumind.app.ui.theme.Neutral700
-import com.edumind.app.ui.theme.Neutral800
-import com.edumind.app.ui.theme.Neutral900
-import com.edumind.app.ui.theme.Neutral950
-import com.edumind.app.ui.theme.Primary100
-import com.edumind.app.ui.theme.Primary200
-import com.edumind.app.ui.theme.Primary300
-import com.edumind.app.ui.theme.Primary50
-import com.edumind.app.ui.theme.Primary600
-import com.edumind.app.ui.theme.Primary700
-import com.edumind.app.ui.theme.Primary950
-import com.edumind.app.ui.theme.Warning100
-import com.edumind.app.ui.theme.Warning600
+import com.edumind.app.ui.theme.eduMindColors
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
@@ -129,6 +104,7 @@ fun SummaryScreen(
     onAskEduAI: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
@@ -136,7 +112,7 @@ fun SummaryScreen(
         sheetState = sheetState,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = Color.Transparent,
-        scrimColor = Color.Black.copy(alpha = 0.65f),
+        scrimColor = colors.scrim.copy(alpha = 0.65f),
         dragHandle = null,
         windowInsets = WindowInsets(0)
     ) {
@@ -182,6 +158,7 @@ fun SummarySheetContent(
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
     var showSaveModal by remember { mutableStateOf(false) }
     val clipboardManager = LocalClipboardManager.current
     val snackbarHostState = remember { SnackbarHostState() }
@@ -190,8 +167,8 @@ fun SummarySheetContent(
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
-            .background(Color.White)
-            .border(1.dp, Primary200, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+            .background(colors.surface)
+            .border(1.dp, colors.primary.copy(alpha = 0.35f), RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             SummaryDragHandle(onClose = onClose)
@@ -202,7 +179,7 @@ fun SummarySheetContent(
             HorizontalDivider(
                 modifier = Modifier.fillMaxWidth(),
                 thickness = 1.dp,
-                color = Neutral200
+                color = colors.outlineVariant
             )
             if (chapters.size > 1) {
                 SummaryScopeBar(
@@ -214,7 +191,7 @@ fun SummarySheetContent(
                 HorizontalDivider(
                     modifier = Modifier.fillMaxWidth(),
                     thickness = 1.dp,
-                    color = Neutral200
+                    color = colors.outlineVariant
                 )
             }
 
@@ -271,12 +248,7 @@ fun SummarySheetContent(
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 88.dp)
         ) { data ->
-            Snackbar(
-                snackbarData = data,
-                shape = RoundedCornerShape(8.dp),
-                containerColor = Neutral800,
-                contentColor = Color.White
-            )
+            EduMindSnackbar(data)
         }
 
         val currentSuccess = state as? SummaryUiState.Success
@@ -307,6 +279,7 @@ fun SummarySheetContent(
 
 @Composable
 private fun SummaryDragHandle(onClose: () -> Unit = {}) {
+    val colors = MaterialTheme.colorScheme
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -318,7 +291,7 @@ private fun SummaryDragHandle(onClose: () -> Unit = {}) {
             modifier = Modifier
                 .size(width = 40.dp, height = 4.dp)
                 .clip(RoundedCornerShape(2.dp))
-                .background(Neutral300)
+                .background(colors.outline)
         )
     }
 }
@@ -328,10 +301,11 @@ private fun SummaryHeader(
     isLoading: Boolean,
     lessonTitle: String
 ) {
+    val colors = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Primary50.copy(alpha = 0.7f))
+            .background(colors.primaryContainer.copy(alpha = 0.7f))
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -350,7 +324,7 @@ private fun SummaryHeader(
                 Icon(
                     imageVector = Icons.Filled.AutoAwesome,
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = colors.onPrimary,
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -364,7 +338,7 @@ private fun SummaryHeader(
                     fontSize = 14.sp,
                     lineHeight = 20.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Primary950,
+                    color = colors.onPrimaryContainer,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -373,7 +347,7 @@ private fun SummaryHeader(
                     fontFamily = EduMindFontFamily,
                     fontSize = 12.sp,
                     lineHeight = 16.sp,
-                    color = Neutral500,
+                    color = colors.onSurfaceVariant.copy(alpha = 0.8f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -389,10 +363,11 @@ private fun SummaryScopeBar(
     selectedChapterId: String?,
     onSelectScope: (String, String?) -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     LazyRow(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Neutral50)
+            .background(colors.background)
             .padding(vertical = 8.dp),
         contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -405,7 +380,7 @@ private fun SummaryScopeBar(
                     .clip(RoundedCornerShape(8.dp))
                     .then(
                         if (isFullSelected) Modifier.background(NebulaGradient)
-                        else Modifier.background(Neutral200.copy(alpha = 0.7f))
+                        else Modifier.background(colors.outlineVariant.copy(alpha = 0.7f))
                     )
                     .clickable { onSelectScope("full", null) }
                     .padding(horizontal = 12.dp, vertical = 6.dp)
@@ -415,7 +390,7 @@ private fun SummaryScopeBar(
                     fontFamily = EduMindFontFamily,
                     fontSize = 12.sp,
                     fontWeight = if (isFullSelected) FontWeight.Bold else FontWeight.Medium,
-                    color = if (isFullSelected) Color.White else Neutral700
+                    color = if (isFullSelected) colors.onPrimary else colors.onSurfaceVariant
                 )
             }
         }
@@ -426,7 +401,7 @@ private fun SummaryScopeBar(
                     .clip(RoundedCornerShape(8.dp))
                     .then(
                         if (isSelected) Modifier.background(NebulaGradient)
-                        else Modifier.background(Neutral200.copy(alpha = 0.7f))
+                        else Modifier.background(colors.outlineVariant.copy(alpha = 0.7f))
                     )
                     .clickable { onSelectScope("chapter", chapter.id) }
                     .padding(horizontal = 12.dp, vertical = 6.dp)
@@ -436,7 +411,7 @@ private fun SummaryScopeBar(
                     fontFamily = EduMindFontFamily,
                     fontSize = 12.sp,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                    color = if (isSelected) Color.White else Neutral700,
+                    color = if (isSelected) colors.onPrimary else colors.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -455,6 +430,7 @@ private fun SummarySuccessBody(
     onOpenSaveNotes: () -> Unit,
     onAskEduAI: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     Column(modifier = Modifier.fillMaxSize()) {
         val summaryBlocks = remember(state.summary.rawSummary) {
             parseSummaryBlocks(state.summary.rawSummary)
@@ -467,7 +443,7 @@ private fun SummarySuccessBody(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(Neutral50)
+                        .background(colors.background)
                         .padding(horizontal = 16.dp, vertical = 8.dp)
                 ) {
                     Text(
@@ -475,13 +451,13 @@ private fun SummarySuccessBody(
                         fontFamily = EduMindFontFamily,
                         fontSize = 12.sp,
                         lineHeight = 16.sp,
-                        color = Neutral500
+                        color = colors.onSurfaceVariant.copy(alpha = 0.8f)
                     )
                 }
                 HorizontalDivider(
                     modifier = Modifier.fillMaxWidth(),
                     thickness = 1.dp,
-                    color = Neutral200.copy(alpha = 0.8f)
+                    color = colors.outlineVariant.copy(alpha = 0.8f)
                 )
             }
         }
@@ -507,8 +483,8 @@ private fun SummarySuccessBody(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(16.dp))
-                                    .background(Color.White)
-                                    .border(1.dp, Primary100, RoundedCornerShape(16.dp))
+                                    .background(colors.surface)
+                                    .border(1.dp, colors.primaryContainer, RoundedCornerShape(16.dp))
                                     .padding(horizontal = 14.dp, vertical = 4.dp)
                             ) {
                                 SummaryBlocksContent(blocks = summaryBlocks)
@@ -539,7 +515,7 @@ private fun SummarySuccessBody(
                 Icon(
                     imageVector = Icons.Filled.AutoAwesome,
                     contentDescription = "Hỏi EduAI",
-                    tint = Color.White,
+                    tint = colors.onPrimary,
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -548,8 +524,8 @@ private fun SummarySuccessBody(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color.White)
-                .border(1.dp, Neutral200)
+                .background(colors.surface)
+                .border(1.dp, colors.outlineVariant)
                 .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -558,15 +534,15 @@ private fun SummarySuccessBody(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .border(1.dp, Neutral300, RoundedCornerShape(12.dp))
-                    .background(Color.White)
+                    .border(1.dp, colors.outline, RoundedCornerShape(12.dp))
+                    .background(colors.surface)
                     .clickable(role = Role.Button, onClick = onCopy),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Outlined.ContentCopy,
                     contentDescription = "Sao chép tóm tắt",
-                    tint = Primary700,
+                    tint = colors.primary,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -576,8 +552,8 @@ private fun SummarySuccessBody(
                     .weight(1.15f)
                     .height(44.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .border(1.dp, Primary700, RoundedCornerShape(12.dp))
-                    .background(Color.White)
+                    .border(1.dp, colors.primary, RoundedCornerShape(12.dp))
+                    .background(colors.surface)
                     .clickable(onClick = onRegenerate),
                 contentAlignment = Alignment.Center
             ) {
@@ -588,7 +564,7 @@ private fun SummarySuccessBody(
                     Icon(
                         imageVector = Icons.Filled.Refresh,
                         contentDescription = null,
-                        tint = Primary700,
+                        tint = colors.primary,
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
@@ -596,7 +572,7 @@ private fun SummarySuccessBody(
                         fontFamily = EduMindFontFamily,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Primary700,
+                        color = colors.primary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -619,7 +595,7 @@ private fun SummarySuccessBody(
                     Icon(
                         imageVector = Icons.Filled.Bookmark,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = colors.onPrimary,
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
@@ -627,7 +603,7 @@ private fun SummarySuccessBody(
                         fontFamily = EduMindFontFamily,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White,
+                        color = colors.onPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -642,6 +618,7 @@ private fun SummarySectionHeader(
     title: String,
     countLabel: String
 ) {
+    val colors = MaterialTheme.colorScheme
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -653,13 +630,13 @@ private fun SummarySectionHeader(
             fontSize = 14.sp,
             lineHeight = 20.sp,
             fontWeight = FontWeight.SemiBold,
-            color = Neutral900
+            color = colors.onSurface
         )
         Box(
             modifier = Modifier
                 .clip(RoundedCornerShape(50))
-                .background(Primary50)
-                .border(1.dp, Primary100, RoundedCornerShape(50))
+                .background(colors.primaryContainer.copy(alpha = 0.5f))
+                .border(1.dp, colors.primaryContainer, RoundedCornerShape(50))
                 .padding(horizontal = 8.dp, vertical = 2.dp)
         ) {
             Text(
@@ -668,7 +645,7 @@ private fun SummarySectionHeader(
                 fontSize = 11.sp,
                 lineHeight = 14.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Primary700
+                color = colors.onPrimaryContainer
             )
         }
     }
@@ -679,11 +656,12 @@ private fun SummaryTimestampChip(
     startMs: Long,
     onClick: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(8.dp))
-            .background(Primary100)
-            .border(1.dp, Primary200, RoundedCornerShape(8.dp))
+            .background(colors.primaryContainer)
+            .border(1.dp, colors.primary.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 9.dp, vertical = 5.dp)
     ) {
@@ -694,7 +672,7 @@ private fun SummaryTimestampChip(
             Icon(
                 imageVector = Icons.Filled.PlayArrow,
                 contentDescription = "Xem tại mốc thời gian",
-                tint = Primary700,
+                tint = colors.onPrimaryContainer,
                 modifier = Modifier.size(12.dp)
             )
             Text(
@@ -702,7 +680,7 @@ private fun SummaryTimestampChip(
                 fontFamily = FontFamily.Monospace,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
-                color = Primary700
+                color = colors.onPrimaryContainer
             )
         }
     }
@@ -710,13 +688,14 @@ private fun SummaryTimestampChip(
 
 @Composable
 private fun SummaryBlocksContent(blocks: List<SummaryBlock>) {
+    val colors = MaterialTheme.colorScheme
     Column(modifier = Modifier.fillMaxWidth()) {
         blocks.forEachIndexed { index, block ->
             if (index > 0) {
                 HorizontalDivider(
                     modifier = Modifier.fillMaxWidth(),
                     thickness = 1.dp,
-                    color = Neutral100
+                    color = colors.surfaceVariant
                 )
             }
             when (block) {
@@ -731,24 +710,24 @@ private fun SummaryBlocksContent(blocks: List<SummaryBlock>) {
                             .padding(top = 8.dp)
                             .size(6.dp)
                             .clip(CircleShape)
-                            .background(Primary600)
+                            .background(colors.secondary)
                     )
                     Text(
-                        text = formatSummaryInlineText(block.text),
+                        text = formatSummaryInlineText(block.text, colors),
                         fontFamily = EduMindFontFamily,
                         fontSize = 14.sp,
                         lineHeight = 21.sp,
-                        color = Neutral800,
+                        color = colors.onSurface,
                         modifier = Modifier.weight(1f)
                     )
                 }
 
                 is SummaryBlock.Paragraph -> Text(
-                    text = formatSummaryInlineText(block.text),
+                    text = formatSummaryInlineText(block.text, colors),
                     fontFamily = EduMindFontFamily,
                     fontSize = 14.sp,
                     lineHeight = 21.sp,
-                    color = Neutral800,
+                    color = colors.onSurface,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 10.dp)
@@ -763,6 +742,7 @@ private fun SummaryKeyTimestamps(
     timestamps: List<SummaryKeyTimestamp>,
     onTimestampClick: (Long) -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -777,8 +757,8 @@ private fun SummaryKeyTimestamps(
                     .fillMaxWidth()
                     .heightIn(min = 52.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Color.White)
-                    .border(1.dp, Neutral200, RoundedCornerShape(12.dp))
+                    .background(colors.surface)
+                    .border(1.dp, colors.outlineVariant, RoundedCornerShape(12.dp))
                     .clickable(role = Role.Button) { onTimestampClick(item.startMs) }
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -794,7 +774,7 @@ private fun SummaryKeyTimestamps(
                     fontSize = 14.sp,
                     lineHeight = 20.sp,
                     fontWeight = FontWeight.Medium,
-                    color = Neutral800,
+                    color = colors.onSurface,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -810,6 +790,7 @@ private fun SaveToNotesModal(
     onClose: () -> Unit,
     onSave: (List<Pair<String, Float>>) -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     val summaryBlocks = remember(summary.rawSummary) {
         parseSummaryBlocks(summary.rawSummary)
     }
@@ -821,7 +802,7 @@ private fun SaveToNotesModal(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.White)
+            .background(colors.surface)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             SummaryDragHandle()
@@ -841,13 +822,13 @@ private fun SaveToNotesModal(
                         modifier = Modifier
                             .size(32.dp)
                             .clip(RoundedCornerShape(10.dp))
-                            .background(Primary100),
+                            .background(colors.primaryContainer),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Folder,
                             contentDescription = null,
-                            tint = Primary700,
+                            tint = colors.onPrimaryContainer,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -857,13 +838,13 @@ private fun SaveToNotesModal(
                             fontFamily = EduMindFontFamily,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Neutral900
+                            color = colors.onSurface
                         )
                         Text(
                             text = lessonTitle,
                             fontFamily = EduMindFontFamily,
                             fontSize = 12.sp,
-                            color = Neutral500,
+                            color = colors.onSurfaceVariant.copy(alpha = 0.8f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -874,8 +855,8 @@ private fun SaveToNotesModal(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Primary50.copy(alpha = 0.7f))
-                    .border(1.dp, Primary200)
+                    .background(colors.primaryContainer.copy(alpha = 0.7f))
+                    .border(1.dp, colors.primary.copy(alpha = 0.35f))
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
@@ -884,14 +865,14 @@ private fun SaveToNotesModal(
                     fontFamily = EduMindFontFamily,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Primary700
+                    color = colors.onPrimaryContainer
                 )
                 Text(
                     text = lessonTitle,
                     fontFamily = EduMindFontFamily,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Primary950,
+                    color = colors.onPrimaryContainer,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -899,7 +880,7 @@ private fun SaveToNotesModal(
                     text = "Xem lại bất cứ lúc nào tại tab Ghi chú.",
                     fontFamily = EduMindFontFamily,
                     fontSize = 11.sp,
-                    color = Neutral500
+                    color = colors.onSurfaceVariant.copy(alpha = 0.8f)
                 )
             }
 
@@ -915,13 +896,13 @@ private fun SaveToNotesModal(
                     fontFamily = EduMindFontFamily,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Neutral800
+                    color = colors.onSurface
                 )
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
-                        .background(Primary100)
-                        .border(1.dp, Primary200, RoundedCornerShape(6.dp))
+                        .background(colors.primaryContainer)
+                        .border(1.dp, colors.primary.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
                         .padding(horizontal = 8.dp, vertical = 3.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -929,7 +910,7 @@ private fun SaveToNotesModal(
                     Icon(
                         imageVector = Icons.Filled.AutoAwesome,
                         contentDescription = null,
-                        tint = Primary700,
+                        tint = colors.onPrimaryContainer,
                         modifier = Modifier.size(11.dp)
                     )
                     Text(
@@ -937,7 +918,7 @@ private fun SaveToNotesModal(
                         fontFamily = EduMindFontFamily,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Primary700
+                        color = colors.onPrimaryContainer
                     )
                 }
             }
@@ -955,8 +936,8 @@ private fun SaveToNotesModal(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(14.dp))
-                                .background(Color.White)
-                                .border(1.dp, Primary200, RoundedCornerShape(14.dp))
+                                .background(colors.surface)
+                                .border(1.dp, colors.primary.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
                                 .padding(horizontal = 14.dp, vertical = 4.dp)
                         ) {
                             SummaryBlocksContent(blocks = summaryBlocks)
@@ -969,8 +950,8 @@ private fun SaveToNotesModal(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(14.dp))
-                                .background(Neutral50)
-                                .border(1.dp, Neutral200, RoundedCornerShape(14.dp))
+                                .background(colors.background)
+                                .border(1.dp, colors.outlineVariant, RoundedCornerShape(14.dp))
                                 .padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
@@ -979,7 +960,7 @@ private fun SaveToNotesModal(
                                 fontFamily = EduMindFontFamily,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = Neutral700
+                                color = colors.onSurfaceVariant
                             )
                             visibleKeyTimestamps.forEach { ts ->
                                 Row(
@@ -990,7 +971,7 @@ private fun SaveToNotesModal(
                                     Box(
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(6.dp))
-                                            .background(Primary100)
+                                            .background(colors.primaryContainer)
                                             .padding(horizontal = 7.dp, vertical = 3.dp)
                                     ) {
                                         Text(
@@ -998,7 +979,7 @@ private fun SaveToNotesModal(
                                             fontFamily = FontFamily.Monospace,
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = Primary700
+                                            color = colors.onPrimaryContainer
                                         )
                                     }
                                     Text(
@@ -1006,7 +987,7 @@ private fun SaveToNotesModal(
                                         fontFamily = EduMindFontFamily,
                                         fontSize = 12.sp,
                                         lineHeight = 17.sp,
-                                        color = Neutral700,
+                                        color = colors.onSurfaceVariant,
                                         modifier = Modifier.weight(1f)
                                     )
                                 }
@@ -1019,8 +1000,8 @@ private fun SaveToNotesModal(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color.White)
-                    .border(1.dp, Neutral200)
+                    .background(colors.surface)
+                    .border(1.dp, colors.outlineVariant)
                     .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -1030,7 +1011,7 @@ private fun SaveToNotesModal(
                         .weight(1f)
                         .height(44.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Neutral100)
+                        .background(colors.surfaceVariant)
                         .clickable(onClick = onClose),
                     contentAlignment = Alignment.Center
                 ) {
@@ -1039,7 +1020,7 @@ private fun SaveToNotesModal(
                         fontFamily = EduMindFontFamily,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Neutral700
+                        color = colors.onSurfaceVariant
                     )
                 }
 
@@ -1078,7 +1059,7 @@ private fun SaveToNotesModal(
                         Icon(
                             imageVector = Icons.Filled.Check,
                             contentDescription = null,
-                            tint = Color.White,
+                            tint = colors.onPrimary,
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
@@ -1086,7 +1067,7 @@ private fun SaveToNotesModal(
                             fontFamily = EduMindFontFamily,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            color = colors.onPrimary
                         )
                     }
                 }
@@ -1097,6 +1078,7 @@ private fun SaveToNotesModal(
 
 @Composable
 private fun SummaryEmptyBody(onGenerate: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -1108,14 +1090,14 @@ private fun SummaryEmptyBody(onGenerate: () -> Unit) {
             modifier = Modifier
                 .size(56.dp)
                 .clip(RoundedCornerShape(16.dp))
-                .background(Primary50)
-                .border(1.dp, Primary200, RoundedCornerShape(16.dp)),
+                .background(colors.primaryContainer.copy(alpha = 0.5f))
+                .border(1.dp, colors.primary.copy(alpha = 0.35f), RoundedCornerShape(16.dp)),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Filled.AutoAwesome,
                 contentDescription = null,
-                tint = Primary700,
+                tint = colors.onPrimaryContainer,
                 modifier = Modifier.size(28.dp)
             )
         }
@@ -1125,7 +1107,7 @@ private fun SummaryEmptyBody(onGenerate: () -> Unit) {
             fontFamily = EduMindFontFamily,
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
-            color = Neutral900
+            color = colors.onSurface
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
@@ -1133,7 +1115,7 @@ private fun SummaryEmptyBody(onGenerate: () -> Unit) {
             fontFamily = EduMindFontFamily,
             fontSize = 12.sp,
             lineHeight = 18.sp,
-            color = Neutral600,
+            color = colors.onSurfaceVariant,
             textAlign = TextAlign.Center,
             modifier = Modifier.width(280.dp)
         )
@@ -1154,7 +1136,7 @@ private fun SummaryEmptyBody(onGenerate: () -> Unit) {
                 Icon(
                     imageVector = Icons.Filled.AutoAwesome,
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = colors.onPrimary,
                     modifier = Modifier.size(16.dp)
                 )
                 Text(
@@ -1162,7 +1144,7 @@ private fun SummaryEmptyBody(onGenerate: () -> Unit) {
                     fontFamily = EduMindFontFamily,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    color = colors.onPrimary
                 )
             }
         }
@@ -1171,19 +1153,20 @@ private fun SummaryEmptyBody(onGenerate: () -> Unit) {
 
 @Composable
 private fun SummaryLoadingBody(onCancel: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Primary50.copy(alpha = 0.9f))
-                .border(1.dp, Primary200)
+                .background(colors.primaryContainer.copy(alpha = 0.9f))
+                .border(1.dp, colors.primary.copy(alpha = 0.35f))
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             CircularProgressIndicator(
                 modifier = Modifier.size(16.dp),
-                color = Primary700,
+                color = colors.onPrimaryContainer,
                 strokeWidth = 2.dp
             )
             Text(
@@ -1193,7 +1176,7 @@ private fun SummaryLoadingBody(onCancel: () -> Unit) {
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
                 fontWeight = FontWeight.Medium,
-                color = Primary950
+                color = colors.onPrimaryContainer
             )
             Text(
                 text = "Hủy",
@@ -1204,7 +1187,7 @@ private fun SummaryLoadingBody(onCancel: () -> Unit) {
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
                 fontWeight = FontWeight.Bold,
-                color = Primary700
+                color = colors.onPrimaryContainer
             )
         }
 
@@ -1220,8 +1203,8 @@ private fun SummaryLoadingBody(onCancel: () -> Unit) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
-                        .background(Neutral50)
-                        .border(1.dp, Neutral200, RoundedCornerShape(16.dp))
+                        .background(colors.background)
+                        .border(1.dp, colors.outlineVariant, RoundedCornerShape(16.dp))
                         .padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -1233,13 +1216,13 @@ private fun SummaryLoadingBody(onCancel: () -> Unit) {
                             modifier = Modifier
                                 .size(width = 160.dp, height = 16.dp)
                                 .clip(RoundedCornerShape(4.dp))
-                                .background(Neutral200)
+                                .background(colors.outlineVariant)
                         )
                         Box(
                             modifier = Modifier
                                 .size(width = 48.dp, height = 14.dp)
                                 .clip(RoundedCornerShape(4.dp))
-                                .background(Neutral200)
+                                .background(colors.outlineVariant)
                         )
                     }
                     Box(
@@ -1247,14 +1230,14 @@ private fun SummaryLoadingBody(onCancel: () -> Unit) {
                             .fillMaxWidth(0.9f)
                             .height(12.dp)
                             .clip(RoundedCornerShape(4.dp))
-                            .background(Neutral100)
+                            .background(colors.surfaceVariant)
                     )
                     Box(
                         modifier = Modifier
                             .fillMaxWidth(0.75f)
                             .height(12.dp)
                             .clip(RoundedCornerShape(4.dp))
-                            .background(Neutral100)
+                            .background(colors.surfaceVariant)
                     )
                 }
             }
@@ -1263,8 +1246,8 @@ private fun SummaryLoadingBody(onCancel: () -> Unit) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color.White)
-                .border(1.dp, Neutral200)
+                .background(colors.surface)
+                .border(1.dp, colors.outlineVariant)
                 .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -1273,14 +1256,14 @@ private fun SummaryLoadingBody(onCancel: () -> Unit) {
                     .weight(1f)
                     .height(44.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Neutral200)
+                    .background(colors.outlineVariant)
             )
             Box(
                 modifier = Modifier
                     .weight(1.6f)
                     .height(44.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Neutral300)
+                    .background(colors.outline)
             )
         }
     }
@@ -1288,6 +1271,8 @@ private fun SummaryLoadingBody(onCancel: () -> Unit) {
 
 @Composable
 private fun SummaryNotReadyBody(message: String) {
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.eduMindColors
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -1299,13 +1284,13 @@ private fun SummaryNotReadyBody(message: String) {
             modifier = Modifier
                 .size(56.dp)
                 .clip(RoundedCornerShape(16.dp))
-                .background(Info100),
+                .background(palette.info.container),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Outlined.Info,
                 contentDescription = null,
-                tint = Info600,
+                tint = palette.info.onContainer,
                 modifier = Modifier.size(28.dp)
             )
         }
@@ -1316,7 +1301,7 @@ private fun SummaryNotReadyBody(message: String) {
             fontSize = 14.sp,
             lineHeight = 20.sp,
             fontWeight = FontWeight.Bold,
-            color = Neutral900
+            color = colors.onSurface
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
@@ -1324,7 +1309,7 @@ private fun SummaryNotReadyBody(message: String) {
             fontFamily = EduMindFontFamily,
             fontSize = 12.sp,
             lineHeight = 16.sp,
-            color = Neutral600,
+            color = colors.onSurfaceVariant,
             textAlign = TextAlign.Center,
             modifier = Modifier.width(260.dp)
         )
@@ -1333,6 +1318,8 @@ private fun SummaryNotReadyBody(message: String) {
 
 @Composable
 private fun SummaryQuotaExceededBody(message: String) {
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.eduMindColors
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -1344,13 +1331,13 @@ private fun SummaryQuotaExceededBody(message: String) {
             modifier = Modifier
                 .size(56.dp)
                 .clip(RoundedCornerShape(16.dp))
-                .background(Warning100),
+                .background(palette.warning.container),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Outlined.HourglassEmpty,
                 contentDescription = null,
-                tint = Warning600,
+                tint = palette.warning.onContainer,
                 modifier = Modifier.size(28.dp)
             )
         }
@@ -1361,7 +1348,7 @@ private fun SummaryQuotaExceededBody(message: String) {
             fontSize = 14.sp,
             lineHeight = 20.sp,
             fontWeight = FontWeight.Bold,
-            color = Neutral900
+            color = colors.onSurface
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
@@ -1369,7 +1356,7 @@ private fun SummaryQuotaExceededBody(message: String) {
             fontFamily = EduMindFontFamily,
             fontSize = 12.sp,
             lineHeight = 16.sp,
-            color = Neutral600,
+            color = colors.onSurfaceVariant,
             textAlign = TextAlign.Center,
             modifier = Modifier.width(260.dp)
         )
@@ -1381,6 +1368,8 @@ private fun SummaryErrorBody(
     message: String,
     onRetry: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.eduMindColors
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -1392,14 +1381,14 @@ private fun SummaryErrorBody(
             modifier = Modifier
                 .size(56.dp)
                 .clip(RoundedCornerShape(16.dp))
-                .background(Error50)
-                .border(1.dp, Error200, RoundedCornerShape(16.dp)),
+                .background(palette.failure.container)
+                .border(1.dp, palette.failure.solid, RoundedCornerShape(16.dp)),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Filled.Warning,
                 contentDescription = null,
-                tint = Error600,
+                tint = palette.failure.onContainer,
                 modifier = Modifier.size(28.dp)
             )
         }
@@ -1409,7 +1398,7 @@ private fun SummaryErrorBody(
             fontFamily = EduMindFontFamily,
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
-            color = Neutral900
+            color = colors.onSurface
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
@@ -1417,7 +1406,7 @@ private fun SummaryErrorBody(
             fontFamily = EduMindFontFamily,
             fontSize = 12.sp,
             lineHeight = 18.sp,
-            color = Neutral600,
+            color = colors.onSurfaceVariant,
             textAlign = TextAlign.Center,
             modifier = Modifier.width(260.dp)
         )
@@ -1438,7 +1427,7 @@ private fun SummaryErrorBody(
                 Icon(
                     imageVector = Icons.Filled.Refresh,
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = colors.onPrimary,
                     modifier = Modifier.size(16.dp)
                 )
                 Text(
@@ -1446,7 +1435,7 @@ private fun SummaryErrorBody(
                     fontFamily = EduMindFontFamily,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    color = colors.onPrimary
                 )
             }
         }
@@ -1541,11 +1530,12 @@ private fun SummaryEmptyPreview() {
 @Preview(name = "5. M-15 Lưu vào Ghi chú (Modal)", showBackground = true, heightDp = 720)
 @Composable
 private fun SummarySaveToNotesPreview() {
+    val colors = MaterialTheme.colorScheme
     EduMindTheme {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.5f)),
+                .background(colors.scrim.copy(alpha = 0.5f)),
             contentAlignment = Alignment.Center
         ) {
             SaveToNotesModal(
