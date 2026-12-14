@@ -41,6 +41,7 @@ fun EduMindTextField(
     leadingIcon: (@Composable () -> Unit)? = null,
     trailingIcon: (@Composable () -> Unit)? = null,
 ) {
+    val colors = MaterialTheme.colorScheme
     val interactionSource = remember { MutableInteractionSource() }
     val isError = errorText != null
 
@@ -51,7 +52,7 @@ fun EduMindTextField(
                 fontFamily = EduMindFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 12.sp,
-                color = Neutral700,
+                color = colors.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = 6.dp)
             )
         }
@@ -69,7 +70,7 @@ fun EduMindTextField(
                 fontFamily = EduMindFontFamily,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Normal,
-                color = if (enabled) Neutral950 else Neutral500
+                color = if (enabled) colors.onSurface else colors.onSurfaceVariant.copy(alpha = 0.75f)
             ),
             cursorBrush = SolidColor(Primary600),
             keyboardOptions = keyboardOptions,
@@ -94,7 +95,7 @@ fun EduMindTextField(
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Normal
                                 ),
-                                color = Neutral400
+                                color = colors.onSurfaceVariant.copy(alpha = 0.5f)
                             )
                         }
                     },
@@ -107,11 +108,14 @@ fun EduMindTextField(
                             isError = isError,
                             interactionSource = interactionSource,
                             colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = colors.surface,
+                                unfocusedContainerColor = colors.surface,
+                                errorContainerColor = colors.surface,
                                 focusedBorderColor = Color(0xFFA78BFA),
-                                unfocusedBorderColor = Color(0xFFE5E7EB),
+                                unfocusedBorderColor = colors.outlineVariant,
                                 errorBorderColor = Error600,
-                                disabledBorderColor = Color(0xFFE5E7EB),
-                                disabledContainerColor = Color(0xFFF9FAFB)
+                                disabledBorderColor = colors.outlineVariant,
+                                disabledContainerColor = colors.surfaceVariant
                             ),
                             shape = RoundedCornerShape(10.dp),
                             focusedBorderThickness = 1.2.dp,

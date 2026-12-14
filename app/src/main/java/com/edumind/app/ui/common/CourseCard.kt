@@ -23,12 +23,12 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
@@ -44,14 +44,7 @@ import com.edumind.app.data.model.response.CourseSummary
 import com.edumind.app.ui.theme.EduMindFontFamily
 import com.edumind.app.ui.theme.EduMindTheme
 import com.edumind.app.ui.theme.NebulaTextBrush
-import com.edumind.app.ui.theme.Neutral100
-import com.edumind.app.ui.theme.Neutral200
-import com.edumind.app.ui.theme.Neutral500
-import com.edumind.app.ui.theme.Neutral700
-import com.edumind.app.ui.theme.Neutral900
-import com.edumind.app.ui.theme.Primary100
 import com.edumind.app.ui.theme.Primary600
-import com.edumind.app.ui.theme.Primary700
 import com.edumind.app.ui.theme.Success600
 import com.edumind.app.ui.theme.Warning600
 import com.edumind.app.util.toVnd
@@ -63,22 +56,23 @@ fun CourseCard(
     modifier: Modifier = Modifier,
     progress: Int? = null
 ) {
+    val colors = MaterialTheme.colorScheme
     Card(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = colors.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Neutral200.copy(alpha = 0.6f))
+        border = androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.6f))
     ) {
         Column {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(16f / 9f)
-                    .background(Neutral100),
+                    .background(colors.surfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
                 if (course.thumbnailUrl.isNullOrBlank()) {
@@ -86,7 +80,7 @@ fun CourseCard(
                         modifier = Modifier
                             .size(44.dp)
                             .clip(CircleShape)
-                            .background(Primary100.copy(alpha = 0.6f)),
+                            .background(colors.primaryContainer.copy(alpha = 0.6f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -121,7 +115,7 @@ fun CourseCard(
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp,
                     lineHeight = 20.sp,
-                    color = Neutral900,
+                    color = colors.onSurface,
                     minLines = 2,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -134,7 +128,7 @@ fun CourseCard(
                     fontFamily = EduMindFontFamily,
                     fontSize = 12.sp,
                     lineHeight = 16.sp,
-                    color = Neutral500,
+                    color = colors.onSurfaceVariant.copy(alpha = 0.75f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -151,7 +145,7 @@ fun CourseCard(
                             fontFamily = EduMindFontFamily,
                             fontSize = 12.sp,
                             lineHeight = 16.sp,
-                            color = if (progress >= 100) Success600 else Neutral500,
+                            color = if (progress >= 100) Success600 else colors.onSurfaceVariant.copy(alpha = 0.75f),
                             fontWeight = FontWeight.Medium
                         )
                         Text(
@@ -159,7 +153,7 @@ fun CourseCard(
                             fontFamily = EduMindFontFamily,
                             fontSize = 12.sp,
                             lineHeight = 16.sp,
-                            color = Primary700,
+                            color = colors.primary,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -172,8 +166,8 @@ fun CourseCard(
                             .fillMaxWidth()
                             .height(6.dp)
                             .clip(RoundedCornerShape(9999.dp)),
-                        color = Primary700,
-                        trackColor = Neutral100
+                        color = colors.primary,
+                        trackColor = colors.surfaceVariant
                     )
                 } else {
                     Spacer(modifier = Modifier.height(6.dp))
@@ -196,7 +190,7 @@ fun CourseCard(
                                 fontFamily = EduMindFontFamily,
                                 fontSize = 12.sp,
                                 lineHeight = 16.sp,
-                                color = Neutral700,
+                                color = colors.onSurfaceVariant,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
@@ -206,7 +200,7 @@ fun CourseCard(
                             fontFamily = EduMindFontFamily,
                             fontSize = 12.sp,
                             lineHeight = 16.sp,
-                            color = Neutral500,
+                            color = colors.onSurfaceVariant.copy(alpha = 0.75f),
                             fontWeight = FontWeight.Normal
                         )
                     }
@@ -216,7 +210,7 @@ fun CourseCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(1.dp)
-                            .background(Color(0xFFF1F1F4))
+                            .background(colors.surfaceVariant)
                     )
                     Spacer(modifier = Modifier.height(6.dp))
 

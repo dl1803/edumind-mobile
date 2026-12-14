@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,10 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.edumind.app.ui.theme.Neutral400
-import com.edumind.app.ui.theme.Neutral500
 import com.edumind.app.ui.theme.Primary600
-import com.edumind.app.ui.theme.Primary700
 
 @Composable
 fun BottomNavBar(
@@ -42,6 +40,7 @@ fun BottomNavBar(
     onNavigateToRoute: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
     // Floating Dock bar
     Box(
         modifier = modifier
@@ -60,7 +59,7 @@ fun BottomNavBar(
                     ambientColor = Color(0x1F000000)
                 )
                 .clip(RoundedCornerShape(26.dp))
-                .background(Color.White)
+                .background(colors.surface)
                 .border(
                     width = 1.dp,
                     color = Color(0xFF8B5CF6).copy(alpha = 0.20f),
@@ -74,13 +73,13 @@ fun BottomNavBar(
                 val isSelected = currentRoute == item.route
 
                 val iconColor by animateColorAsState(
-                    targetValue = if (isSelected) Primary700 else Neutral400,
+                    targetValue = if (isSelected) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.5f),
                     animationSpec = tween(durationMillis = 200),
                     label = "iconColor"
                 )
 
                 val textColor by animateColorAsState(
-                    targetValue = if (isSelected) Primary700 else Neutral500,
+                    targetValue = if (isSelected) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.75f),
                     animationSpec = tween(durationMillis = 200),
                     label = "textColor"
                 )

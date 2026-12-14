@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.edumind.app.ui.theme.EduMindFontFamily
+import com.edumind.app.ui.theme.ForceLightTheme
 import com.edumind.app.ui.theme.Neutral500
 import com.edumind.app.ui.theme.Neutral900
 import androidx.compose.ui.text.style.TextAlign
@@ -89,84 +90,94 @@ fun AppNavGraph(
         ) {
                 // --- Auth Flow ---
                 composable(Screen.Splash.route) {
-                    SplashScreen(
-                        onNavigate = { destination ->
-                            when (destination) {
-                                SplashDestination.Home -> {
-                                    navController.navigate(Screen.Home.route) {
-                                        popUpTo(Screen.Splash.route) { inclusive = true }
+                    ForceLightTheme {
+                        SplashScreen(
+                            onNavigate = { destination ->
+                                when (destination) {
+                                    SplashDestination.Home -> {
+                                        navController.navigate(Screen.Home.route) {
+                                            popUpTo(Screen.Splash.route) { inclusive = true }
+                                        }
                                     }
-                                }
-                                SplashDestination.Onboarding -> {
-                                    navController.navigate(Screen.Onboarding.route) {
-                                        popUpTo(Screen.Splash.route) { inclusive = true }
+                                    SplashDestination.Onboarding -> {
+                                        navController.navigate(Screen.Onboarding.route) {
+                                            popUpTo(Screen.Splash.route) { inclusive = true }
+                                        }
                                     }
-                                }
-                                SplashDestination.Login -> {
-                                    navController.navigate(Screen.Login.route) {
-                                        popUpTo(Screen.Splash.route) { inclusive = true }
+                                    SplashDestination.Login -> {
+                                        navController.navigate(Screen.Login.route) {
+                                            popUpTo(Screen.Splash.route) { inclusive = true }
+                                        }
                                     }
                                 }
                             }
-                        }
-                    )
+                        )
+                    }
                 }
 
                 composable(Screen.Onboarding.route) {
-                    OnboardingScreen(
-                        onFinishOnboarding = {
-                            navController.navigate(Screen.Login.route) {
-                                popUpTo(Screen.Onboarding.route) { inclusive = true }
+                    ForceLightTheme {
+                        OnboardingScreen(
+                            onFinishOnboarding = {
+                                navController.navigate(Screen.Login.route) {
+                                    popUpTo(Screen.Onboarding.route) { inclusive = true }
+                                }
                             }
-                        }
-                    )
+                        )
+                    }
                 }
 
                 composable(Screen.Login.route) {
-                    LoginScreen(
-                        onLoginSuccess = {
-                            navController.navigate(Screen.Home.route) {
-                                popUpTo(Screen.Login.route) { inclusive = true }
+                    ForceLightTheme {
+                        LoginScreen(
+                            onLoginSuccess = {
+                                navController.navigate(Screen.Home.route) {
+                                    popUpTo(Screen.Login.route) { inclusive = true }
+                                }
+                            },
+                            onNavigateToRegister = {
+                                navController.navigate(Screen.Register.route)
+                            },
+                            onNavigateToForgotPassword = {
+                                navController.navigate(Screen.ForgotPassword.route)
+                            },
+                            onNavigateToOtp = { _ ->
+                                navController.navigate(Screen.Register.route)
                             }
-                        },
-                        onNavigateToRegister = {
-                            navController.navigate(Screen.Register.route)
-                        },
-                        onNavigateToForgotPassword = {
-                            navController.navigate(Screen.ForgotPassword.route)
-                        },
-                        onNavigateToOtp = { _ ->
-                            navController.navigate(Screen.Register.route)
-                        }
-                    )
+                        )
+                    }
                 }
 
                 composable(Screen.Register.route) {
-                    RegisterScreen(
-                        onRegisterSuccess = {
-                            navController.navigate(Screen.Home.route) {
-                                popUpTo(Screen.Register.route) { inclusive = true }
+                    ForceLightTheme {
+                        RegisterScreen(
+                            onRegisterSuccess = {
+                                navController.navigate(Screen.Home.route) {
+                                    popUpTo(Screen.Register.route) { inclusive = true }
+                                }
+                            },
+                            onNavigateToLogin = {
+                                navController.navigate(Screen.Login.route) {
+                                    popUpTo(Screen.Register.route) { inclusive = true }
+                                }
+                            },
+                            onNavigateBack = {
+                                navController.popBackStack()
                             }
-                        },
-                        onNavigateToLogin = {
-                            navController.navigate(Screen.Login.route) {
-                                popUpTo(Screen.Register.route) { inclusive = true }
-                            }
-                        },
-                        onNavigateBack = {
-                            navController.popBackStack()
-                        }
-                    )
+                        )
+                    }
                 }
 
                 composable(Screen.ForgotPassword.route) {
-                    ForgotPasswordScreen(
-                        onNavigateBackToLogin = {
-                            navController.navigate(Screen.Login.route) {
-                                popUpTo(Screen.Login.route) { inclusive = true }
+                    ForceLightTheme {
+                        ForgotPasswordScreen(
+                            onNavigateBackToLogin = {
+                                navController.navigate(Screen.Login.route) {
+                                    popUpTo(Screen.Login.route) { inclusive = true }
+                                }
                             }
-                        }
-                    )
+                        )
+                    }
                 }
 
                 composable(Screen.Home.route) {
@@ -227,23 +238,25 @@ fun AppNavGraph(
                 }
 
                 composable(Screen.Progress.route) {
-                    ProgressScreen(
-                        onExploreClick = {
-                            navController.navigate(Screen.Explore.route) {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
+                    ForceLightTheme {
+                        ProgressScreen(
+                            onExploreClick = {
+                                navController.navigate(Screen.Explore.route) {
+                                    popUpTo(navController.graph.findStartDestination().id) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
                                 }
-                                launchSingleTop = true
-                                restoreState = true
+                            },
+                            onCourseClick = { courseId ->
+                                navController.navigate(Screen.CourseProgressDetail.createRoute(courseId))
+                            },
+                            onPlayClick = { courseId ->
+                                navController.navigate(Screen.CourseProgressDetail.createRoute(courseId))
                             }
-                        },
-                        onCourseClick = { courseId ->
-                            navController.navigate(Screen.CourseProgressDetail.createRoute(courseId))
-                        },
-                        onPlayClick = { courseId ->
-                            navController.navigate(Screen.CourseProgressDetail.createRoute(courseId))
-                        }
-                    )
+                        )
+                    }
                 }
 
                 composable(Screen.Profile.route) {
@@ -299,18 +312,20 @@ fun AppNavGraph(
                 }
 
                 composable(Screen.PaymentHistory.route) {
-                    PaymentHistoryScreen(
-                        onBackClick = { navController.popBackStack() },
-                        onPendingOrderClick = { orderId ->
-                            navController.navigate(Screen.PaymentResult.createRoute(orderId))
-                        },
-                        onExploreCourses = {
-                            navController.navigate(Screen.Explore.route) {
-                                popUpTo(Screen.Home.route)
-                                launchSingleTop = true
+                    ForceLightTheme {
+                        PaymentHistoryScreen(
+                            onBackClick = { navController.popBackStack() },
+                            onPendingOrderClick = { orderId ->
+                                navController.navigate(Screen.PaymentResult.createRoute(orderId))
+                            },
+                            onExploreCourses = {
+                                navController.navigate(Screen.Explore.route) {
+                                    popUpTo(Screen.Home.route)
+                                    launchSingleTop = true
+                                }
                             }
-                        }
-                    )
+                        )
+                    }
                 }
 
                 composable(Screen.Settings.route) {
@@ -356,14 +371,16 @@ fun AppNavGraph(
                         )
                     }
                 ) {
-                    PaymentScreen(
-                        onBackClick = { navController.popBackStack() },
-                        onAlreadyOwned = { lessonId ->
-                            navController.navigate(Screen.VideoPlayer.createRoute(lessonId)) {
-                                popUpTo(Screen.Payment.route) { inclusive = true }
+                    ForceLightTheme {
+                        PaymentScreen(
+                            onBackClick = { navController.popBackStack() },
+                            onAlreadyOwned = { lessonId ->
+                                navController.navigate(Screen.VideoPlayer.createRoute(lessonId)) {
+                                    popUpTo(Screen.Payment.route) { inclusive = true }
+                                }
                             }
-                        }
-                    )
+                        )
+                    }
                 }
 
                 composable(
@@ -382,32 +399,34 @@ fun AppNavGraph(
                         }
                     )
                 ) {
-                    PaymentResultScreen(
-                        onNavigateToCourse = { courseId ->
-                            navController.navigate(Screen.CourseDetail.createRoute(courseId)) {
-                                popUpTo(Screen.PaymentResult.route) { inclusive = true }
-                                launchSingleTop = true
+                    ForceLightTheme {
+                        PaymentResultScreen(
+                            onNavigateToCourse = { courseId ->
+                                navController.navigate(Screen.CourseDetail.createRoute(courseId)) {
+                                    popUpTo(Screen.PaymentResult.route) { inclusive = true }
+                                    launchSingleTop = true
+                                }
+                            },
+                            onNavigateToMyCourses = {
+                                navController.navigate(Screen.MyCourses.route) {
+                                    popUpTo(Screen.PaymentResult.route) { inclusive = true }
+                                    launchSingleTop = true
+                                }
+                            },
+                            onNavigateToHome = {
+                                navController.navigate(Screen.Home.route) {
+                                    popUpTo(Screen.PaymentResult.route) { inclusive = true }
+                                    launchSingleTop = true
+                                }
+                            },
+                            onRetryPayment = { courseId ->
+                                navController.navigate(Screen.Payment.createRoute(courseId)) {
+                                    popUpTo(Screen.PaymentResult.route) { inclusive = true }
+                                    launchSingleTop = true
+                                }
                             }
-                        },
-                        onNavigateToMyCourses = {
-                            navController.navigate(Screen.MyCourses.route) {
-                                popUpTo(Screen.PaymentResult.route) { inclusive = true }
-                                launchSingleTop = true
-                            }
-                        },
-                        onNavigateToHome = {
-                            navController.navigate(Screen.Home.route) {
-                                popUpTo(Screen.PaymentResult.route) { inclusive = true }
-                                launchSingleTop = true
-                            }
-                        },
-                        onRetryPayment = { courseId ->
-                            navController.navigate(Screen.Payment.createRoute(courseId)) {
-                                popUpTo(Screen.PaymentResult.route) { inclusive = true }
-                                launchSingleTop = true
-                            }
-                        }
-                    )
+                        )
+                    }
                 }
 
                 composable(Screen.Search.route) {
@@ -469,14 +488,16 @@ fun AppNavGraph(
                         )
                     }
                 ) {
-                    ExerciseScreen(
-                        onBackClick = { navController.popBackStack() },
-                        onViewResult = { exerciseId ->
-                            navController.navigate(Screen.ExerciseResult.createRoute(exerciseId)) {
-                                popUpTo(Screen.Exercise.route) { inclusive = true }
+                    ForceLightTheme {
+                        ExerciseScreen(
+                            onBackClick = { navController.popBackStack() },
+                            onViewResult = { exerciseId ->
+                                navController.navigate(Screen.ExerciseResult.createRoute(exerciseId)) {
+                                    popUpTo(Screen.Exercise.route) { inclusive = true }
+                                }
                             }
-                        }
-                    )
+                        )
+                    }
                 }
 
                 composable(
@@ -497,14 +518,16 @@ fun AppNavGraph(
                         )
                     }
                 ) {
-                    ExerciseResultScreen(
-                        onBackClick = { navController.popBackStack() },
-                        onRetryClick = { exerciseId ->
-                            navController.navigate(Screen.Exercise.createRoute(exerciseId)) {
-                                popUpTo(Screen.ExerciseResult.route) { inclusive = true }
+                    ForceLightTheme {
+                        ExerciseResultScreen(
+                            onBackClick = { navController.popBackStack() },
+                            onRetryClick = { exerciseId ->
+                                navController.navigate(Screen.Exercise.createRoute(exerciseId)) {
+                                    popUpTo(Screen.ExerciseResult.route) { inclusive = true }
+                                }
                             }
-                        }
-                    )
+                        )
+                    }
                 }
 
                 composable(Screen.PlayerPoc.route) {
@@ -522,41 +545,43 @@ fun AppNavGraph(
                         navArgument(Screen.ARG_COURSE_ID) { type = NavType.StringType }
                     )
                 ) { backStackEntry ->
-                    val courseId = backStackEntry.arguments?.getString(Screen.ARG_COURSE_ID) ?: ""
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Color.White)
-                            .statusBarsPadding()
-                            .padding(24.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ForceLightTheme {
+                        val courseId = backStackEntry.arguments?.getString(Screen.ARG_COURSE_ID) ?: ""
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color.White)
+                                .statusBarsPadding()
+                                .padding(24.dp),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = "Chi tiết tiến độ khóa học",
-                                fontFamily = EduMindFontFamily,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Neutral900
-                            )
-                            Text(
-                                text = "Mã khóa học: $courseId\n(Giao diện khóa học đã mua, đang học dở)",
-                                fontFamily = EduMindFontFamily,
-                                fontSize = 13.sp,
-                                color = Neutral500,
-                                textAlign = TextAlign.Center
-                            )
-                            androidx.compose.material3.OutlinedButton(
-                                onClick = { navController.popBackStack() }
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(16.dp)
                             ) {
                                 Text(
-                                    text = "Quay lại",
+                                    text = "Chi tiết tiến độ khóa học",
                                     fontFamily = EduMindFontFamily,
-                                    fontSize = 14.sp
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Neutral900
                                 )
+                                Text(
+                                    text = "Mã khóa học: $courseId\n(Giao diện khóa học đã mua, đang học dở)",
+                                    fontFamily = EduMindFontFamily,
+                                    fontSize = 13.sp,
+                                    color = Neutral500,
+                                    textAlign = TextAlign.Center
+                                )
+                                androidx.compose.material3.OutlinedButton(
+                                    onClick = { navController.popBackStack() }
+                                ) {
+                                    Text(
+                                        text = "Quay lại",
+                                        fontFamily = EduMindFontFamily,
+                                        fontSize = 14.sp
+                                    )
+                                }
                             }
                         }
                     }

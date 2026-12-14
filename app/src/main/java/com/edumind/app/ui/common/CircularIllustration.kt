@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -15,7 +16,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.edumind.app.ui.theme.Primary100
 import com.edumind.app.ui.theme.Primary400
 
 @Composable
@@ -30,7 +30,7 @@ fun CircularIllustration(
         Color(0xFFF5F3FF),
         Color(0xFFFDF2F8)
     ),
-    borderColor: Color = Primary100.copy(alpha = 0.6f),
+    borderColor: Color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
     borderWidth: Dp = 6.dp
 ) {
     Box(
