@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -40,13 +41,6 @@ import coil.request.ImageRequest
 import com.edumind.app.data.model.response.ContinueLearningItem
 import com.edumind.app.ui.theme.EduMindFontFamily
 import com.edumind.app.ui.theme.NebulaBrush
-import com.edumind.app.ui.theme.Neutral100
-import com.edumind.app.ui.theme.Neutral200
-import com.edumind.app.ui.theme.Neutral400
-import com.edumind.app.ui.theme.Neutral500
-import com.edumind.app.ui.theme.Neutral900
-import com.edumind.app.ui.theme.Neutral950
-import com.edumind.app.ui.theme.Primary700
 
 @Composable
 fun ContinueLearningSection(
@@ -55,6 +49,7 @@ fun ContinueLearningSection(
     onSeeAllClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
     if (items.isEmpty()) return
 
     Column(
@@ -76,7 +71,7 @@ fun ContinueLearningSection(
                     fontFamily = EduMindFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
-                    color = Neutral950
+                    color = colors.onSurface
                 )
             }
 
@@ -85,7 +80,7 @@ fun ContinueLearningSection(
                 fontFamily = EduMindFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 13.sp,
-                color = Primary700,
+                color = colors.primary,
                 modifier = Modifier.clickable(onClick = onSeeAllClick)
             )
         }
@@ -101,8 +96,8 @@ fun ContinueLearningSection(
                         .clip(RoundedCornerShape(16.dp))
                         .clickable { onContinueClick(item.courseId, item.lessonId) },
                     shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Neutral200.copy(alpha = 0.7f)),
+                    colors = CardDefaults.cardColors(containerColor = colors.surface),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.7f)),
                     elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                 ) {
                     Row(
@@ -114,7 +109,7 @@ fun ContinueLearningSection(
                             modifier = Modifier
                                 .size(74.dp)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(Neutral100)
+                                .background(colors.surfaceVariant)
                         ) {
                             AsyncImage(
                                 model = ImageRequest.Builder(LocalContext.current)
@@ -135,13 +130,13 @@ fun ContinueLearningSection(
                                 Box(
                                     modifier = Modifier
                                         .size(26.dp)
-                                        .background(Color.White.copy(alpha = 0.9f), CircleShape),
+                                        .background(colors.surface.copy(alpha = 0.9f), CircleShape),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = Icons.Filled.PlayArrow,
                                         contentDescription = "Học tiếp",
-                                        tint = Primary700,
+                                        tint = colors.primary,
                                         modifier = Modifier.size(16.dp)
                                     )
                                 }
@@ -157,7 +152,7 @@ fun ContinueLearningSection(
                                 fontFamily = EduMindFontFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp,
-                                color = Neutral900,
+                                color = colors.onSurface,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -165,7 +160,7 @@ fun ContinueLearningSection(
                                 text = item.currentLessonTitle,
                                 fontFamily = EduMindFontFamily,
                                 fontSize = 11.sp,
-                                color = Neutral500,
+                                color = colors.onSurfaceVariant.copy(alpha = 0.75f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -178,7 +173,7 @@ fun ContinueLearningSection(
                                     .fillMaxWidth()
                                     .height(5.dp)
                                     .clip(CircleShape)
-                                    .background(Neutral100)
+                                    .background(colors.surfaceVariant)
                             ) {
                                 val progressFraction = (item.progressPercent.coerceIn(0, 100)) / 100f
                                 Box(
@@ -201,13 +196,13 @@ fun ContinueLearningSection(
                                     fontFamily = EduMindFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 10.sp,
-                                    color = Primary700
+                                    color = colors.primary
                                 )
                                 Text(
                                     text = item.remainingTimeText,
                                     fontFamily = EduMindFontFamily,
                                     fontSize = 10.sp,
-                                    color = Neutral400
+                                    color = colors.onSurfaceVariant.copy(alpha = 0.5f)
                                 )
                             }
                         }

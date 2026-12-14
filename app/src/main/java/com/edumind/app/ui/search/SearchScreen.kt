@@ -43,6 +43,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -80,19 +81,8 @@ import com.edumind.app.ui.explore.SortOption
 import com.edumind.app.ui.explore.components.FilterBottomSheet
 import com.edumind.app.ui.theme.EduMindFontFamily
 import com.edumind.app.ui.theme.NebulaBrush
-import com.edumind.app.ui.theme.Neutral100
-import com.edumind.app.ui.theme.Neutral200
-import com.edumind.app.ui.theme.Neutral300
-import com.edumind.app.ui.theme.Neutral400
-import com.edumind.app.ui.theme.Neutral50
-import com.edumind.app.ui.theme.Neutral500
-import com.edumind.app.ui.theme.Neutral700
-import com.edumind.app.ui.theme.Neutral900
-import com.edumind.app.ui.theme.Primary200
-import com.edumind.app.ui.theme.Primary50
 import com.edumind.app.ui.theme.Primary500
 import com.edumind.app.ui.theme.Primary600
-import com.edumind.app.ui.theme.Primary700
 
 @Composable
 fun SearchScreen(
@@ -102,6 +92,7 @@ fun SearchScreen(
     onNavigateToExplore: () -> Unit = onNavigateBack,
     viewModel: SearchViewModel = hiltViewModel()
 ) {
+    val colors = MaterialTheme.colorScheme
     val keywordInput by viewModel.keywordInput.collectAsState()
     val uiState by viewModel.uiState.collectAsState()
     val filter by viewModel.filter.collectAsState()
@@ -119,7 +110,7 @@ fun SearchScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.White)
+            .background(colors.surface)
     ) {
         Box(
             modifier = Modifier
@@ -154,7 +145,7 @@ fun SearchScreen(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Quay lại",
-                        tint = Neutral900
+                        tint = colors.onSurface
                     )
                 }
 
@@ -165,10 +156,10 @@ fun SearchScreen(
                         .weight(1f)
                         .height(44.dp)
                         .clip(RoundedCornerShape(22.dp))
-                        .background(Color.White)
+                        .background(colors.surface)
                         .border(
                             width = 1.dp,
-                            color = if (keywordInput.isNotEmpty()) Primary200 else Neutral200,
+                            color = if (keywordInput.isNotEmpty()) colors.primary.copy(alpha = 0.3f) else colors.outlineVariant,
                             shape = RoundedCornerShape(22.dp)
                         )
                         .padding(horizontal = 14.dp),
@@ -193,9 +184,9 @@ fun SearchScreen(
                             fontFamily = EduMindFontFamily,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium,
-                            color = Neutral900
+                            color = colors.onSurface
                         ),
-                        cursorBrush = SolidColor(Primary700),
+                        cursorBrush = SolidColor(colors.primary),
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                         keyboardActions = KeyboardActions(
@@ -210,7 +201,7 @@ fun SearchScreen(
                                     text = "Tìm kiếm khóa học...",
                                     fontFamily = EduMindFontFamily,
                                     fontSize = 14.sp,
-                                    color = Neutral400
+                                    color = colors.onSurfaceVariant.copy(alpha = 0.5f)
                                 )
                             }
                             innerTextField()
@@ -222,14 +213,14 @@ fun SearchScreen(
                             modifier = Modifier
                                 .size(20.dp)
                                 .clip(CircleShape)
-                                .background(Neutral200)
+                                .background(colors.outlineVariant)
                                 .clickable { viewModel.onClearKeyword() },
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Clear,
                                 contentDescription = "Xóa",
-                                tint = Neutral700,
+                                tint = colors.onSurfaceVariant,
                                 modifier = Modifier.size(12.dp)
                             )
                         }
@@ -247,10 +238,10 @@ fun SearchScreen(
                             modifier = Modifier
                                 .size(40.dp)
                                 .clip(CircleShape)
-                                .background(if (isFilterActive) Primary50 else Color(0xFFFAF5FF))
+                                .background(if (isFilterActive) colors.primaryContainer else colors.primaryContainer.copy(alpha = 0.5f))
                                 .border(
                                     width = 1.dp,
-                                    color = if (isFilterActive) Primary500 else Color(0xFFE9D5FF),
+                                    color = if (isFilterActive) Primary500 else colors.primary.copy(alpha = 0.3f),
                                     shape = CircleShape
                                 )
                                 .clickable { showFilterSheet = true },
@@ -259,7 +250,7 @@ fun SearchScreen(
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_filter),
                                 contentDescription = "Bộ lọc nâng cao",
-                                tint = Primary700,
+                                tint = if (isFilterActive) colors.onPrimaryContainer else colors.primary,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -271,7 +262,7 @@ fun SearchScreen(
                                     .size(18.dp)
                                     .clip(CircleShape)
                                     .background(NebulaBrush)
-                                    .border(1.5.dp, Color.White, CircleShape),
+                                    .border(1.5.dp, colors.surface, CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
@@ -310,7 +301,7 @@ fun SearchScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         CircularProgressIndicator(
-                            color = Primary700,
+                            color = colors.primary,
                             modifier = Modifier.size(36.dp)
                         )
                     }
@@ -373,6 +364,7 @@ private fun SearchIdleContent(
     onTrendingKeywordClick: (String) -> Unit,
     onClearRecent: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -391,7 +383,7 @@ private fun SearchIdleContent(
                         fontFamily = EduMindFontFamily,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Neutral400,
+                        color = colors.onSurfaceVariant.copy(alpha = 0.5f),
                         letterSpacing = 0.5.sp
                     )
                     Text(
@@ -399,7 +391,7 @@ private fun SearchIdleContent(
                         fontFamily = EduMindFontFamily,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = Primary700,
+                        color = colors.primary,
                         modifier = Modifier.clickable(onClick = onClearRecent)
                     )
                 }
@@ -419,7 +411,7 @@ private fun SearchIdleContent(
                         Icon(
                             imageVector = Icons.Default.History,
                             contentDescription = null,
-                            tint = Neutral400,
+                            tint = colors.onSurfaceVariant.copy(alpha = 0.5f),
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(12.dp))
@@ -427,13 +419,13 @@ private fun SearchIdleContent(
                             text = itemKeyword,
                             fontFamily = EduMindFontFamily,
                             fontSize = 14.sp,
-                            color = Neutral700
+                            color = colors.onSurfaceVariant
                         )
                     }
                     Icon(
                         imageVector = Icons.Default.NorthWest,
                         contentDescription = null,
-                        tint = Neutral400,
+                        tint = colors.onSurfaceVariant.copy(alpha = 0.5f),
                         modifier = Modifier.size(14.dp)
                     )
                 }
@@ -445,7 +437,7 @@ private fun SearchIdleContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(1.dp)
-                        .background(Neutral100)
+                        .background(colors.surfaceVariant)
                 )
                 Spacer(modifier = Modifier.height(12.dp))
             }
@@ -458,7 +450,7 @@ private fun SearchIdleContent(
                     fontFamily = EduMindFontFamily,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Neutral400,
+                    color = colors.onSurfaceVariant.copy(alpha = 0.5f),
                     letterSpacing = 0.5.sp
                 )
                 Spacer(modifier = Modifier.height(8.dp))
@@ -475,7 +467,7 @@ private fun SearchIdleContent(
                     Icon(
                         imageVector = Icons.Default.Search,
                         contentDescription = null,
-                        tint = Neutral400,
+                        tint = colors.onSurfaceVariant.copy(alpha = 0.5f),
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
@@ -489,13 +481,13 @@ private fun SearchIdleContent(
                             text = "Khóa học nền tảng · 14 giờ",
                             fontFamily = EduMindFontFamily,
                             fontSize = 11.sp,
-                            color = Neutral500
+                            color = colors.onSurfaceVariant.copy(alpha = 0.75f)
                         )
                     }
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                         contentDescription = null,
-                        tint = Neutral300,
+                        tint = colors.outline,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -507,7 +499,7 @@ private fun SearchIdleContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(1.dp)
-                        .background(Neutral100)
+                        .background(colors.surfaceVariant)
                 )
                 Spacer(modifier = Modifier.height(12.dp))
             }
@@ -519,7 +511,7 @@ private fun SearchIdleContent(
                 fontFamily = EduMindFontFamily,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
-                color = Neutral400,
+                color = colors.onSurfaceVariant.copy(alpha = 0.5f),
                 letterSpacing = 0.5.sp
             )
             Spacer(modifier = Modifier.height(12.dp))
@@ -531,7 +523,7 @@ private fun SearchIdleContent(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(16.dp))
-                            .background(Neutral100)
+                            .background(colors.surfaceVariant)
                             .clickable { onTrendingKeywordClick(tag) }
                             .padding(horizontal = 12.dp, vertical = 6.dp)
                     ) {
@@ -540,7 +532,7 @@ private fun SearchIdleContent(
                             fontFamily = EduMindFontFamily,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
-                            color = Neutral700
+                            color = colors.onSurfaceVariant
                         )
                     }
                 }
@@ -556,7 +548,8 @@ private fun HighlightedText(
     highlight: String,
     modifier: Modifier = Modifier
 ) {
-    val annotatedString = remember(fullText, highlight) {
+    val colors = MaterialTheme.colorScheme
+    val annotatedString = remember(fullText, highlight, colors.primary) {
         buildAnnotatedString {
             if (highlight.isBlank()) {
                 append(fullText)
@@ -569,7 +562,7 @@ private fun HighlightedText(
                 append(fullText.substring(0, index))
                 withStyle(
                     SpanStyle(
-                        color = Primary700,
+                        color = colors.primary,
                         fontWeight = FontWeight.Bold
                     )
                 ) {
@@ -585,7 +578,7 @@ private fun HighlightedText(
         fontFamily = EduMindFontFamily,
         fontSize = 14.sp,
         fontWeight = FontWeight.Medium,
-        color = Neutral900,
+        color = colors.onSurface,
         modifier = modifier
     )
 }
@@ -598,6 +591,7 @@ private fun SearchSuccessContent(
     onSortOptionSelected: (SortOption) -> Unit,
     onCourseClick: (String) -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     var showSortDropdown by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -611,18 +605,18 @@ private fun SearchSuccessContent(
             Text(
                 text = buildAnnotatedString {
                     append("Tìm thấy ")
-                    withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = Neutral900)) {
+                    withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = colors.onSurface)) {
                         append("${courses.size} kết quả")
                     }
                     append(" cho \"")
-                    withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = Primary700)) {
+                    withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = colors.primary)) {
                         append(keyword)
                     }
                     append("\"")
                 },
                 fontFamily = EduMindFontFamily,
                 fontSize = 12.sp,
-                color = Neutral700
+                color = colors.onSurfaceVariant
             )
 
             val sortLabel = when (filter.sortOption) {
@@ -645,13 +639,13 @@ private fun SearchSuccessContent(
                         text = "Sắp xếp: $sortLabel",
                         fontFamily = EduMindFontFamily,
                         fontSize = 11.sp,
-                        color = Primary700,
+                        color = colors.primary,
                         fontWeight = FontWeight.Medium
                     )
                     Icon(
                         imageVector = Icons.Default.KeyboardArrowDown,
                         contentDescription = "Chọn sắp xếp",
-                        tint = Primary700,
+                        tint = colors.primary,
                         modifier = Modifier.size(14.dp)
                     )
                 }
@@ -659,7 +653,7 @@ private fun SearchSuccessContent(
                 DropdownMenu(
                     expanded = showSortDropdown,
                     onDismissRequest = { showSortDropdown = false },
-                    modifier = Modifier.background(Color.White)
+                    modifier = Modifier.background(colors.surface)
                 ) {
                     SortOption.entries.forEach { option ->
                         val isSelected = option == filter.sortOption
@@ -670,7 +664,7 @@ private fun SearchSuccessContent(
                                     fontFamily = EduMindFontFamily,
                                     fontSize = 13.sp,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (isSelected) Primary700 else Neutral900
+                                    color = if (isSelected) colors.primary else colors.onSurface
                                 )
                             },
                             onClick = {
@@ -690,7 +684,7 @@ private fun SearchSuccessContent(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
                 .fillMaxSize()
-                .background(Neutral50)
+                .background(colors.surfaceVariant)
         ) {
             items(courses, key = { it.id }) { course ->
                 CourseCard(
@@ -710,6 +704,7 @@ private fun SearchEmptyContent(
     onKeywordClick: (String) -> Unit,
     onExploreAllClick: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -744,7 +739,7 @@ private fun SearchEmptyContent(
             fontFamily = EduMindFontFamily,
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
-            color = Neutral900
+            color = colors.onSurface
         )
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -752,14 +747,14 @@ private fun SearchEmptyContent(
         Text(
             text = buildAnnotatedString {
                 append("Rất tiếc, chúng tôi không tìm thấy khóa học nào phù hợp với từ khóa ")
-                withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = Neutral900)) {
+                withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = colors.onSurface)) {
                     append("\"$keyword\"")
                 }
                 append(".")
             },
             fontFamily = EduMindFontFamily,
             fontSize = 13.sp,
-            color = Neutral500,
+            color = colors.onSurfaceVariant.copy(alpha = 0.75f),
             textAlign = TextAlign.Center,
             lineHeight = 20.sp,
             modifier = Modifier.padding(horizontal = 8.dp)
@@ -771,8 +766,8 @@ private fun SearchEmptyContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
-                .background(Neutral50)
-                .border(1.dp, Neutral200.copy(alpha = 0.6f), RoundedCornerShape(16.dp))
+                .background(colors.surfaceVariant)
+                .border(1.dp, colors.outlineVariant.copy(alpha = 0.6f), RoundedCornerShape(16.dp))
                 .padding(16.dp)
         ) {
             Text(
@@ -780,7 +775,7 @@ private fun SearchEmptyContent(
                 fontFamily = EduMindFontFamily,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Neutral700
+                color = colors.onSurfaceVariant
             )
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -793,8 +788,8 @@ private fun SearchEmptyContent(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(16.dp))
-                            .background(Color.White)
-                            .border(1.dp, Neutral200, RoundedCornerShape(16.dp))
+                            .background(colors.surface)
+                            .border(1.dp, colors.outlineVariant, RoundedCornerShape(16.dp))
                             .clickable { onKeywordClick(tag) }
                             .padding(horizontal = 12.dp, vertical = 6.dp)
                     ) {
@@ -803,7 +798,7 @@ private fun SearchEmptyContent(
                             fontFamily = EduMindFontFamily,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
-                            color = Neutral700
+                            color = colors.onSurfaceVariant
                         )
                     }
                 }

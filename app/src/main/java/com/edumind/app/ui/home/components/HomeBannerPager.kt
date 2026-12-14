@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,7 +48,6 @@ import coil.request.ImageRequest
 import com.edumind.app.data.model.response.FeaturedCourse
 import com.edumind.app.ui.theme.EduMindFontFamily
 import com.edumind.app.ui.theme.NebulaBrush
-import com.edumind.app.ui.theme.Neutral300
 import com.edumind.app.ui.theme.Warning600
 import com.edumind.app.util.toVnd
 import kotlinx.coroutines.delay
@@ -59,6 +59,7 @@ fun HomeBannerPager(
     onCourseClick: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
     if (featuredCourses.isEmpty()) return
 
     val pagerState = rememberPagerState(pageCount = { featuredCourses.size })
@@ -247,7 +248,7 @@ fun HomeBannerPager(
                         .height(5.dp)
                         .width(width)
                         .clip(CircleShape)
-                        .background(if (isSelected) NebulaBrush else Brush.linearGradient(listOf(Neutral300, Neutral300)))
+                        .background(if (isSelected) NebulaBrush else Brush.linearGradient(listOf(colors.outline, colors.outline)))
                 )
             }
         }

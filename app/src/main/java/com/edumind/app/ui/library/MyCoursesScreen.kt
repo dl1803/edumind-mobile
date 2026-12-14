@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material3.Icon
 import com.edumind.app.ui.common.SkeletonBox
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -41,6 +42,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -52,19 +55,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.edumind.app.data.model.response.ContinueLearningItem
 import com.edumind.app.data.model.response.MyCourse
 import com.edumind.app.ui.common.ErrorView
-import com.edumind.app.ui.theme.BgCanvasMobile
 import com.edumind.app.ui.theme.EduMindFontFamily
 import com.edumind.app.ui.theme.NebulaGradient
-import com.edumind.app.ui.theme.Neutral100
-import com.edumind.app.ui.theme.Neutral200
-import com.edumind.app.ui.theme.Neutral400
-import com.edumind.app.ui.theme.Neutral50
-import com.edumind.app.ui.theme.Neutral500
-import com.edumind.app.ui.theme.Neutral700
-import com.edumind.app.ui.theme.Neutral800
-import com.edumind.app.ui.theme.Neutral900
-import com.edumind.app.ui.theme.Primary100
-import com.edumind.app.ui.theme.Primary700
+import com.edumind.app.ui.theme.Success100
 import com.edumind.app.ui.theme.Success600
 import com.edumind.app.ui.theme.Success700
 
@@ -75,6 +68,7 @@ fun MyCoursesScreen(
     onExploreClick: () -> Unit = {},
     viewModel: MyCoursesViewModel = hiltViewModel()
 ) {
+    val colors = MaterialTheme.colorScheme
     val uiState by viewModel.uiState.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
 
@@ -93,7 +87,7 @@ fun MyCoursesScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(BgCanvasMobile)
+            .background(colors.background)
     ) {
         // Hiệu ứng Ambient Glow nhẹ trên đầu màn hình đồng bộ với Home và Tiến độ
         Box(
@@ -152,6 +146,7 @@ fun MyCoursesScreen(
 
 @Composable
 private fun TopAppBarHeader() {
+    val colors = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -168,13 +163,13 @@ private fun TopAppBarHeader() {
                 modifier = Modifier
                     .size(36.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Primary100),
+                    .background(colors.primaryContainer),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.MenuBook,
                     contentDescription = null,
-                    tint = Primary700,
+                    tint = colors.onPrimaryContainer,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -184,13 +179,13 @@ private fun TopAppBarHeader() {
                     fontFamily = EduMindFontFamily,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Neutral900
+                    color = colors.onSurface
                 )
                 Text(
                     text = "Thư viện học tập cá nhân",
                     fontFamily = EduMindFontFamily,
                     fontSize = 12.sp,
-                    color = Neutral500
+                    color = colors.onSurfaceVariant.copy(alpha = 0.75f)
                 )
             }
         }
@@ -235,6 +230,7 @@ private fun TopAppBarHeaderSkeleton() {
 
 @Composable
 private fun MyCoursesLoadingSkeleton() {
+    val colors = MaterialTheme.colorScheme
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 120.dp),
@@ -273,8 +269,8 @@ private fun MyCoursesLoadingSkeleton() {
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(18.dp))
-                    .background(Color.White)
-                    .border(1.dp, Neutral200, RoundedCornerShape(18.dp))
+                    .background(colors.surface)
+                    .border(1.dp, colors.outlineVariant, RoundedCornerShape(18.dp))
                     .padding(16.dp)
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -366,8 +362,8 @@ private fun MyCoursesLoadingSkeleton() {
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(18.dp))
-                    .background(Color.White)
-                    .border(1.dp, Neutral200, RoundedCornerShape(18.dp))
+                    .background(colors.surface)
+                    .border(1.dp, colors.outlineVariant, RoundedCornerShape(18.dp))
                     .padding(14.dp)
             ) {
                 Row(
@@ -440,6 +436,7 @@ private fun SuccessContent(
     onCourseClick: (String) -> Unit,
     onResumeLearningClick: (courseId: String, lessonId: String) -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
 
     LazyColumn(
@@ -485,14 +482,14 @@ private fun SuccessContent(
                     fontFamily = EduMindFontFamily,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Neutral900,
+                    color = colors.onSurface,
                     letterSpacing = 0.5.sp
                 )
                 Text(
                     text = "Sắp xếp: Truy cập gần nhất",
                     fontFamily = EduMindFontFamily,
                     fontSize = 11.sp,
-                    color = Primary700,
+                    color = colors.primary,
                     fontWeight = FontWeight.Medium
                 )
             }
@@ -510,7 +507,7 @@ private fun SuccessContent(
                         text = "Không có khóa học nào ở mục này.",
                         fontFamily = EduMindFontFamily,
                         fontSize = 13.sp,
-                        color = Neutral500
+                        color = colors.onSurfaceVariant.copy(alpha = 0.75f)
                     )
                 }
             }
@@ -539,9 +536,19 @@ private fun MyCourseHorizontalCard(
     onCourseClick: (String) -> Unit,
     onResumeLearningClick: (courseId: String, lessonId: String) -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     val isCompleted = course.progressPercent == 100
-    val cardBackground = if (isCompleted) Color(0xFFF0FDF4) else Color.White
-    val cardBorderColor = if (isCompleted) Color(0xFFBBF7D0) else Neutral200
+    val darkSurface = colors.surface.luminance() < colors.onSurface.luminance()
+    val cardBackground = when {
+        !isCompleted -> colors.surface
+        darkSurface -> Success600.copy(alpha = 0.1f).compositeOver(colors.surface)
+        else -> Color(0xFFF0FDF4)
+    }
+    val cardBorderColor = when {
+        !isCompleted -> colors.outlineVariant
+        darkSurface -> Success600.copy(alpha = 0.5f)
+        else -> Color(0xFFBBF7D0)
+    }
 
     Column(
         modifier = Modifier
@@ -621,7 +628,7 @@ private fun MyCourseHorizontalCard(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
-                            .background(if (isCompleted) Color(0xFFDCFCE7) else Primary100.copy(alpha = 0.7f))
+                            .background(if (isCompleted) Color(0xFFDCFCE7) else colors.primaryContainer)
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
                         Text(
@@ -629,7 +636,7 @@ private fun MyCourseHorizontalCard(
                             fontFamily = EduMindFontFamily,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (isCompleted) Success700 else Primary700
+                            color = if (isCompleted) Success700 else colors.onPrimaryContainer
                         )
                     }
 
@@ -640,7 +647,7 @@ private fun MyCourseHorizontalCard(
                         fontFamily = EduMindFontFamily,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Neutral900,
+                        color = colors.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -649,7 +656,7 @@ private fun MyCourseHorizontalCard(
                         text = course.instructorName,
                         fontFamily = EduMindFontFamily,
                         fontSize = 11.sp,
-                        color = Neutral500,
+                        color = colors.onSurfaceVariant.copy(alpha = 0.75f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -665,14 +672,18 @@ private fun MyCourseHorizontalCard(
                             text = "${course.completedLessons} / ${course.totalLessons} bài học",
                             fontFamily = EduMindFontFamily,
                             fontSize = 10.sp,
-                            color = Neutral500
+                            color = colors.onSurfaceVariant.copy(alpha = 0.75f)
                         )
                         Text(
                             text = "${course.progressPercent}%",
                             fontFamily = EduMindFontFamily,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (isCompleted) Success700 else Primary700
+                            color = when {
+                                !isCompleted -> colors.primary
+                                darkSurface -> Success100
+                                else -> Success700
+                            }
                         )
                     }
 
@@ -681,7 +692,7 @@ private fun MyCourseHorizontalCard(
                             .fillMaxWidth()
                             .height(6.dp)
                             .clip(RoundedCornerShape(3.dp))
-                            .background(if (isCompleted) Color(0xFFDCFCE7) else Color(0xFFF1F5F9))
+                            .background(if (isCompleted) Color(0xFFDCFCE7) else colors.surfaceVariant)
                     ) {
                         if (course.progressPercent > 0) {
                             Box(
@@ -708,13 +719,13 @@ private fun MyCourseHorizontalCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(1.dp)
-                    .background(Neutral100)
+                    .background(colors.surfaceVariant)
             )
 
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Neutral50.copy(alpha = 0.8f))
+                    .background(colors.surfaceVariant.copy(alpha = 0.8f))
                     .padding(horizontal = 14.dp, vertical = 9.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
@@ -728,14 +739,14 @@ private fun MyCourseHorizontalCard(
                         text = "Bài tiếp:",
                         fontFamily = EduMindFontFamily,
                         fontSize = 10.sp,
-                        color = Neutral400
+                        color = colors.onSurfaceVariant.copy(alpha = 0.5f)
                     )
                     Text(
                         text = course.nextLessonTitle.ifBlank { "Bài học tiếp theo" },
                         fontFamily = EduMindFontFamily,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = Neutral800,
+                        color = colors.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -744,8 +755,8 @@ private fun MyCourseHorizontalCard(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(10.dp))
-                        .background(Color.White)
-                        .border(1.dp, Primary700, RoundedCornerShape(10.dp))
+                        .background(colors.surface)
+                        .border(1.dp, colors.primary, RoundedCornerShape(10.dp))
                         .clickable { onResumeLearningClick(course.id, course.nextLessonId) }
                         .padding(horizontal = 10.dp, vertical = 5.dp)
                 ) {
@@ -756,7 +767,7 @@ private fun MyCourseHorizontalCard(
                         Icon(
                             imageVector = Icons.Default.PlayArrow,
                             contentDescription = null,
-                            tint = Primary700,
+                            tint = colors.primary,
                             modifier = Modifier.size(12.dp)
                         )
                         Text(
@@ -764,7 +775,7 @@ private fun MyCourseHorizontalCard(
                             fontFamily = EduMindFontFamily,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Primary700
+                            color = colors.primary
                         )
                     }
                 }
@@ -816,12 +827,13 @@ private fun FilterChipItem(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     val backgroundModifier = if (isSelected) {
-        Modifier.background(NebulaGradient)
+        Modifier.background(colors.primaryContainer)
     } else {
         Modifier
-            .background(Color.White)
-            .border(1.dp, Neutral200, RoundedCornerShape(9999.dp))
+            .background(colors.surface)
+            .border(1.dp, colors.outlineVariant, RoundedCornerShape(9999.dp))
     }
 
     Row(
@@ -838,12 +850,12 @@ private fun FilterChipItem(
             fontFamily = EduMindFontFamily,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
-            color = if (isSelected) Color.White else Neutral700
+            color = if (isSelected) colors.onPrimaryContainer else colors.onSurfaceVariant
         )
         Box(
             modifier = Modifier
                 .clip(CircleShape)
-                .background(if (isSelected) Color.White.copy(alpha = 0.25f) else Neutral100)
+                .background(if (isSelected) colors.onPrimaryContainer.copy(alpha = 0.12f) else colors.surfaceVariant)
                 .padding(horizontal = 6.dp, vertical = 1.dp)
         ) {
             Text(
@@ -851,7 +863,7 @@ private fun FilterChipItem(
                 fontFamily = EduMindFontFamily,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
-                color = if (isSelected) Color.White else Neutral700
+                color = if (isSelected) colors.onPrimaryContainer else colors.onSurfaceVariant
             )
         }
     }
@@ -862,6 +874,7 @@ private fun QuickResumeCard(
     item: ContinueLearningItem,
     onResumeClick: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -947,7 +960,7 @@ private fun QuickResumeCard(
                     .fillMaxWidth()
                     .height(6.dp)
                     .clip(RoundedCornerShape(3.dp))
-                    .background(Color.White.copy(alpha = 0.2f))
+                    .background(colors.surface.copy(alpha = 0.2f))
             ) {
                 if (item.progressPercent > 0) {
                     Box(
@@ -1006,6 +1019,7 @@ private fun QuickResumeCard(
 private fun EmptyAllCoursesView(
     onExploreClick: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -1018,21 +1032,21 @@ private fun EmptyAllCoursesView(
             modifier = Modifier
                 .size(110.dp)
                 .clip(RoundedCornerShape(32.dp))
-                .background(Color.White)
-                .border(2.dp, Color(0xFFE9D5FF), RoundedCornerShape(32.dp)),
+                .background(colors.surface)
+                .border(2.dp, colors.primary.copy(alpha = 0.3f), RoundedCornerShape(32.dp)),
             contentAlignment = Alignment.Center
         ) {
             Box(
                 modifier = Modifier
                     .size(60.dp)
                     .clip(RoundedCornerShape(20.dp))
-                    .background(Primary100),
+                    .background(colors.primaryContainer),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.MenuBook,
                     contentDescription = null,
-                    tint = Primary700,
+                    tint = colors.onPrimaryContainer,
                     modifier = Modifier.size(32.dp)
                 )
             }
@@ -1045,7 +1059,7 @@ private fun EmptyAllCoursesView(
             fontFamily = EduMindFontFamily,
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
-            color = Neutral900
+            color = colors.onSurface
         )
 
         Spacer(modifier = Modifier.height(6.dp))
@@ -1054,7 +1068,7 @@ private fun EmptyAllCoursesView(
             text = "Bắt đầu hành trình chinh phục kiến thức công nghệ cùng lộ trình bài bản và Trợ giảng AI đồng hành 24/7!",
             fontFamily = EduMindFontFamily,
             fontSize = 13.sp,
-            color = Neutral500,
+            color = colors.onSurfaceVariant.copy(alpha = 0.75f),
             textAlign = TextAlign.Center,
             lineHeight = 18.sp,
             modifier = Modifier.padding(horizontal = 24.dp)

@@ -32,6 +32,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -53,17 +54,7 @@ import com.edumind.app.ui.explore.RatingFilterOption
 import com.edumind.app.ui.explore.SortOption
 import com.edumind.app.ui.theme.EduMindFontFamily
 import com.edumind.app.ui.theme.NebulaBrush
-import com.edumind.app.ui.theme.Neutral100
-import com.edumind.app.ui.theme.Neutral200
-import com.edumind.app.ui.theme.Neutral300
-import com.edumind.app.ui.theme.Neutral700
-import com.edumind.app.ui.theme.Neutral800
-import com.edumind.app.ui.theme.Neutral900
-import com.edumind.app.ui.theme.Neutral950
-import com.edumind.app.ui.theme.Primary200
-import com.edumind.app.ui.theme.Primary50
 import com.edumind.app.ui.theme.Primary600
-import com.edumind.app.ui.theme.Primary700
 import com.edumind.app.ui.theme.Warning600
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -74,6 +65,7 @@ fun FilterBottomSheet(
     onApply: (ExploreFilter) -> Unit,
     onReset: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     var tempPriceOption by remember(currentFilter) { mutableStateOf(currentFilter.priceOption) }
@@ -84,7 +76,7 @@ fun FilterBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-        containerColor = Color.White,
+        containerColor = colors.surface,
         shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
         dragHandle = {
             Box(
@@ -93,7 +85,7 @@ fun FilterBottomSheet(
                     .width(40.dp)
                     .height(4.dp)
                     .clip(RoundedCornerShape(2.dp))
-                    .background(Neutral300)
+                    .background(colors.outline)
             )
         }
     ) {
@@ -115,7 +107,7 @@ fun FilterBottomSheet(
                     fontSize = 18.sp,
                     lineHeight = 24.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Neutral950
+                    color = colors.onSurface
                 )
 
                 Text(
@@ -123,7 +115,7 @@ fun FilterBottomSheet(
                     fontFamily = EduMindFontFamily,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Primary700,
+                    color = colors.primary,
                     modifier = Modifier.clickable {
                         tempPriceOption = PriceFilterOption.ALL
                         tempRatingOption = RatingFilterOption.ALL
@@ -133,7 +125,7 @@ fun FilterBottomSheet(
                 )
             }
 
-            HorizontalDivider(color = Neutral200, thickness = 1.dp)
+            HorizontalDivider(color = colors.outlineVariant, thickness = 1.dp)
 
             Column(
                 modifier = Modifier
@@ -146,7 +138,7 @@ fun FilterBottomSheet(
                     fontFamily = EduMindFontFamily,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Neutral900
+                    color = colors.onSurface
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 FlowRow(
@@ -170,7 +162,7 @@ fun FilterBottomSheet(
                     fontFamily = EduMindFontFamily,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Neutral900
+                    color = colors.onSurface
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 FlowRow(
@@ -194,7 +186,7 @@ fun FilterBottomSheet(
                     fontFamily = EduMindFontFamily,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Neutral900
+                    color = colors.onSurface
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -209,7 +201,7 @@ fun FilterBottomSheet(
                 }
             }
 
-            HorizontalDivider(color = Neutral200, thickness = 1.dp)
+            HorizontalDivider(color = colors.outlineVariant, thickness = 1.dp)
 
             Box(
                 modifier = Modifier
@@ -253,16 +245,17 @@ private fun FilterChipItem(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(18.dp)
     Box(
         modifier = Modifier
             .height(36.dp)
             .clip(shape)
             .then(
-                if (isSelected) Modifier.background(NebulaBrush)
+                if (isSelected) Modifier.background(colors.primaryContainer)
                 else Modifier
-                    .background(Neutral100)
-                    .border(1.dp, Neutral200, shape)
+                    .background(colors.surfaceVariant)
+                    .border(1.dp, colors.outlineVariant, shape)
             )
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp),
@@ -273,7 +266,7 @@ private fun FilterChipItem(
             fontFamily = EduMindFontFamily,
             fontSize = 13.sp,
             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-            color = if (isSelected) Color.White else Neutral700
+            color = if (isSelected) colors.onPrimaryContainer else colors.onSurfaceVariant
         )
     }
 }
@@ -284,16 +277,17 @@ private fun FilterRatingChipItem(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(18.dp)
     Box(
         modifier = Modifier
             .height(36.dp)
             .clip(shape)
             .then(
-                if (isSelected) Modifier.background(NebulaBrush)
+                if (isSelected) Modifier.background(colors.primaryContainer)
                 else Modifier
-                    .background(Neutral100)
-                    .border(1.dp, Neutral200, shape)
+                    .background(colors.surfaceVariant)
+                    .border(1.dp, colors.outlineVariant, shape)
             )
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp),
@@ -303,7 +297,7 @@ private fun FilterRatingChipItem(
             Icon(
                 imageVector = Icons.Default.Star,
                 contentDescription = null,
-                tint = if (isSelected) Color(0xFFFDE047) else Warning600,
+                tint = if (isSelected) colors.onPrimaryContainer else Warning600,
                 modifier = Modifier.size(14.dp)
             )
             Spacer(modifier = Modifier.width(4.dp))
@@ -312,7 +306,7 @@ private fun FilterRatingChipItem(
                 fontFamily = EduMindFontFamily,
                 fontSize = 13.sp,
                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                color = if (isSelected) Color.White else Neutral700
+                color = if (isSelected) colors.onPrimaryContainer else colors.onSurfaceVariant
             )
         }
     }
@@ -324,6 +318,7 @@ private fun SortRadioRow(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(10.dp)
     Row(
         modifier = Modifier
@@ -331,11 +326,11 @@ private fun SortRadioRow(
             .clip(shape)
             .then(
                 if (isSelected) Modifier
-                    .background(Primary50)
-                    .border(1.dp, Primary200, shape)
+                    .background(colors.primaryContainer)
+                    .border(1.dp, colors.primary.copy(alpha = 0.3f), shape)
                 else Modifier
-                    .background(Color.White)
-                    .border(1.dp, Neutral200, shape)
+                    .background(colors.surface)
+                    .border(1.dp, colors.outlineVariant, shape)
             )
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -345,7 +340,7 @@ private fun SortRadioRow(
             modifier = Modifier
                 .size(20.dp)
                 .clip(CircleShape)
-                .border(2.dp, if (isSelected) Primary600 else Neutral300, CircleShape),
+                .border(2.dp, if (isSelected) Primary600 else colors.outline, CircleShape),
             contentAlignment = Alignment.Center
         ) {
             if (isSelected) {
@@ -363,7 +358,7 @@ private fun SortRadioRow(
             fontFamily = EduMindFontFamily,
             fontSize = 14.sp,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-            color = if (isSelected) Primary700 else Neutral800
+            color = if (isSelected) colors.onPrimaryContainer else colors.onSurface
         )
     }
 }

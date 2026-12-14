@@ -20,14 +20,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.edumind.app.ui.common.SkeletonBox
-import com.edumind.app.ui.theme.BgCanvasMobile
 
 /**
  * Skeleton Loading cho M-06 Trang chủ.
@@ -37,16 +36,17 @@ import com.edumind.app.ui.theme.BgCanvasMobile
 fun HomeSkeleton(
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(BgCanvasMobile)
+            .background(colors.background)
     ) {
         // 1. Header & Search Bar cố định (Fixed Header bg-white/90 border-b)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color.White.copy(alpha = 0.95f))
+                .background(colors.surface.copy(alpha = 0.95f))
                 .statusBarsPadding()
         ) {
             // Header cố định: Avatar 40dp + 2 dòng text + Chuông 40dp
@@ -87,7 +87,7 @@ fun HomeSkeleton(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(1.dp)
-                    .background(Color(0xFFF5F5F5))
+                    .background(colors.surfaceVariant)
             )
 
             // Search Bar Skeleton: Bo tròn capsule 22dp, cao 44dp (h-11 rounded-[22px])
@@ -109,7 +109,7 @@ fun HomeSkeleton(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(1.dp)
-                    .background(Color(0xFFF5F5F5))
+                    .background(colors.surfaceVariant)
             )
         }
 
@@ -290,11 +290,12 @@ fun HomeSkeleton(
  */
 @Composable
 private fun CourseCardSkeletonItem(modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
-            .background(Color.White)
-            .border(1.dp, Color(0xFFE5E5E5).copy(alpha = 0.5f), RoundedCornerShape(16.dp))
+            .background(colors.surface)
+            .border(1.dp, colors.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
     ) {
         Column {
             // Thumbnail 16:9

@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,10 +44,7 @@ import androidx.compose.ui.unit.sp
 import com.edumind.app.ui.theme.EduMindFontFamily
 import com.edumind.app.ui.theme.Error600
 import com.edumind.app.ui.theme.NebulaBrush
-import com.edumind.app.ui.theme.Neutral200
-import com.edumind.app.ui.theme.Neutral400
 import com.edumind.app.ui.theme.Primary600
-import com.edumind.app.ui.theme.Primary700
 
 /**
  * Sticky Compact Header hiển thị khi người dùng cuộn màn hình lên.
@@ -63,9 +61,10 @@ fun HomeStickyHeader(
     onNotificationClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
     Surface(
         modifier = modifier.fillMaxWidth(),
-        color = Color.White.copy(alpha = 0.98f),
+        color = colors.surface.copy(alpha = 0.98f),
         shape = RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp),
         shadowElevation = 4.dp
     ) {
@@ -83,8 +82,8 @@ fun HomeStickyHeader(
                     .weight(0.65f)
                     .height(38.dp)
                     .clip(RoundedCornerShape(19.dp))
-                    .background(Color(0xFFFAFAFA))
-                    .border(1.dp, Neutral200, RoundedCornerShape(19.dp))
+                    .background(colors.surfaceVariant)
+                    .border(1.dp, colors.outlineVariant, RoundedCornerShape(19.dp))
                     .clickable(onClick = onSearchClick)
                     .padding(horizontal = 10.dp),
                 contentAlignment = Alignment.CenterStart
@@ -101,7 +100,7 @@ fun HomeStickyHeader(
                         text = "Tìm kiếm khóa học...",
                         fontFamily = EduMindFontFamily,
                         fontSize = 12.sp,
-                        color = Neutral400,
+                        color = colors.onSurfaceVariant.copy(alpha = 0.5f),
                         maxLines = 1
                     )
                 }
@@ -121,7 +120,7 @@ fun HomeStickyHeader(
                             )
                         )
                     )
-                    .border(1.dp, Color(0xFFE9D5FF), RoundedCornerShape(18.dp))
+                    .border(1.dp, colors.primary.copy(alpha = 0.3f), RoundedCornerShape(18.dp))
                     .clickable(onClick = onAiChatClick)
                     .padding(horizontal = 10.dp),
                 contentAlignment = Alignment.Center
@@ -139,7 +138,7 @@ fun HomeStickyHeader(
                         fontFamily = EduMindFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.sp,
-                        color = Primary700
+                        color = colors.primary
                     )
                 }
             }

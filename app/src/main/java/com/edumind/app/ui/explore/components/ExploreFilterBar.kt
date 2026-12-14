@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -33,14 +34,7 @@ import com.edumind.app.R
 import com.edumind.app.ui.explore.SortOption
 import com.edumind.app.ui.theme.EduMindFontFamily
 import com.edumind.app.ui.theme.NebulaBrush
-import com.edumind.app.ui.theme.Neutral200
-import com.edumind.app.ui.theme.Neutral50
-import com.edumind.app.ui.theme.Neutral500
-import com.edumind.app.ui.theme.Neutral600
-import com.edumind.app.ui.theme.Neutral700
-import com.edumind.app.ui.theme.Primary50
 import com.edumind.app.ui.theme.Primary500
-import com.edumind.app.ui.theme.Primary700
 
 @Composable
 fun ExploreFilterBar(
@@ -51,6 +45,7 @@ fun ExploreFilterBar(
     onToggleSort: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -64,7 +59,7 @@ fun ExploreFilterBar(
             fontSize = 12.sp,
             lineHeight = 16.sp,
             fontWeight = FontWeight.SemiBold,
-            color = Neutral500
+            color = colors.onSurfaceVariant.copy(alpha = 0.75f)
         )
 
         Row(
@@ -72,9 +67,9 @@ fun ExploreFilterBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             val isFilterActive = activeFilterCount > 0
-            val filterBorderColor = if (isFilterActive) Primary500 else Neutral200
-            val filterBgColor = if (isFilterActive) Primary50 else Neutral50
-            val filterTextColor = if (isFilterActive) Primary700 else Neutral700
+            val filterBorderColor = if (isFilterActive) Primary500 else colors.outlineVariant
+            val filterBgColor = if (isFilterActive) colors.primaryContainer else colors.surfaceVariant
+            val filterTextColor = if (isFilterActive) colors.onPrimaryContainer else colors.onSurfaceVariant
 
             Row(
                 modifier = Modifier
@@ -133,8 +128,8 @@ fun ExploreFilterBar(
                 modifier = Modifier
                     .height(32.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Neutral50)
-                    .border(1.dp, Neutral200, RoundedCornerShape(12.dp))
+                    .background(colors.surfaceVariant)
+                    .border(1.dp, colors.outlineVariant, RoundedCornerShape(12.dp))
                     .clickable(onClick = onToggleSort)
                     .padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -142,7 +137,7 @@ fun ExploreFilterBar(
                 Icon(
                     painter = painterResource(id = R.drawable.ic_arrows_sort),
                     contentDescription = null,
-                    tint = Neutral600,
+                    tint = colors.onSurfaceVariant.copy(alpha = 0.9f),
                     modifier = Modifier.size(14.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
@@ -156,7 +151,7 @@ fun ExploreFilterBar(
                     fontFamily = EduMindFontFamily,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
-                    color = Neutral700
+                    color = colors.onSurfaceVariant
                 )
             }
         }
