@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -43,7 +44,7 @@ fun LoadingOverlay(
                 )
                 if (!message.isNullOrBlank()) {
                     Spacer(modifier = Modifier.height(12.dp))
-                    Text(text = message, color = Color.White, fontSize = 14.sp)
+                    Text(text = message, color = MaterialTheme.colorScheme.onPrimary, fontSize = 14.sp)
                 }
             }
         }

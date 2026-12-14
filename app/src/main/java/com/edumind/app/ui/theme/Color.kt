@@ -45,6 +45,15 @@ val NebulaTextBrush = Brush.linearGradient(
     colors = listOf(Color(0xFF2563EB), Color(0xFF7C3AED), Color(0xFFDB2777))
 )
 
+internal val NebulaDeepPink = Color(0xFFDB2777)
+internal val NebulaLightPink = Color(0xFFF472B6)
+internal val NebulaSoftPink = Color(0xFFF9A8D4)
+internal val ShieldBlue = Color(0xFF1E3A8A)
+internal val ShieldHighlight = Color(0xFF93C5FD)
+internal val IllustrationFrame = Color(0xFF1E1B4B)
+internal val IllustrationDisplay = Color(0xFF0F0D2E)
+internal val IllustrationTrack = Color(0xFF334155)
+
 // Semantic Colors (Trạng thái hệ thống)
 val Success700 = Color(0xFF15803D)
 val Success600 = Color(0xFF16A34A)
@@ -81,6 +90,7 @@ val Neutral50  = Color(0xFFFAFAFA)
 val White      = Color(0xFFFFFFFF)
 
 // Canvas & Special Backgrounds
+internal val QrCodeBackground = White
 val BgCanvasMobile = Color(0xFFFAFAFA)
 val BgChatAi       = Color(0xFFF5F3FF)
 val BgOverlay      = Color(0x80000000)

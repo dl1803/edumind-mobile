@@ -21,7 +21,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Snackbar
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -49,21 +49,13 @@ import com.edumind.app.data.model.response.ExerciseDto
 import com.edumind.app.data.model.response.ExerciseQuestionDto
 import com.edumind.app.data.model.response.ExerciseQuestionType
 import com.edumind.app.data.model.response.QuizOptionDto
+import com.edumind.app.ui.common.EduMindSnackbar
 import com.edumind.app.ui.common.ErrorView
 import com.edumind.app.ui.common.LoadingOverlay
 import com.edumind.app.ui.common.SkeletonBox
 import com.edumind.app.ui.common.SkeletonLines
 import com.edumind.app.ui.theme.EduMindFontFamily
-import com.edumind.app.ui.theme.Error600
-import com.edumind.app.ui.theme.Neutral100
-import com.edumind.app.ui.theme.Neutral50
-import com.edumind.app.ui.theme.Neutral500
-import com.edumind.app.ui.theme.Neutral600
-import com.edumind.app.ui.theme.Neutral700
-import com.edumind.app.ui.theme.Neutral800
-import com.edumind.app.ui.theme.Neutral950
-import com.edumind.app.ui.theme.Primary300
-import com.edumind.app.ui.theme.Primary700
+import com.edumind.app.ui.theme.EduMindTheme
 
 private val ExerciseSnackbarBottomOffset = 88.dp
 
@@ -113,6 +105,7 @@ fun ExerciseScreenContent(
     onRetrySubmit: () -> Unit = {},
     onSubmitErrorShown: () -> Unit = {}
 ) {
+    val colors = MaterialTheme.colorScheme
     var isLeaveDialogVisible by rememberSaveable { mutableStateOf(false) }
     var isSubmitConfirmDialogVisible by rememberSaveable { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -162,13 +155,13 @@ fun ExerciseScreenContent(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Neutral50)
+                .background(colors.background)
         ) {
             ExerciseTopBar(
                 title = inProgressState?.exercise?.headerTitle(),
                 subtitle = inProgressState?.exercise?.summaryText(),
                 showDivider = isInProgress,
-                containerColor = if (isInProgress) Color.White else Neutral50,
+                containerColor = if (isInProgress) colors.surface else colors.background,
                 remainingSeconds = if (isInProgress) remainingSeconds else null,
                 onBackClick = if (isInProgress) {
                     { if (!isBackLocked) isLeaveDialogVisible = true }
@@ -224,13 +217,7 @@ fun ExerciseScreenContent(
                 .navigationBarsPadding()
                 .padding(bottom = ExerciseSnackbarBottomOffset)
         ) { data ->
-            Snackbar(
-                snackbarData = data,
-                shape = RoundedCornerShape(8.dp),
-                containerColor = Neutral800,
-                contentColor = Color.White,
-                actionColor = Primary300
-            )
+            EduMindSnackbar(data)
         }
     }
 
@@ -286,6 +273,7 @@ private fun ExerciseTopBar(
     remainingSeconds: Int?,
     onBackClick: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     Column(modifier = Modifier.fillMaxWidth().background(containerColor)) {
         Row(
             modifier = Modifier
@@ -302,7 +290,7 @@ private fun ExerciseTopBar(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "Quay lại",
-                    tint = Neutral700,
+                    tint = colors.onSurfaceVariant,
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -317,7 +305,7 @@ private fun ExerciseTopBar(
                         fontSize = 16.sp,
                         lineHeight = 22.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Neutral950,
+                        color = colors.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -329,7 +317,7 @@ private fun ExerciseTopBar(
                             fontSize = 12.sp,
                             lineHeight = 16.sp,
                             fontWeight = FontWeight.Medium,
-                            color = Neutral500,
+                            color = colors.onSurfaceVariant.copy(alpha = 0.8f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -341,7 +329,7 @@ private fun ExerciseTopBar(
             }
         }
         if (showDivider) {
-            HorizontalDivider(color = Neutral100)
+            HorizontalDivider(color = colors.surfaceVariant)
         }
     }
 }
@@ -415,68 +403,26 @@ private val previewExercise = ExerciseDto(
 @Preview(showBackground = true, widthDp = 412, heightDp = 890)
 @Composable
 private fun ExerciseIntroPreview() {
-    ExerciseScreenContent(
-        state = ExerciseUiState.Intro(previewExercise),
-        onBackClick = {},
-        onRetry = {},
-        onStart = {},
-        onSelectSingle = { _, _ -> },
-        onToggleMultiple = { _, _ -> },
-        onEssayChange = { _, _ -> },
-        onPrevious = {},
-        onNext = {},
-        onGoTo = {}
-    )
+    EduMindTheme {
+        ExerciseScreenContent(
+            state = ExerciseUiState.Intro(previewExercise),
+            onBackClick = {},
+            onRetry = {},
+            onStart = {},
+            onSelectSingle = { _, _ -> },
+            onToggleMultiple = { _, _ -> },
+            onEssayChange = { _, _ -> },
+            onPrevious = {},
+            onNext = {},
+            onGoTo = {}
+        )
+    }
 }
 
 @Preview(showBackground = true, widthDp = 412, heightDp = 890)
 @Composable
 private fun ExerciseQuestionSingleChoicePreview() {
-    ExerciseScreenContent(
-        state = ExerciseUiState.InProgress(
-            exercise = previewExercise,
-            currentIndex = 0,
-            answers = mapOf("q1" to ExerciseAnswer(selectedKeys = setOf("B"))),
-            startedAtMs = 0L
-        ),
-        onBackClick = {},
-        onRetry = {},
-        onStart = {},
-        onSelectSingle = { _, _ -> },
-        onToggleMultiple = { _, _ -> },
-        onEssayChange = { _, _ -> },
-        onPrevious = {},
-        onNext = {},
-        onGoTo = {}
-    )
-}
-
-@Preview(showBackground = true, widthDp = 412, heightDp = 890)
-@Composable
-private fun ExerciseQuestionEssayPreview() {
-    ExerciseScreenContent(
-        state = ExerciseUiState.InProgress(
-            exercise = previewExercise,
-            currentIndex = 1,
-            answers = mapOf("q2" to ExerciseAnswer(essayText = "Tuple bất biến")),
-            startedAtMs = 0L
-        ),
-        onBackClick = {},
-        onRetry = {},
-        onStart = {},
-        onSelectSingle = { _, _ -> },
-        onToggleMultiple = { _, _ -> },
-        onEssayChange = { _, _ -> },
-        onPrevious = {},
-        onNext = {},
-        onGoTo = {}
-    )
-}
-
-@Preview(showBackground = true, widthDp = 412, heightDp = 890)
-@Composable
-private fun ExerciseQuestionGridSheetPreview() {
-    Box(modifier = Modifier.fillMaxSize()) {
+    EduMindTheme {
         ExerciseScreenContent(
             state = ExerciseUiState.InProgress(
                 exercise = previewExercise,
@@ -494,27 +440,78 @@ private fun ExerciseQuestionGridSheetPreview() {
             onNext = {},
             onGoTo = {}
         )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.45f)),
-            contentAlignment = Alignment.BottomCenter
-        ) {
-            Surface(
-                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-                color = Color.White
+    }
+}
+
+@Preview(showBackground = true, widthDp = 412, heightDp = 890)
+@Composable
+private fun ExerciseQuestionEssayPreview() {
+    EduMindTheme {
+        ExerciseScreenContent(
+            state = ExerciseUiState.InProgress(
+                exercise = previewExercise,
+                currentIndex = 1,
+                answers = mapOf("q2" to ExerciseAnswer(essayText = "Tuple bất biến")),
+                startedAtMs = 0L
+            ),
+            onBackClick = {},
+            onRetry = {},
+            onStart = {},
+            onSelectSingle = { _, _ -> },
+            onToggleMultiple = { _, _ -> },
+            onEssayChange = { _, _ -> },
+            onPrevious = {},
+            onNext = {},
+            onGoTo = {}
+        )
+    }
+}
+
+@Preview(showBackground = true, widthDp = 412, heightDp = 890)
+@Composable
+private fun ExerciseQuestionGridSheetPreview() {
+    EduMindTheme {
+        val colors = MaterialTheme.colorScheme
+        Box(modifier = Modifier.fillMaxSize()) {
+            ExerciseScreenContent(
+                state = ExerciseUiState.InProgress(
+                    exercise = previewExercise,
+                    currentIndex = 0,
+                    answers = mapOf("q1" to ExerciseAnswer(selectedKeys = setOf("B"))),
+                    startedAtMs = 0L
+                ),
+                onBackClick = {},
+                onRetry = {},
+                onStart = {},
+                onSelectSingle = { _, _ -> },
+                onToggleMultiple = { _, _ -> },
+                onEssayChange = { _, _ -> },
+                onPrevious = {},
+                onNext = {},
+                onGoTo = {}
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(colors.scrim.copy(alpha = 0.45f)),
+                contentAlignment = Alignment.BottomCenter
             ) {
-                ExerciseQuestionGridBody(
-                    state = ExerciseUiState.InProgress(
-                        exercise = previewExercise,
-                        currentIndex = 0,
-                        answers = mapOf("q1" to ExerciseAnswer(selectedKeys = setOf("B"))),
-                        startedAtMs = 0L
-                    ),
-                    onSelect = {},
-                    onSubmit = {},
-                    modifier = Modifier.fillMaxHeight(0.72f)
-                )
+                Surface(
+                    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                    color = colors.surface
+                ) {
+                    ExerciseQuestionGridBody(
+                        state = ExerciseUiState.InProgress(
+                            exercise = previewExercise,
+                            currentIndex = 0,
+                            answers = mapOf("q1" to ExerciseAnswer(selectedKeys = setOf("B"))),
+                            startedAtMs = 0L
+                        ),
+                        onSelect = {},
+                        onSubmit = {},
+                        modifier = Modifier.fillMaxHeight(0.72f)
+                    )
+                }
             }
         }
     }
@@ -523,37 +520,40 @@ private fun ExerciseQuestionGridSheetPreview() {
 @Preview(showBackground = true, widthDp = 412, heightDp = 890)
 @Composable
 private fun ExerciseSubmitConfirmDialogPreview() {
-    Box(modifier = Modifier.fillMaxSize()) {
-        ExerciseScreenContent(
-            state = ExerciseUiState.InProgress(
-                exercise = previewExercise,
-                currentIndex = 0,
-                answers = mapOf("q1" to ExerciseAnswer(selectedKeys = setOf("B"))),
-                startedAtMs = 0L
-            ),
-            onBackClick = {},
-            onRetry = {},
-            onStart = {},
-            onSelectSingle = { _, _ -> },
-            onToggleMultiple = { _, _ -> },
-            onEssayChange = { _, _ -> },
-            onPrevious = {},
-            onNext = {},
-            onGoTo = {}
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.45f))
-                .padding(24.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            ExerciseSubmitConfirmCard(
-                unansweredCount = 4,
-                unansweredListText = "Câu 07, Câu 08, Câu 09, Câu 10",
-                onConfirm = {},
-                onDismiss = {}
+    EduMindTheme {
+        val colors = MaterialTheme.colorScheme
+        Box(modifier = Modifier.fillMaxSize()) {
+            ExerciseScreenContent(
+                state = ExerciseUiState.InProgress(
+                    exercise = previewExercise,
+                    currentIndex = 0,
+                    answers = mapOf("q1" to ExerciseAnswer(selectedKeys = setOf("B"))),
+                    startedAtMs = 0L
+                ),
+                onBackClick = {},
+                onRetry = {},
+                onStart = {},
+                onSelectSingle = { _, _ -> },
+                onToggleMultiple = { _, _ -> },
+                onEssayChange = { _, _ -> },
+                onPrevious = {},
+                onNext = {},
+                onGoTo = {}
             )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(colors.scrim.copy(alpha = 0.45f))
+                    .padding(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                ExerciseSubmitConfirmCard(
+                    unansweredCount = 4,
+                    unansweredListText = "Câu 07, Câu 08, Câu 09, Câu 10",
+                    onConfirm = {},
+                    onDismiss = {}
+                )
+            }
         }
     }
 }
@@ -561,34 +561,37 @@ private fun ExerciseSubmitConfirmDialogPreview() {
 @Preview(showBackground = true, widthDp = 412, heightDp = 890)
 @Composable
 private fun ExerciseTimeOutDialogPreview() {
-    Box(modifier = Modifier.fillMaxSize()) {
-        ExerciseScreenContent(
-            state = ExerciseUiState.InProgress(
-                exercise = previewExercise,
-                currentIndex = 0,
-                answers = mapOf("q1" to ExerciseAnswer(selectedKeys = setOf("B"))),
-                startedAtMs = 0L
-            ),
-            onBackClick = {},
-            onRetry = {},
-            onStart = {},
-            onSelectSingle = { _, _ -> },
-            onToggleMultiple = { _, _ -> },
-            onEssayChange = { _, _ -> },
-            onPrevious = {},
-            onNext = {},
-            onGoTo = {}
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.45f))
-                .padding(24.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            ExerciseTimeOutCard(
-                onViewResult = {}
+    EduMindTheme {
+        val colors = MaterialTheme.colorScheme
+        Box(modifier = Modifier.fillMaxSize()) {
+            ExerciseScreenContent(
+                state = ExerciseUiState.InProgress(
+                    exercise = previewExercise,
+                    currentIndex = 0,
+                    answers = mapOf("q1" to ExerciseAnswer(selectedKeys = setOf("B"))),
+                    startedAtMs = 0L
+                ),
+                onBackClick = {},
+                onRetry = {},
+                onStart = {},
+                onSelectSingle = { _, _ -> },
+                onToggleMultiple = { _, _ -> },
+                onEssayChange = { _, _ -> },
+                onPrevious = {},
+                onNext = {},
+                onGoTo = {}
             )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(colors.scrim.copy(alpha = 0.45f))
+                    .padding(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                ExerciseTimeOutCard(
+                    onViewResult = {}
+                )
+            }
         }
     }
 }
@@ -596,14 +599,48 @@ private fun ExerciseTimeOutDialogPreview() {
 @Preview(showBackground = true, widthDp = 412, heightDp = 890)
 @Composable
 private fun ExerciseLeaveConfirmDialogPreview() {
-    Box(modifier = Modifier.fillMaxSize()) {
+    EduMindTheme {
+        val colors = MaterialTheme.colorScheme
+        Box(modifier = Modifier.fillMaxSize()) {
+            ExerciseScreenContent(
+                state = ExerciseUiState.InProgress(
+                    exercise = previewExercise,
+                    currentIndex = 0,
+                    answers = mapOf("q1" to ExerciseAnswer(selectedKeys = setOf("B"))),
+                    startedAtMs = 0L
+                ),
+                onBackClick = {},
+                onRetry = {},
+                onStart = {},
+                onSelectSingle = { _, _ -> },
+                onToggleMultiple = { _, _ -> },
+                onEssayChange = { _, _ -> },
+                onPrevious = {},
+                onNext = {},
+                onGoTo = {}
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(colors.scrim.copy(alpha = 0.45f))
+                    .padding(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                ExerciseLeaveConfirmCard(
+                    onConfirmLeave = {},
+                    onDismiss = {}
+                )
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 412, heightDp = 890)
+@Composable
+private fun ExerciseLoadingPreview() {
+    EduMindTheme {
         ExerciseScreenContent(
-            state = ExerciseUiState.InProgress(
-                exercise = previewExercise,
-                currentIndex = 0,
-                answers = mapOf("q1" to ExerciseAnswer(selectedKeys = setOf("B"))),
-                startedAtMs = 0L
-            ),
+            state = ExerciseUiState.Loading,
             onBackClick = {},
             onRetry = {},
             onStart = {},
@@ -614,51 +651,24 @@ private fun ExerciseLeaveConfirmDialogPreview() {
             onNext = {},
             onGoTo = {}
         )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.45f))
-                .padding(24.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            ExerciseLeaveConfirmCard(
-                onConfirmLeave = {},
-                onDismiss = {}
-            )
-        }
     }
 }
 
 @Preview(showBackground = true, widthDp = 412, heightDp = 890)
 @Composable
-private fun ExerciseLoadingPreview() {
-    ExerciseScreenContent(
-        state = ExerciseUiState.Loading,
-        onBackClick = {},
-        onRetry = {},
-        onStart = {},
-        onSelectSingle = { _, _ -> },
-        onToggleMultiple = { _, _ -> },
-        onEssayChange = { _, _ -> },
-        onPrevious = {},
-        onNext = {},
-        onGoTo = {}
-    )
-}
-
-@Preview(showBackground = true, widthDp = 412, heightDp = 890)
-@Composable
 private fun ExerciseErrorPreview() {
-    ExerciseScreenContent(
-        state = ExerciseUiState.Error("Không thể tải bài tập. Vui lòng thử lại."),
-        onBackClick = {},
-        onRetry = {},
-        onStart = {},
-        onSelectSingle = { _, _ -> },
-        onToggleMultiple = { _, _ -> },
-        onEssayChange = { _, _ -> },
-        onPrevious = {},
-        onNext = {},
-        onGoTo = {}
-    )
+    EduMindTheme {
+        ExerciseScreenContent(
+            state = ExerciseUiState.Error("Không thể tải bài tập. Vui lòng thử lại."),
+            onBackClick = {},
+            onRetry = {},
+            onStart = {},
+            onSelectSingle = { _, _ -> },
+            onToggleMultiple = { _, _ -> },
+            onEssayChange = { _, _ -> },
+            onPrevious = {},
+            onNext = {},
+            onGoTo = {}
+        )
+    }
 }

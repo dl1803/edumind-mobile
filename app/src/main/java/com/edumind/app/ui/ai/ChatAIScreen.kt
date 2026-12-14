@@ -78,27 +78,9 @@ import com.edumind.app.ui.common.OfflineBanner
 import com.edumind.app.ui.common.SkeletonLines
 import com.edumind.app.ui.theme.EduMindFontFamily
 import com.edumind.app.ui.theme.EduMindTheme
-import com.edumind.app.ui.theme.Error200
-import com.edumind.app.ui.theme.Error50
-import com.edumind.app.ui.theme.Error600
-import com.edumind.app.ui.theme.Error700
 import com.edumind.app.ui.theme.NebulaGradient
 import com.edumind.app.ui.theme.NebulaPurple
-import com.edumind.app.ui.theme.Neutral100
-import com.edumind.app.ui.theme.Neutral200
-import com.edumind.app.ui.theme.Neutral300
-import com.edumind.app.ui.theme.Neutral400
-import com.edumind.app.ui.theme.Neutral500
-import com.edumind.app.ui.theme.Neutral600
-import com.edumind.app.ui.theme.Neutral700
-import com.edumind.app.ui.theme.Neutral900
-import com.edumind.app.ui.theme.Neutral950
-import com.edumind.app.ui.theme.Primary200
-import com.edumind.app.ui.theme.Primary400
-import com.edumind.app.ui.theme.Primary50
-import com.edumind.app.ui.theme.Primary700
-import com.edumind.app.ui.theme.Success100
-import com.edumind.app.ui.theme.Success600
+import com.edumind.app.ui.theme.eduMindColors
 
 private const val SHEET_HEIGHT_FRACTION = 0.94f
 private const val TYPING_ITEM_KEY = "typing"
@@ -118,6 +100,7 @@ fun ChatAIScreen(
     onFeedback: (String, AiFeedback) -> Unit = { _, _ -> },
     onRetryHistory: () -> Unit = {}
 ) {
+    val colors = MaterialTheme.colorScheme
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
@@ -125,7 +108,7 @@ fun ChatAIScreen(
         sheetState = sheetState,
         shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
         containerColor = Color.Transparent,
-        scrimColor = Color.Black.copy(alpha = 0.65f),
+        scrimColor = colors.scrim.copy(alpha = 0.65f),
         dragHandle = null
     ) {
         ChatAISheetContent(
@@ -161,6 +144,7 @@ fun ChatAISheetContent(
     onFeedback: (String, AiFeedback) -> Unit = { _, _ -> },
     onRetryHistory: () -> Unit = {}
 ) {
+    val colors = MaterialTheme.colorScheme
     Box(
         modifier = modifier,
         contentAlignment = Alignment.TopCenter
@@ -170,8 +154,8 @@ fun ChatAISheetContent(
                 .fillMaxSize()
                 .padding(top = 28.dp)
                 .clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
-                .background(Color.White)
-                .border(1.dp, Primary200.copy(alpha = 0.8f), RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
+                .background(colors.surface)
+                .border(1.dp, colors.primary.copy(alpha = 0.8f), RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
         ) {
             Spacer(modifier = Modifier.height(18.dp))
             ChatHeader(
@@ -188,7 +172,7 @@ fun ChatAISheetContent(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .background(Color.White)
+                    .background(colors.surface)
             ) {
                 when {
                     state.isHistoryLoading && state.messages.isEmpty() -> {
@@ -245,7 +229,7 @@ fun ChatAISheetContent(
                 .shadow(elevation = 12.dp, shape = CircleShape, spotColor = NebulaPurple)
                 .clip(CircleShape)
                 .background(NebulaGradient)
-                .border(4.dp, Color.White, CircleShape)
+                .border(4.dp, colors.surface, CircleShape)
                 .clickable(
                     onClickLabel = "Đóng modal quay về bài giảng",
                     role = Role.Button,
@@ -256,7 +240,7 @@ fun ChatAISheetContent(
             Icon(
                 imageVector = Icons.Default.AutoAwesome,
                 contentDescription = "Đóng modal quay về bài giảng",
-                tint = Color.White,
+                tint = colors.onPrimary,
                 modifier = Modifier.size(24.dp)
             )
         }
@@ -269,11 +253,13 @@ private fun ChatHeader(
     dailyLimit: Int,
     isQuotaExceeded: Boolean
 ) {
-    val badgeBg = if (isQuotaExceeded) Error50 else Primary50
-    val badgeBorder = if (isQuotaExceeded) Error200 else Primary200
-    val badgeText = if (isQuotaExceeded) Error700 else Primary700
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.eduMindColors
+    val badgeBg = if (isQuotaExceeded) palette.failure.container else colors.primaryContainer.copy(alpha = 0.5f)
+    val badgeBorder = if (isQuotaExceeded) palette.failure.solid else colors.primary.copy(alpha = 0.35f)
+    val badgeText = if (isQuotaExceeded) palette.failure.onContainer else colors.onPrimaryContainer
 
-    Column(modifier = Modifier.fillMaxWidth().background(Color.White)) {
+    Column(modifier = Modifier.fillMaxWidth().background(colors.surface)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -291,14 +277,14 @@ private fun ChatHeader(
                     fontSize = 16.sp,
                     lineHeight = 22.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Neutral950
+                    color = colors.onSurface
                 )
                 Box(
                     modifier = Modifier
                         .size(10.dp)
                         .clip(CircleShape)
-                        .background(Success600)
-                        .border(2.dp, Success100, CircleShape)
+                        .background(palette.success.solid)
+                        .border(2.dp, palette.success.container, CircleShape)
                 )
             }
 
@@ -323,7 +309,7 @@ private fun ChatHeader(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(1.dp)
-                .background(Neutral200)
+                .background(colors.outlineVariant)
         )
     }
 }
@@ -347,6 +333,8 @@ private fun HistoryErrorState(
     message: String,
     onRetry: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.eduMindColors
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -357,14 +345,14 @@ private fun HistoryErrorState(
         Icon(
             imageVector = Icons.Default.ErrorOutline,
             contentDescription = null,
-            tint = Error600,
+            tint = palette.failure.onContainer,
             modifier = Modifier.size(32.dp)
         )
         Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = message,
             style = MaterialTheme.typography.bodyMedium,
-            color = Neutral700,
+            color = colors.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
         Spacer(modifier = Modifier.height(12.dp))
@@ -376,6 +364,7 @@ private fun HistoryErrorState(
 
 @Composable
 private fun EmptyQuotaExceededState() {
+    val colors = MaterialTheme.colorScheme
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -388,14 +377,14 @@ private fun EmptyQuotaExceededState() {
         Text(
             text = "Bạn đã dùng hết lượt hỏi AI hôm nay.",
             style = MaterialTheme.typography.titleMedium,
-            color = Neutral900,
+            color = colors.onSurface,
             textAlign = TextAlign.Center
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = "Lượt hỏi sẽ tự động làm mới lúc 00:00.",
             style = MaterialTheme.typography.bodySmall,
-            color = Neutral600,
+            color = colors.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
     }
@@ -403,17 +392,18 @@ private fun EmptyQuotaExceededState() {
 
 @Composable
 private fun DormantAiSparklesIcon(modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
     Canvas(modifier = modifier.size(width = 96.dp, height = 60.dp)) {
         val w = size.width
         val h = size.height
 
         drawOval(
-            color = Neutral200.copy(alpha = 0.55f),
+            color = colors.outlineVariant.copy(alpha = 0.55f),
             topLeft = Offset(w * 0.08f, h * 0.72f),
             size = Size(w * 0.84f, h * 0.24f)
         )
         drawOval(
-            color = Neutral300.copy(alpha = 0.35f),
+            color = colors.outline.copy(alpha = 0.35f),
             topLeft = Offset(w * 0.20f, h * 0.76f),
             size = Size(w * 0.60f, h * 0.14f)
         )
@@ -421,19 +411,19 @@ private fun DormantAiSparklesIcon(modifier: Modifier = Modifier) {
         drawFourPointStar(
             center = Offset(w * 0.44f, h * 0.64f),
             radius = 15.dp.toPx(),
-            color = Neutral400,
+            color = colors.onSurfaceVariant.copy(alpha = 0.65f),
             rotationDeg = -18f
         )
         drawFourPointStar(
             center = Offset(w * 0.69f, h * 0.71f),
             radius = 10.dp.toPx(),
-            color = Neutral300,
+            color = colors.outline,
             rotationDeg = 24f
         )
         drawFourPointStar(
             center = Offset(w * 0.26f, h * 0.74f),
             radius = 7.dp.toPx(),
-            color = Neutral400.copy(alpha = 0.75f),
+            color = colors.onSurfaceVariant.copy(alpha = 0.75f),
             rotationDeg = -32f
         )
     }
@@ -465,6 +455,7 @@ private fun ChatEmptyState(
     showSuggestions: Boolean,
     onSuggestionClick: (String) -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -479,7 +470,7 @@ private fun ChatEmptyState(
             fontSize = 16.sp,
             lineHeight = 22.sp,
             fontWeight = FontWeight.Bold,
-            color = Neutral900
+            color = colors.onSurface
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
@@ -488,7 +479,7 @@ private fun ChatEmptyState(
             fontSize = 12.sp,
             lineHeight = 18.sp,
             fontWeight = FontWeight.Normal,
-            color = Neutral500,
+            color = colors.onSurfaceVariant.copy(alpha = 0.8f),
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = 12.dp)
         )
@@ -509,7 +500,7 @@ private fun ChatEmptyState(
                         fontSize = 10.sp,
                         lineHeight = 14.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Primary700
+                        color = colors.primary
                     )
                 }
 
@@ -529,12 +520,13 @@ private fun SuggestionCard(
     text: String,
     onClick: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(Primary50)
-            .border(1.dp, Primary200, RoundedCornerShape(12.dp))
+            .background(colors.primaryContainer.copy(alpha = 0.5f))
+            .border(1.dp, colors.primary.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
             .clickable(
                 onClickLabel = text,
                 role = Role.Button,
@@ -555,7 +547,7 @@ private fun SuggestionCard(
                 Icon(
                     imageVector = Icons.Default.Lightbulb,
                     contentDescription = null,
-                    tint = Primary700,
+                    tint = colors.onPrimaryContainer,
                     modifier = Modifier.size(16.dp)
                 )
                 Text(
@@ -564,13 +556,13 @@ private fun SuggestionCard(
                     fontSize = 12.sp,
                     lineHeight = 16.sp,
                     fontWeight = FontWeight.Medium,
-                    color = Neutral900
+                    color = colors.onSurface
                 )
             }
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                 contentDescription = null,
-                tint = Primary400,
+                tint = colors.secondary,
                 modifier = Modifier.size(12.dp)
             )
         }
@@ -635,14 +627,16 @@ private fun ChatMessageList(
 
 @Composable
 private fun QuotaExceededBanner(dailyLimit: Int) {
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.eduMindColors
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color.White)
+            .background(colors.surface)
             .padding(horizontal = 16.dp, vertical = 8.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(Error50)
-            .border(1.dp, Error200, RoundedCornerShape(12.dp))
+            .background(palette.failure.container)
+            .border(1.dp, palette.failure.solid, RoundedCornerShape(12.dp))
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -650,19 +644,19 @@ private fun QuotaExceededBanner(dailyLimit: Int) {
         Icon(
             imageVector = Icons.Default.WarningAmber,
             contentDescription = null,
-            tint = Error600,
+            tint = palette.failure.onContainer,
             modifier = Modifier.size(20.dp)
         )
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = "Bạn đã sử dụng hết lượt hỏi AI hôm nay ($dailyLimit/$dailyLimit câu)",
                 style = MaterialTheme.typography.bodyLarge,
-                color = Error700
+                color = palette.failure.onContainer
             )
             Text(
                 text = "Tự động làm mới vào 00:00 hằng ngày.",
                 style = MaterialTheme.typography.bodySmall,
-                color = Error700
+                color = palette.failure.onContainer
             )
         }
     }
@@ -681,6 +675,8 @@ private fun ChatInputBar(
     onInputChange: (String) -> Unit,
     onSend: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.eduMindColors
     val keyboardController = LocalSoftwareKeyboardController.current
     val totalSeconds = (currentPositionMs.coerceAtLeast(0L) / 1000).toInt()
     val minutes = totalSeconds / 60
@@ -697,14 +693,14 @@ private fun ChatInputBar(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color.White)
+            .background(colors.surface)
             .navigationBarsPadding()
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(1.dp)
-                .background(Neutral200)
+                .background(colors.outlineVariant)
         )
         Column(
             modifier = Modifier
@@ -715,8 +711,8 @@ private fun ChatInputBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(24.dp))
-                    .background(Neutral100)
-                    .border(1.dp, Neutral200, RoundedCornerShape(24.dp))
+                    .background(colors.surfaceVariant)
+                    .border(1.dp, colors.outlineVariant, RoundedCornerShape(24.dp))
                     .clickable(enabled = isInputEnabled) { keyboardController?.show() }
                     .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -725,7 +721,7 @@ private fun ChatInputBar(
                 Icon(
                     imageVector = Icons.Default.AccessTime,
                     contentDescription = null,
-                    tint = if (isInputEnabled) Primary700 else Neutral400,
+                    tint = if (isInputEnabled) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.65f),
                     modifier = Modifier.size(18.dp)
                 )
 
@@ -738,15 +734,15 @@ private fun ChatInputBar(
                         Text(
                             text = placeholderText,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = Neutral400
+                            color = colors.onSurfaceVariant.copy(alpha = 0.65f)
                         )
                     }
                     BasicTextField(
                         value = input,
                         onValueChange = onInputChange,
                         enabled = isInputEnabled,
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = Neutral900),
-                        cursorBrush = SolidColor(Primary700),
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.onSurface),
+                        cursorBrush = SolidColor(colors.primary),
                         maxLines = 3,
                         keyboardOptions = KeyboardOptions(
                             imeAction = ImeAction.Send,
@@ -768,7 +764,7 @@ private fun ChatInputBar(
                     modifier = Modifier
                         .size(34.dp)
                         .clip(CircleShape)
-                        .background(if (canSend) NebulaGradient else SolidColor(Neutral200))
+                        .background(if (canSend) NebulaGradient else SolidColor(colors.outlineVariant))
                         .clickable(
                             enabled = canSend,
                             onClickLabel = "Gửi câu hỏi",
@@ -783,7 +779,7 @@ private fun ChatInputBar(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.Send,
                         contentDescription = "Gửi câu hỏi",
-                        tint = if (canSend) Color.White else Neutral400,
+                        tint = if (canSend) colors.onPrimary else colors.onSurfaceVariant.copy(alpha = 0.65f),
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -800,7 +796,7 @@ private fun ChatInputBar(
                     Text(
                         text = "Tối thiểu 5 ký tự",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Neutral500
+                        color = colors.onSurfaceVariant.copy(alpha = 0.8f)
                     )
                 } else {
                     Spacer(modifier = Modifier.weight(1f))
@@ -808,7 +804,7 @@ private fun ChatInputBar(
                 Text(
                     text = "${input.length}/${ChatUiState.MAX_QUESTION_LENGTH}",
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (input.length >= ChatUiState.MAX_QUESTION_LENGTH) Error600 else Neutral500
+                    color = if (input.length >= ChatUiState.MAX_QUESTION_LENGTH) palette.failure.onContainer else colors.onSurfaceVariant.copy(alpha = 0.8f)
                 )
             }
         }
@@ -818,11 +814,12 @@ private fun ChatInputBar(
 @Preview(name = "M-13 AI Chat - Hội thoại, ngoài phạm vi & feedback", showBackground = true, heightDp = 680)
 @Composable
 private fun ChatAIScreenPreview() {
+    val colors = MaterialTheme.colorScheme
     EduMindTheme {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.75f))
+                .background(colors.scrim.copy(alpha = 0.75f))
                 .padding(horizontal = 8.dp, vertical = 12.dp)
         ) {
             ChatAISheetContent(
@@ -869,11 +866,12 @@ private fun ChatAIScreenPreview() {
 @Preview(name = "M-13 AI Chat - Trạng thái rỗng có gợi ý", showBackground = true, heightDp = 680)
 @Composable
 private fun ChatAIEmptyPreview() {
+    val colors = MaterialTheme.colorScheme
     EduMindTheme {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.75f))
+                .background(colors.scrim.copy(alpha = 0.75f))
                 .padding(horizontal = 8.dp, vertical = 12.dp)
         ) {
             ChatAISheetContent(
@@ -898,11 +896,12 @@ private fun ChatAIEmptyPreview() {
 @Preview(name = "M-13 AI Chat - Hết lượt", showBackground = true, heightDp = 680)
 @Composable
 private fun ChatAIQuotaExceededPreview() {
+    val colors = MaterialTheme.colorScheme
     EduMindTheme {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.75f))
+                .background(colors.scrim.copy(alpha = 0.75f))
                 .padding(horizontal = 8.dp, vertical = 12.dp)
         ) {
             ChatAISheetContent(
@@ -936,11 +935,12 @@ private fun ChatAIQuotaExceededPreview() {
 @Preview(name = "M-13 AI Chat - Offline", showBackground = true, heightDp = 680)
 @Composable
 private fun ChatAIOfflinePreview() {
+    val colors = MaterialTheme.colorScheme
     EduMindTheme {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.75f))
+                .background(colors.scrim.copy(alpha = 0.75f))
                 .padding(horizontal = 8.dp, vertical = 12.dp)
         ) {
             ChatAISheetContent(

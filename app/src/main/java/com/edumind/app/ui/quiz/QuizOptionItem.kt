@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,19 +43,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.edumind.app.ui.theme.Error100
-import com.edumind.app.ui.theme.Error400
-import com.edumind.app.ui.theme.Error600
-import com.edumind.app.ui.theme.Error700
-import com.edumind.app.ui.theme.Neutral100
-import com.edumind.app.ui.theme.Neutral200
-import com.edumind.app.ui.theme.Neutral300
-import com.edumind.app.ui.theme.Neutral700
-import com.edumind.app.ui.theme.Neutral800
 import com.edumind.app.ui.theme.Primary300
-import com.edumind.app.ui.theme.Primary50
 import com.edumind.app.ui.theme.Primary600
-import com.edumind.app.ui.theme.Primary900
 import com.edumind.app.ui.theme.Success100
 import com.edumind.app.ui.theme.Success600
 import com.edumind.app.ui.theme.Success700
@@ -71,6 +61,7 @@ fun QuizOptionItem(
     modifier: Modifier = Modifier,
     role: Role = Role.RadioButton
 ) {
+    val colors = MaterialTheme.colorScheme
     val isSelectedWrong = state == QuizOptionState.Wrong
     val shakeProgress = remember { Animatable(0f) }
 
@@ -88,8 +79,8 @@ fun QuizOptionItem(
 
     val rowColor by animateColorAsState(
         targetValue = when (state) {
-            QuizOptionState.Default -> Color.White
-            QuizOptionState.Selected -> Primary50
+            QuizOptionState.Default -> colors.surfaceVariant
+            QuizOptionState.Selected -> colors.primaryContainer.copy(alpha = 0.5f)
             QuizOptionState.Correct -> Success100
             QuizOptionState.Wrong -> Color(0xFFFEE2E2)
         },
@@ -98,7 +89,7 @@ fun QuizOptionItem(
     )
     val badgeColor by animateColorAsState(
         targetValue = when (state) {
-            QuizOptionState.Default -> Neutral100
+            QuizOptionState.Default -> colors.surfaceVariant
             QuizOptionState.Selected -> Primary600
             QuizOptionState.Correct -> Success600
             QuizOptionState.Wrong -> Color(0xFFDC2626)
@@ -108,7 +99,7 @@ fun QuizOptionItem(
     )
     val borderColor by animateColorAsState(
         targetValue = when (state) {
-            QuizOptionState.Default -> Neutral200
+            QuizOptionState.Default -> colors.outlineVariant
             QuizOptionState.Selected -> Primary300
             QuizOptionState.Correct -> Success600
             QuizOptionState.Wrong -> Color(0xFFDC2626)
@@ -124,10 +115,10 @@ fun QuizOptionItem(
         ),
         label = "quizOptionScale"
     )
-    val badgeTextColor = if (state == QuizOptionState.Default) Neutral700 else Color.White
+    val badgeTextColor = if (state == QuizOptionState.Default) colors.onSurfaceVariant else Color.White
     val contentTextColor = when (state) {
-        QuizOptionState.Default -> Neutral800
-        QuizOptionState.Selected -> Primary900
+        QuizOptionState.Default -> colors.onSurface
+        QuizOptionState.Selected -> colors.onPrimaryContainer
         QuizOptionState.Correct -> Success700
         QuizOptionState.Wrong -> Color(0xFF7F1D1D)
     }
@@ -173,7 +164,7 @@ fun QuizOptionItem(
                 .background(badgeColor)
                 .then(
                     if (state == QuizOptionState.Default) {
-                        Modifier.border(1.dp, Neutral300, badgeShape)
+                        Modifier.border(1.dp, colors.outline, badgeShape)
                     } else {
                         Modifier
                     }

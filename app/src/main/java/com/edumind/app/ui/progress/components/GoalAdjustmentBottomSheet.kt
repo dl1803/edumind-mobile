@@ -14,7 +14,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -27,6 +26,7 @@ fun GoalAdjustmentBottomSheet(
     onDismiss: () -> Unit,
     onConfirm: (Int) -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     var selectedGoal by remember { mutableIntStateOf(currentGoal) }
 
     val options = listOf(
@@ -39,7 +39,7 @@ fun GoalAdjustmentBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = Color.White,
+        containerColor = colors.surface,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ) {
         Column(
@@ -62,7 +62,7 @@ fun GoalAdjustmentBottomSheet(
                         fontSize = 16.sp,
                         lineHeight = 22.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Neutral900
+                        color = colors.onSurface
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
@@ -70,7 +70,7 @@ fun GoalAdjustmentBottomSheet(
                         fontFamily = EduMindFontFamily,
                         fontSize = 11.sp,
                         lineHeight = 16.sp,
-                        color = Neutral500
+                        color = colors.onSurfaceVariant.copy(alpha = 0.8f)
                     )
                 }
 
@@ -78,14 +78,14 @@ fun GoalAdjustmentBottomSheet(
                     modifier = Modifier
                         .size(32.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFFF5F5F5))
+                        .background(colors.surfaceVariant)
                         .clickable { onDismiss() },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Close,
                         contentDescription = "Đóng",
-                        tint = Neutral500,
+                        tint = colors.onSurfaceVariant.copy(alpha = 0.8f),
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -95,8 +95,8 @@ fun GoalAdjustmentBottomSheet(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 options.forEach { option ->
                     val isSelected = selectedGoal == option.minutes
-                    val borderColor = if (isSelected) Color(0xFF8B5CF6) else Color(0xFFE5E5E5)
-                    val containerBg = if (isSelected) Color(0xFFF5F3FF) else Color.White
+                    val borderColor = if (isSelected) colors.primary else colors.outlineVariant
+                    val containerBg = if (isSelected) colors.primaryContainer else colors.surface
 
                     Row(
                         modifier = Modifier
@@ -118,7 +118,7 @@ fun GoalAdjustmentBottomSheet(
                                 modifier = Modifier
                                     .size(36.dp)
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(if (isSelected) Color(0xFF8B5CF6) else Color(0xFFF5F3FF)),
+                                    .background(if (isSelected) colors.primary else colors.primaryContainer),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
@@ -137,13 +137,13 @@ fun GoalAdjustmentBottomSheet(
                                         fontFamily = EduMindFontFamily,
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (isSelected) Primary950 else Neutral900
+                                        color = if (isSelected) colors.onPrimaryContainer else colors.onSurface
                                     )
                                     if (option.badge != null) {
                                         Box(
                                             modifier = Modifier
                                                 .clip(RoundedCornerShape(4.dp))
-                                                .background(Color(0xFFDDD6FE))
+                                                .background(colors.primaryContainer)
                                                 .padding(horizontal = 6.dp, vertical = 1.dp)
                                         ) {
                                             Text(
@@ -151,7 +151,7 @@ fun GoalAdjustmentBottomSheet(
                                                 fontFamily = EduMindFontFamily,
                                                 fontSize = 9.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = Color(0xFF5B21B6)
+                                                color = colors.onPrimaryContainer
                                             )
                                         }
                                     }
@@ -161,7 +161,7 @@ fun GoalAdjustmentBottomSheet(
                                     text = option.description,
                                     fontFamily = EduMindFontFamily,
                                     fontSize = 10.sp,
-                                    color = if (isSelected) Primary700 else Neutral500
+                                    color = if (isSelected) colors.onPrimaryContainer else colors.onSurfaceVariant.copy(alpha = 0.8f)
                                 )
                             }
                         }
@@ -172,13 +172,13 @@ fun GoalAdjustmentBottomSheet(
                                 modifier = Modifier
                                     .size(20.dp)
                                     .clip(CircleShape)
-                                    .background(Color(0xFF8B5CF6)),
+                                    .background(colors.primary),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.Check,
                                     contentDescription = "Đã chọn",
-                                    tint = Color.White,
+                                    tint = colors.onPrimary,
                                     modifier = Modifier.size(13.dp)
                                 )
                             }
@@ -187,7 +187,7 @@ fun GoalAdjustmentBottomSheet(
                                 modifier = Modifier
                                     .size(20.dp)
                                     .clip(CircleShape)
-                                    .border(2.dp, Color(0xFFD4D4D4), CircleShape)
+                                    .border(2.dp, colors.outline, CircleShape)
                             )
                         }
                     }
@@ -210,8 +210,8 @@ fun GoalAdjustmentBottomSheet(
                         .weight(1f)
                         .height(44.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFFE2E8F0))
-                        .border(1.dp, Color(0xFFCBD5E1), RoundedCornerShape(12.dp))
+                        .background(colors.surfaceVariant)
+                        .border(1.dp, colors.outline, RoundedCornerShape(12.dp))
                         .clickable { onDismiss() },
                     contentAlignment = Alignment.Center
                 ) {
@@ -220,7 +220,7 @@ fun GoalAdjustmentBottomSheet(
                         fontFamily = EduMindFontFamily,
                         fontSize = 12.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF1E293B)
+                        color = colors.onSurface
                     )
                 }
 
@@ -241,7 +241,7 @@ fun GoalAdjustmentBottomSheet(
                         Icon(
                             imageVector = Icons.Outlined.Check,
                             contentDescription = null,
-                            tint = Color.White,
+                            tint = colors.onPrimary,
                             modifier = Modifier.size(15.dp)
                         )
                         Text(
@@ -249,7 +249,7 @@ fun GoalAdjustmentBottomSheet(
                             fontFamily = EduMindFontFamily,
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            color = colors.onPrimary
                         )
                     }
                 }

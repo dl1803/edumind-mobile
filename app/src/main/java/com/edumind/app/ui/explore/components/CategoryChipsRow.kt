@@ -12,21 +12,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.edumind.app.data.model.response.Category
 import com.edumind.app.ui.theme.EduMindFontFamily
-import com.edumind.app.ui.theme.NebulaBrush
-import com.edumind.app.ui.theme.Neutral100
-import com.edumind.app.ui.theme.Neutral200
-import com.edumind.app.ui.theme.Neutral700
 
 @Composable
 fun CategoryChipsRow(
@@ -35,6 +31,7 @@ fun CategoryChipsRow(
     onCategoryClick: (String?) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
     LazyRow(
         modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = 16.dp),
@@ -52,11 +49,11 @@ fun CategoryChipsRow(
                     .clip(chipShape)
                     .then(
                         if (isSelected) {
-                            Modifier.background(NebulaBrush)
+                            Modifier.background(colors.primaryContainer)
                         } else {
                             Modifier
-                                .background(Neutral100)
-                                .border(1.dp, Neutral200, chipShape)
+                                .background(colors.surfaceVariant)
+                                .border(1.dp, colors.outlineVariant, chipShape)
                         }
                     )
                     .clickable {
@@ -71,7 +68,7 @@ fun CategoryChipsRow(
                     fontSize = 12.sp,
                     lineHeight = 16.sp,
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                    color = if (isSelected) Color.White else Neutral700
+                    color = if (isSelected) colors.onPrimaryContainer else colors.onSurfaceVariant
                 )
             }
         }

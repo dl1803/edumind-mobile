@@ -40,6 +40,7 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -72,29 +73,12 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.edumind.app.ui.common.EduMindButton
 import com.edumind.app.ui.common.ErrorView
+import com.edumind.app.ui.theme.EduMindColors
 import com.edumind.app.ui.theme.EduMindFontFamily
-import com.edumind.app.ui.theme.Error100
-import com.edumind.app.ui.theme.Error200
-import com.edumind.app.ui.theme.Error600
-import com.edumind.app.ui.theme.Error700
+import com.edumind.app.ui.theme.EduMindTheme
 import com.edumind.app.ui.theme.NebulaBrush
-import com.edumind.app.ui.theme.Neutral100
-import com.edumind.app.ui.theme.Neutral200
-import com.edumind.app.ui.theme.Neutral400
-import com.edumind.app.ui.theme.Neutral50
-import com.edumind.app.ui.theme.Neutral500
-import com.edumind.app.ui.theme.Neutral600
-import com.edumind.app.ui.theme.Neutral700
-import com.edumind.app.ui.theme.Neutral800
-import com.edumind.app.ui.theme.Neutral950
-import com.edumind.app.ui.theme.Primary100
-import com.edumind.app.ui.theme.Primary700
-import com.edumind.app.ui.theme.Success100
-import com.edumind.app.ui.theme.Success600
-import com.edumind.app.ui.theme.Success700
-import com.edumind.app.ui.theme.Warning100
-import com.edumind.app.ui.theme.Warning600
-import com.edumind.app.ui.theme.Warning700
+import com.edumind.app.ui.theme.StatusColors
+import com.edumind.app.ui.theme.eduMindColors
 import kotlin.math.roundToInt
 
 @Composable
@@ -117,6 +101,7 @@ fun ExerciseResultScreenContent(
     onRetryClick: (String) -> Unit,
     initialShowResultDetail: Boolean = false
 ) {
+    val colors = MaterialTheme.colorScheme
     var hasNavigated by remember { mutableStateOf(false) }
     var showResultDetail by rememberSaveable { mutableStateOf(initialShowResultDetail) }
 
@@ -136,7 +121,7 @@ fun ExerciseResultScreenContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Neutral50)
+            .background(colors.background)
     ) {
         Row(
             modifier = Modifier
@@ -153,7 +138,7 @@ fun ExerciseResultScreenContent(
                 Icon(
                     imageVector = Icons.Filled.Close,
                     contentDescription = "Đóng",
-                    tint = Neutral700,
+                    tint = colors.onSurfaceVariant,
                     modifier = Modifier.size(24.dp)
                 )
             }
@@ -191,6 +176,8 @@ private fun ExerciseSubmissionSuccessContent(
     onViewResult: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.eduMindColors
     val isPending = content.outcome == ExerciseOutcome.PENDING
     val badgeShape = RoundedCornerShape(24.dp)
     val cardShape = RoundedCornerShape(16.dp)
@@ -208,14 +195,14 @@ private fun ExerciseSubmissionSuccessContent(
             modifier = Modifier
                 .size(80.dp)
                 .clip(badgeShape)
-                .background(Success100.copy(alpha = 0.5f))
-                .border(2.dp, Success100, badgeShape),
+                .background(palette.success.container.copy(alpha = 0.5f))
+                .border(2.dp, palette.success.container, badgeShape),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Filled.CheckCircle,
                 contentDescription = null,
-                tint = Success600,
+                tint = palette.success.onContainer,
                 modifier = Modifier.size(40.dp)
             )
         }
@@ -228,7 +215,7 @@ private fun ExerciseSubmissionSuccessContent(
             fontSize = 18.sp,
             lineHeight = 24.sp,
             fontWeight = FontWeight.SemiBold,
-            color = Neutral950,
+            color = colors.onSurface,
             textAlign = TextAlign.Center
         )
 
@@ -239,7 +226,7 @@ private fun ExerciseSubmissionSuccessContent(
             fontFamily = EduMindFontFamily,
             fontSize = 14.sp,
             lineHeight = 20.sp,
-            color = Neutral500,
+            color = colors.onSurfaceVariant.copy(alpha = 0.8f),
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = 16.dp)
         )
@@ -250,33 +237,33 @@ private fun ExerciseSubmissionSuccessContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(cardShape)
-                .background(Color.White)
-                .border(1.dp, Neutral200, cardShape)
+                .background(colors.surface)
+                .border(1.dp, colors.outlineVariant, cardShape)
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             SubmissionDetailRow(
                 label = "Bài tập:",
                 value = formatExerciseSubmissionTitle(content.exerciseTitle),
-                valueColor = Neutral950
+                valueColor = colors.onSurface
             )
             if (content.mcqTotalCount > 0) {
-                HorizontalDivider(color = Neutral100)
+                HorizontalDivider(color = colors.surfaceVariant)
                 SubmissionDetailRow(
                     label = "Số câu trắc nghiệm:",
                     value = "${content.mcqAnsweredCount} / ${content.mcqTotalCount} câu",
-                    valueColor = Primary700
+                    valueColor = colors.primary
                 )
             }
             if (content.essayTotalCount > 0) {
-                HorizontalDivider(color = Neutral100)
+                HorizontalDivider(color = colors.surfaceVariant)
                 SubmissionDetailRow(
                     label = "Số câu tự luận:",
                     value = "${content.essayAnsweredCount} / ${content.essayTotalCount} câu",
-                    valueColor = Primary700
+                    valueColor = colors.primary
                 )
             }
-            HorizontalDivider(color = Neutral100)
+            HorizontalDivider(color = colors.surfaceVariant)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -287,7 +274,7 @@ private fun ExerciseSubmissionSuccessContent(
                     fontFamily = EduMindFontFamily,
                     fontSize = 12.sp,
                     lineHeight = 16.sp,
-                    color = Neutral500
+                    color = colors.onSurfaceVariant.copy(alpha = 0.8f)
                 )
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -296,7 +283,7 @@ private fun ExerciseSubmissionSuccessContent(
                     Icon(
                         imageVector = if (isPending) Icons.Filled.Schedule else Icons.Filled.CheckCircle,
                         contentDescription = null,
-                        tint = if (isPending) Warning700 else Success600,
+                        tint = if (isPending) palette.warning.onContainer else palette.success.onContainer,
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
@@ -305,17 +292,17 @@ private fun ExerciseSubmissionSuccessContent(
                         fontSize = 12.sp,
                         lineHeight = 16.sp,
                         fontWeight = FontWeight.Medium,
-                        color = if (isPending) Warning700 else Success600,
+                        color = if (isPending) palette.warning.onContainer else palette.success.onContainer,
                         maxLines = 1,
                         softWrap = false
                     )
                 }
             }
-            HorizontalDivider(color = Neutral100)
+            HorizontalDivider(color = colors.surfaceVariant)
             SubmissionDetailRow(
                 label = "Thời gian làm bài:",
                 value = formatDurationText(content.timeSpentSeconds),
-                valueColor = Neutral800
+                valueColor = colors.onSurface
             )
         }
 
@@ -335,6 +322,7 @@ private fun SubmissionDetailRow(
     value: String,
     valueColor: Color
 ) {
+    val colors = MaterialTheme.colorScheme
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -345,7 +333,7 @@ private fun SubmissionDetailRow(
             fontFamily = EduMindFontFamily,
             fontSize = 12.sp,
             lineHeight = 16.sp,
-            color = Neutral500,
+            color = colors.onSurfaceVariant.copy(alpha = 0.8f),
             maxLines = 1,
             softWrap = false
         )
@@ -372,6 +360,7 @@ private fun ExerciseResultBody(
     onRetryClick: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
     var hasAnimatedScoreRing by rememberSaveable { mutableStateOf(false) }
 
     Column(modifier = modifier.fillMaxSize()) {
@@ -397,7 +386,7 @@ private fun ExerciseResultBody(
                         fontSize = 16.sp,
                         lineHeight = 22.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = Neutral950,
+                        color = colors.onSurface,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 8.dp)
@@ -408,11 +397,11 @@ private fun ExerciseResultBody(
                 }
             }
         }
-        HorizontalDivider(color = Neutral200)
+        HorizontalDivider(color = colors.outlineVariant)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color.White)
+                .background(colors.surface)
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -431,7 +420,7 @@ private fun ExerciseResultBody(
                         Icon(
                             imageVector = Icons.Filled.Refresh,
                             contentDescription = null,
-                            tint = Color.White,
+                            tint = colors.onPrimary,
                             modifier = Modifier.size(20.dp)
                         )
                     },
@@ -454,11 +443,12 @@ private fun SecondaryActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
     Box(
         modifier = modifier
             .height(48.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(Neutral100)
+            .background(colors.surfaceVariant)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center
@@ -469,7 +459,7 @@ private fun SecondaryActionButton(
             fontSize = 14.sp,
             lineHeight = 20.sp,
             fontWeight = FontWeight.Medium,
-            color = Neutral700,
+            color = colors.onSurfaceVariant,
             maxLines = 1,
             softWrap = false
         )
@@ -482,18 +472,20 @@ private fun ExerciseResultHero(
     shouldAnimateScoreRing: Boolean = true,
     onScoreRingAnimationStarted: () -> Unit = {}
 ) {
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.eduMindColors
     val shape = RoundedCornerShape(24.dp)
     val borderColor = when (content.outcome) {
-        ExerciseOutcome.PASSED -> Neutral200
-        ExerciseOutcome.FAILED -> Error200
-        ExerciseOutcome.PENDING -> Warning600.copy(alpha = 0.35f)
+        ExerciseOutcome.PASSED -> colors.outlineVariant
+        ExerciseOutcome.FAILED -> palette.failure.solid
+        ExerciseOutcome.PENDING -> palette.warning.onContainer.copy(alpha = 0.35f)
     }
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(Color.White)
+            .background(colors.surface)
             .border(1.dp, borderColor, shape),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -508,13 +500,13 @@ private fun ExerciseResultHero(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(4.dp)
-                    .background(Error600)
+                    .background(palette.failure.solid)
             )
             ExerciseOutcome.PENDING -> Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(4.dp)
-                    .background(Warning600)
+                    .background(palette.warning.solid)
             )
         }
 
@@ -534,7 +526,7 @@ private fun ExerciseResultHero(
                     onScoreRingAnimationStarted = onScoreRingAnimationStarted
                 )
             }
-            HorizontalDivider(color = Neutral100)
+            HorizontalDivider(color = colors.surfaceVariant)
             ExerciseResultStats(content = content)
         }
     }
@@ -546,12 +538,14 @@ private fun ExerciseScoredHeader(
     shouldAnimateScoreRing: Boolean = true,
     onScoreRingAnimationStarted: () -> Unit = {}
 ) {
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.eduMindColors
     val isPassed = content.outcome == ExerciseOutcome.PASSED
-    val ringColor = if (isPassed) Success600 else Error600
-    val trackColor = if (isPassed) Neutral200 else Error100
-    val scoreColor = if (isPassed) Neutral950 else Error600
-    val badgeBg = if (isPassed) Success100 else Error100
-    val badgeTextColor = if (isPassed) Success700 else Error700
+    val ringColor = if (isPassed) palette.success.onContainer else palette.failure.onContainer
+    val trackColor = if (isPassed) colors.outlineVariant else palette.failure.container
+    val scoreColor = if (isPassed) colors.onSurface else palette.failure.onContainer
+    val badgeBg = if (isPassed) palette.success.container else palette.failure.container
+    val badgeTextColor = if (isPassed) palette.success.onContainer else palette.failure.onContainer
 
     ExerciseScoreRing(
         scorePercent = content.scorePercent ?: 0,
@@ -591,7 +585,7 @@ private fun ExerciseScoredHeader(
         fontFamily = EduMindFontFamily,
         fontSize = 12.sp,
         lineHeight = 16.sp,
-        color = Neutral500,
+        color = colors.onSurfaceVariant.copy(alpha = 0.8f),
         textAlign = TextAlign.Center
     )
 
@@ -602,7 +596,7 @@ private fun ExerciseScoredHeader(
             fontSize = 12.sp,
             lineHeight = 16.sp,
             fontWeight = FontWeight.Medium,
-            color = Error600,
+            color = palette.failure.onContainer,
             textAlign = TextAlign.Center
         )
     }
@@ -610,24 +604,26 @@ private fun ExerciseScoredHeader(
 
 @Composable
 private fun ExercisePendingHeader() {
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.eduMindColors
     Box(
         modifier = Modifier
             .size(80.dp)
             .clip(CircleShape)
-            .background(Warning100),
+            .background(palette.warning.container),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = Icons.Filled.HourglassBottom,
             contentDescription = null,
-            tint = Warning600,
+            tint = palette.warning.onContainer,
             modifier = Modifier.size(48.dp)
         )
     }
     Row(
         modifier = Modifier
             .clip(CircleShape)
-            .background(Warning100)
+            .background(palette.warning.container)
             .padding(horizontal = 12.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -635,7 +631,7 @@ private fun ExercisePendingHeader() {
         Icon(
             imageVector = Icons.Filled.Schedule,
             contentDescription = null,
-            tint = Warning600,
+            tint = palette.warning.onContainer,
             modifier = Modifier.size(16.dp)
         )
         Text(
@@ -644,7 +640,7 @@ private fun ExercisePendingHeader() {
             fontSize = 12.sp,
             lineHeight = 16.sp,
             fontWeight = FontWeight.Medium,
-            color = Warning700
+            color = palette.warning.onContainer
         )
     }
     Text(
@@ -652,7 +648,7 @@ private fun ExercisePendingHeader() {
         fontFamily = EduMindFontFamily,
         fontSize = 14.sp,
         lineHeight = 20.sp,
-        color = Neutral600,
+        color = colors.onSurfaceVariant,
         textAlign = TextAlign.Center
     )
 }
@@ -667,6 +663,7 @@ private fun ExerciseScoreRing(
     onAnimationStarted: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
     val target = scorePercent.coerceIn(0, 100) / 100f
     val isInspection = LocalInspectionMode.current
     val progress = remember(target, isInspection) {
@@ -730,7 +727,7 @@ private fun ExerciseScoreRing(
                 fontSize = 10.sp,
                 lineHeight = 14.sp,
                 fontWeight = FontWeight.Medium,
-                color = Neutral400
+                color = colors.onSurfaceVariant.copy(alpha = 0.65f)
             )
         }
     }
@@ -738,6 +735,8 @@ private fun ExerciseScoreRing(
 
 @Composable
 private fun ExerciseResultStats(content: ExerciseResultContent) {
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.eduMindColors
     val time = formatTimer(content.timeSpentSeconds)
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -747,19 +746,19 @@ private fun ExerciseResultStats(content: ExerciseResultContent) {
             ExerciseStatCell(
                 label = "Đã trả lời",
                 value = "${content.answeredCount} câu",
-                valueColor = Neutral950,
+                valueColor = colors.onSurface,
                 modifier = Modifier.weight(1f)
             )
             ExerciseStatCell(
                 label = "Chưa làm",
                 value = "${content.skippedCount} câu",
-                valueColor = Neutral600,
+                valueColor = colors.onSurfaceVariant,
                 modifier = Modifier.weight(1f)
             )
             ExerciseStatCell(
                 label = "Thời gian",
                 value = time,
-                valueColor = Primary700,
+                valueColor = colors.primary,
                 isMonospace = true,
                 modifier = Modifier.weight(1f)
             )
@@ -767,27 +766,27 @@ private fun ExerciseResultStats(content: ExerciseResultContent) {
             ExerciseStatCell(
                 label = "Đúng",
                 value = "${content.correctCount} câu",
-                valueColor = Success700,
+                valueColor = palette.success.onContainer,
                 modifier = Modifier.weight(1f)
             )
             ExerciseStatCell(
                 label = "Sai",
                 value = "${content.wrongCount} câu",
-                valueColor = Error600,
+                valueColor = palette.failure.onContainer,
                 modifier = Modifier.weight(1f)
             )
             if (content.skippedCount > 0) {
                 ExerciseStatCell(
                     label = "Chưa làm",
                     value = "${content.skippedCount} câu",
-                    valueColor = Neutral600,
+                    valueColor = colors.onSurfaceVariant,
                     modifier = Modifier.weight(1f)
                 )
             }
             ExerciseStatCell(
                 label = "Thời gian",
                 value = time,
-                valueColor = Primary700,
+                valueColor = colors.primary,
                 isMonospace = true,
                 modifier = Modifier.weight(1f)
             )
@@ -803,10 +802,11 @@ private fun ExerciseStatCell(
     modifier: Modifier = Modifier,
     isMonospace: Boolean = false
 ) {
+    val colors = MaterialTheme.colorScheme
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
-            .background(Neutral50)
+            .background(colors.background)
             .padding(horizontal = 4.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -826,7 +826,7 @@ private fun ExerciseStatCell(
             fontFamily = EduMindFontFamily,
             fontSize = 12.sp,
             lineHeight = 16.sp,
-            color = Neutral500,
+            color = colors.onSurfaceVariant.copy(alpha = 0.8f),
             maxLines = 1,
             softWrap = false
         )
@@ -835,20 +835,22 @@ private fun ExerciseStatCell(
 
 @Composable
 private fun ExerciseReviewCard(item: ExerciseReviewItem) {
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.eduMindColors
     var expanded by rememberSaveable {
         mutableStateOf(item.verdict == ExerciseVerdict.WRONG || item.verdict == ExerciseVerdict.SKIPPED)
     }
-    val verdictColor = item.verdict.color()
+    val verdict = item.verdict.statusColors(MaterialTheme.eduMindColors)
     val isWrong = item.verdict == ExerciseVerdict.WRONG
     val shape = RoundedCornerShape(16.dp)
-    val borderColor = if (isWrong) Error200 else Neutral200
+    val borderColor = if (isWrong) palette.failure.solid else colors.outlineVariant
     val borderWidth = if (isWrong) 2.dp else 1.dp
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(Color.White)
+            .background(colors.surface)
             .border(borderWidth, borderColor, shape)
     ) {
         Row(
@@ -866,13 +868,13 @@ private fun ExerciseReviewCard(item: ExerciseReviewItem) {
                 modifier = Modifier
                     .size(20.dp)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(item.verdict.badgeBackground()),
+                    .background(verdict.container),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = item.verdict.icon(),
                     contentDescription = item.verdict.label(),
-                    tint = verdictColor,
+                    tint = verdict.onContainer,
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -882,7 +884,7 @@ private fun ExerciseReviewCard(item: ExerciseReviewItem) {
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
                 fontWeight = FontWeight.Medium,
-                color = Neutral950,
+                color = colors.onSurface,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
@@ -890,13 +892,13 @@ private fun ExerciseReviewCard(item: ExerciseReviewItem) {
             Icon(
                 imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
                 contentDescription = null,
-                tint = Neutral500,
+                tint = colors.onSurfaceVariant.copy(alpha = 0.8f),
                 modifier = Modifier.size(20.dp)
             )
         }
 
         if (expanded) {
-            HorizontalDivider(color = Neutral100)
+            HorizontalDivider(color = colors.surfaceVariant)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -908,16 +910,16 @@ private fun ExerciseReviewCard(item: ExerciseReviewItem) {
                     fontFamily = EduMindFontFamily,
                     fontSize = 14.sp,
                     lineHeight = 20.sp,
-                    color = Neutral800
+                    color = colors.onSurface
                 )
                 if (item.verdict == ExerciseVerdict.SKIPPED) {
                     ExerciseAnswerHighlightBox(
                         label = "Đáp án bạn chọn:",
                         lines = listOf("Bạn chưa trả lời câu này."),
-                        containerColor = Neutral100,
-                        textColor = Neutral600,
+                        containerColor = colors.surfaceVariant,
+                        textColor = colors.onSurfaceVariant,
                         icon = Icons.Filled.Remove,
-                        iconTint = Neutral500
+                        iconTint = colors.onSurfaceVariant.copy(alpha = 0.8f)
                     )
                 } else {
                     val isCorrect = item.verdict == ExerciseVerdict.CORRECT
@@ -925,14 +927,14 @@ private fun ExerciseReviewCard(item: ExerciseReviewItem) {
                         label = "Đáp án bạn chọn:",
                         lines = item.yourAnswerLines,
                         containerColor = when {
-                            isCorrect -> Success100.copy(alpha = 0.55f)
-                            isWrong -> Error100.copy(alpha = 0.55f)
-                            else -> Neutral100
+                            isCorrect -> palette.success.container.copy(alpha = 0.55f)
+                            isWrong -> palette.failure.container.copy(alpha = 0.55f)
+                            else -> colors.surfaceVariant
                         },
                         textColor = when {
-                            isCorrect -> Success700
-                            isWrong -> Error700
-                            else -> Neutral800
+                            isCorrect -> palette.success.onContainer
+                            isWrong -> palette.failure.onContainer
+                            else -> colors.onSurface
                         },
                         icon = when {
                             isCorrect -> Icons.Filled.CheckCircle
@@ -940,9 +942,9 @@ private fun ExerciseReviewCard(item: ExerciseReviewItem) {
                             else -> Icons.Filled.HourglassBottom
                         },
                         iconTint = when {
-                            isCorrect -> Success600
-                            isWrong -> Error600
-                            else -> Warning600
+                            isCorrect -> palette.success.onContainer
+                            isWrong -> palette.failure.onContainer
+                            else -> palette.warning.onContainer
                         }
                     )
                 }
@@ -950,10 +952,10 @@ private fun ExerciseReviewCard(item: ExerciseReviewItem) {
                     ExerciseAnswerHighlightBox(
                         label = "Đáp án đúng:",
                         lines = item.correctAnswerLines,
-                        containerColor = Success100.copy(alpha = 0.55f),
-                        textColor = Success700,
+                        containerColor = palette.success.container.copy(alpha = 0.55f),
+                        textColor = palette.success.onContainer,
                         icon = Icons.Filled.CheckCircle,
-                        iconTint = Success600
+                        iconTint = palette.success.onContainer
                     )
                 }
                 if (item.explanation != null) {
@@ -961,15 +963,15 @@ private fun ExerciseReviewCard(item: ExerciseReviewItem) {
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Primary100)
+                            .background(colors.primaryContainer)
                             .padding(12.dp)
                     ) {
                         Text(
                             text = buildAnnotatedString {
-                                withStyle(SpanStyle(color = Primary700, fontWeight = FontWeight.SemiBold)) {
+                                withStyle(SpanStyle(color = colors.onPrimaryContainer, fontWeight = FontWeight.SemiBold)) {
                                     append("Giải thích: ")
                                 }
-                                withStyle(SpanStyle(color = Neutral700)) {
+                                withStyle(SpanStyle(color = colors.onPrimaryContainer)) {
                                     append(item.explanation)
                                 }
                             },
@@ -993,6 +995,7 @@ private fun ExerciseAnswerHighlightBox(
     icon: ImageVector,
     iconTint: Color
 ) {
+    val colors = MaterialTheme.colorScheme
     if (lines.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
@@ -1000,7 +1003,7 @@ private fun ExerciseAnswerHighlightBox(
             fontFamily = EduMindFontFamily,
             fontSize = 12.sp,
             lineHeight = 16.sp,
-            color = Neutral600
+            color = colors.onSurfaceVariant
         )
         Column(
             modifier = Modifier
@@ -1063,18 +1066,11 @@ private fun ExerciseVerdict.label(): String = when (this) {
     ExerciseVerdict.UNGRADED -> "Chờ chấm"
 }
 
-private fun ExerciseVerdict.color(): Color = when (this) {
-    ExerciseVerdict.CORRECT -> Success600
-    ExerciseVerdict.WRONG -> Error600
-    ExerciseVerdict.SKIPPED -> Neutral600
-    ExerciseVerdict.UNGRADED -> Warning700
-}
-
-private fun ExerciseVerdict.badgeBackground(): Color = when (this) {
-    ExerciseVerdict.CORRECT -> Success100
-    ExerciseVerdict.WRONG -> Error100
-    ExerciseVerdict.SKIPPED -> Neutral100
-    ExerciseVerdict.UNGRADED -> Warning100
+private fun ExerciseVerdict.statusColors(palette: EduMindColors): StatusColors = when (this) {
+    ExerciseVerdict.CORRECT -> palette.success
+    ExerciseVerdict.WRONG -> palette.failure
+    ExerciseVerdict.SKIPPED -> palette.inactive
+    ExerciseVerdict.UNGRADED -> palette.warning
 }
 
 private fun ExerciseVerdict.icon(): ImageVector = when (this) {
@@ -1129,43 +1125,51 @@ private fun previewContent(outcome: ExerciseOutcome, canRetry: Boolean) = Exerci
 @Preview(showBackground = true, widthDp = 412, heightDp = 890)
 @Composable
 private fun ExerciseSubmissionSuccessPreview() {
-    ExerciseResultScreenContent(
-        state = ExerciseResultUiState.Content(previewContent(ExerciseOutcome.PASSED, canRetry = false)),
-        onBackClick = {},
-        onRetryClick = {},
-        initialShowResultDetail = false
-    )
+    EduMindTheme {
+        ExerciseResultScreenContent(
+            state = ExerciseResultUiState.Content(previewContent(ExerciseOutcome.PASSED, canRetry = false)),
+            onBackClick = {},
+            onRetryClick = {},
+            initialShowResultDetail = false
+        )
+    }
 }
 
 @Preview(showBackground = true, widthDp = 412, heightDp = 890)
 @Composable
 private fun ExerciseResultPassedPreview() {
-    ExerciseResultScreenContent(
-        state = ExerciseResultUiState.Content(previewContent(ExerciseOutcome.PASSED, canRetry = false)),
-        onBackClick = {},
-        onRetryClick = {},
-        initialShowResultDetail = true
-    )
+    EduMindTheme {
+        ExerciseResultScreenContent(
+            state = ExerciseResultUiState.Content(previewContent(ExerciseOutcome.PASSED, canRetry = false)),
+            onBackClick = {},
+            onRetryClick = {},
+            initialShowResultDetail = true
+        )
+    }
 }
 
 @Preview(showBackground = true, widthDp = 412, heightDp = 890)
 @Composable
 private fun ExerciseResultFailedCanRetryPreview() {
-    ExerciseResultScreenContent(
-        state = ExerciseResultUiState.Content(previewContent(ExerciseOutcome.FAILED, canRetry = true)),
-        onBackClick = {},
-        onRetryClick = {},
-        initialShowResultDetail = true
-    )
+    EduMindTheme {
+        ExerciseResultScreenContent(
+            state = ExerciseResultUiState.Content(previewContent(ExerciseOutcome.FAILED, canRetry = true)),
+            onBackClick = {},
+            onRetryClick = {},
+            initialShowResultDetail = true
+        )
+    }
 }
 
 @Preview(showBackground = true, widthDp = 412, heightDp = 890)
 @Composable
 private fun ExerciseResultPendingPreview() {
-    ExerciseResultScreenContent(
-        state = ExerciseResultUiState.Content(previewContent(ExerciseOutcome.PENDING, canRetry = false)),
-        onBackClick = {},
-        onRetryClick = {},
-        initialShowResultDetail = true
-    )
+    EduMindTheme {
+        ExerciseResultScreenContent(
+            state = ExerciseResultUiState.Content(previewContent(ExerciseOutcome.PENDING, canRetry = false)),
+            onBackClick = {},
+            onRetryClick = {},
+            initialShowResultDetail = true
+        )
+    }
 }

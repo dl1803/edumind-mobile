@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -32,7 +33,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -41,18 +41,7 @@ import androidx.compose.ui.unit.sp
 import com.edumind.app.data.model.response.ExerciseDto
 import com.edumind.app.ui.common.EduMindButton
 import com.edumind.app.ui.theme.EduMindFontFamily
-import com.edumind.app.ui.theme.Error600
-import com.edumind.app.ui.theme.Neutral100
-import com.edumind.app.ui.theme.Neutral200
-import com.edumind.app.ui.theme.Neutral50
-import com.edumind.app.ui.theme.Neutral500
-import com.edumind.app.ui.theme.Neutral700
-import com.edumind.app.ui.theme.Neutral950
-import com.edumind.app.ui.theme.Primary200
-import com.edumind.app.ui.theme.Primary50
-import com.edumind.app.ui.theme.Primary600
-import com.edumind.app.ui.theme.Primary700
-import com.edumind.app.ui.theme.Primary800
+import com.edumind.app.ui.theme.eduMindColors
 
 @Composable
 internal fun ExerciseIntroContent(
@@ -61,10 +50,12 @@ internal fun ExerciseIntroContent(
     onStart: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.eduMindColors
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(Neutral50)
+            .background(colors.background)
     ) {
         Column(
             modifier = Modifier
@@ -79,14 +70,14 @@ internal fun ExerciseIntroContent(
                 modifier = Modifier
                     .size(120.dp)
                     .clip(CircleShape)
-                    .background(Primary50)
-                    .border(2.dp, Primary200, CircleShape),
+                    .background(colors.primaryContainer.copy(alpha = 0.5f))
+                    .border(2.dp, colors.primary.copy(alpha = 0.35f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.Assignment,
                     contentDescription = null,
-                    tint = Primary700,
+                    tint = colors.onPrimaryContainer,
                     modifier = Modifier.size(56.dp)
                 )
             }
@@ -111,7 +102,7 @@ internal fun ExerciseIntroContent(
                 fontSize = 20.sp,
                 lineHeight = 28.sp,
                 fontWeight = FontWeight.Bold,
-                color = Neutral950,
+                color = colors.onSurface,
                 textAlign = TextAlign.Center
             )
 
@@ -119,8 +110,8 @@ internal fun ExerciseIntroContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
-                    .background(Color.White)
-                    .border(1.dp, Neutral200, RoundedCornerShape(16.dp))
+                    .background(colors.surface)
+                    .border(1.dp, colors.outlineVariant, RoundedCornerShape(16.dp))
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
@@ -129,14 +120,14 @@ internal fun ExerciseIntroContent(
                     label = "Số câu hỏi",
                     value = "${exercise.questions.size} câu"
                 )
-                HorizontalDivider(color = Neutral100)
+                HorizontalDivider(color = colors.surfaceVariant)
                 IntroMetricRow(
                     icon = Icons.Filled.Timer,
                     label = "Thời gian làm bài",
                     value = formatTimeLimit(exercise.timeLimit)
                 )
                 if (exercise.maxAttempts > 0) {
-                    HorizontalDivider(color = Neutral100)
+                    HorizontalDivider(color = colors.surfaceVariant)
                     IntroMetricRow(
                         icon = Icons.Filled.Replay,
                         label = "Số lần làm bài",
@@ -149,8 +140,8 @@ internal fun ExerciseIntroContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Primary50)
-                    .border(1.dp, Primary200, RoundedCornerShape(12.dp))
+                    .background(colors.primaryContainer.copy(alpha = 0.5f))
+                    .border(1.dp, colors.primary.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
                     .padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -158,7 +149,7 @@ internal fun ExerciseIntroContent(
                 Icon(
                     imageVector = Icons.Filled.Lightbulb,
                     contentDescription = null,
-                    tint = Primary600,
+                    tint = colors.onPrimaryContainer,
                     modifier = Modifier.size(20.dp)
                 )
                 Text(
@@ -166,7 +157,7 @@ internal fun ExerciseIntroContent(
                     fontFamily = EduMindFontFamily,
                     fontSize = 12.sp,
                     lineHeight = 16.sp,
-                    color = Primary800
+                    color = colors.onPrimaryContainer
                 )
             }
 
@@ -177,7 +168,7 @@ internal fun ExerciseIntroContent(
                     fontSize = 13.sp,
                     lineHeight = 18.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Error600,
+                    color = palette.failure.onContainer,
                     textAlign = TextAlign.Center
                 )
             }
@@ -200,8 +191,8 @@ internal fun ExerciseIntroContent(
                             Modifier.shadow(
                                 elevation = 8.dp,
                                 shape = RoundedCornerShape(12.dp),
-                                ambientColor = Primary700.copy(alpha = 0.25f),
-                                spotColor = Primary700.copy(alpha = 0.25f)
+                                ambientColor = colors.primary.copy(alpha = 0.25f),
+                                spotColor = colors.primary.copy(alpha = 0.25f)
                             )
                         } else {
                             Modifier
@@ -218,6 +209,7 @@ private fun IntroMetricRow(
     label: String,
     value: String
 ) {
+    val colors = MaterialTheme.colorScheme
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -231,13 +223,13 @@ private fun IntroMetricRow(
                 modifier = Modifier
                     .size(36.dp)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(Primary50),
+                    .background(colors.primaryContainer.copy(alpha = 0.5f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = Primary700,
+                    tint = colors.onPrimaryContainer,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -246,7 +238,7 @@ private fun IntroMetricRow(
                 fontFamily = EduMindFontFamily,
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
-                color = Neutral700
+                color = colors.onSurfaceVariant
             )
         }
         Text(
@@ -255,7 +247,7 @@ private fun IntroMetricRow(
             fontSize = 14.sp,
             lineHeight = 20.sp,
             fontWeight = FontWeight.Bold,
-            color = Neutral950
+            color = colors.onSurface
         )
     }
 }

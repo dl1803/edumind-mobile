@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -65,6 +66,7 @@ fun ProgressScreen(
     onPlayClick: (String) -> Unit = onCourseClick,
     viewModel: ProgressViewModel = hiltViewModel()
 ) {
+    val colors = MaterialTheme.colorScheme
     val uiState by viewModel.uiState.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
 
@@ -83,7 +85,7 @@ fun ProgressScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(BgCanvasMobile)
+            .background(colors.background)
     ) {
         // Hiệu ứng Ambient Glow nhẹ trên đầu màn hình đồng bộ với HomeScreen
         Box(
@@ -93,8 +95,8 @@ fun ProgressScreen(
                 .background(
                     Brush.radialGradient(
                         colors = listOf(
-                            Color(0x1A8B5CF6),
-                            Color(0x0DE0E7FF),
+                            NebulaPurple.copy(alpha = 0.1f),
+                            colors.primaryContainer.copy(alpha = 0.05f),
                             Color.Transparent
                         )
                     )
@@ -141,7 +143,7 @@ fun ProgressScreen(
                                 Icon(
                                     imageVector = Icons.Outlined.Explore,
                                     contentDescription = null,
-                                    tint = Color.White,
+                                    tint = colors.onPrimary,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Text(
@@ -149,7 +151,7 @@ fun ProgressScreen(
                                     fontFamily = EduMindFontFamily,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color.White
+                                    color = colors.onPrimary
                                 )
                             }
                         }
@@ -193,6 +195,8 @@ fun ProgressScreen(
 private fun ProgressTopBar(
     userName: String = "Nguyễn Văn Minh"
 ) {
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.eduMindColors
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -220,7 +224,7 @@ private fun ProgressTopBar(
                     Box(
                         modifier = Modifier
                             .matchParentSize()
-                            .background(Color.White, shape = CircleShape),
+                            .background(colors.surface, shape = CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -228,7 +232,7 @@ private fun ProgressTopBar(
                             fontFamily = EduMindFontFamily,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 16.sp,
-                            color = Primary700
+                            color = colors.primary
                         )
                     }
                 }
@@ -244,13 +248,13 @@ private fun ProgressTopBar(
                         fontFamily = EduMindFontFamily,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Neutral900
+                        color = colors.onSurface
                     )
                     // Card Học viên kích cỡ tương đương card chuỗi trang Home, padding gọn bao trọn
                     Box(
                         modifier = Modifier
-                            .background(Color(0xFFFEF3C7), RoundedCornerShape(12.dp))
-                            .border(1.dp, Color(0xFFFDE68A), RoundedCornerShape(12.dp))
+                            .background(palette.warning.container, RoundedCornerShape(12.dp))
+                            .border(1.dp, palette.warning.solid, RoundedCornerShape(12.dp))
                             .padding(horizontal = 6.dp, vertical = 1.5.dp)
                     ) {
                         Text(
@@ -258,7 +262,7 @@ private fun ProgressTopBar(
                             fontFamily = EduMindFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 10.sp,
-                            color = Color(0xFFB45309)
+                            color = palette.warning.onContainer
                         )
                     }
                 }
@@ -266,7 +270,7 @@ private fun ProgressTopBar(
                     text = "Tiến độ học tập cá nhân",
                     fontFamily = EduMindFontFamily,
                     fontSize = 12.sp,
-                    color = Neutral500
+                    color = colors.onSurfaceVariant.copy(alpha = 0.8f)
                 )
             }
         }
@@ -300,7 +304,7 @@ private fun ProgressTopBar(
                         .align(Alignment.TopEnd)
                         .offset(x = 3.dp, y = (-2).dp)
                         .size(16.dp)
-                        .background(Error600, CircleShape),
+                        .background(colors.error, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -309,7 +313,7 @@ private fun ProgressTopBar(
                             fontFamily = EduMindFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 10.sp,
-                            color = Color.White,
+                            color = colors.onPrimary,
                             textAlign = TextAlign.Center,
                             lineHeight = 10.sp,
                             platformStyle = @Suppress("DEPRECATION") PlatformTextStyle(
@@ -385,6 +389,8 @@ private fun ProgressContent(
     onCourseClick: (String) -> Unit,
     onPlayClick: (String) -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.eduMindColors
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 120.dp),
@@ -399,16 +405,16 @@ private fun ProgressContent(
                 KpiCard(
                     title = "${state.data.totalHoursWatched}h",
                     subtitle = "Tổng giờ học",
-                    customIcon = { SolidClockIcon(tint = Color(0xFF2563EB)) },
-                    iconBg = Color(0xFFEFF6FF),
+                    customIcon = { SolidClockIcon(tint = palette.info.solid) },
+                    iconBg = palette.info.container,
                     modifier = Modifier.weight(1f)
                 )
                 KpiCard(
                     title = "${state.data.totalEnrolledCourses} khóa",
                     subtitle = "Hoàn thành",
                     icon = Icons.Filled.School,
-                    iconBg = Color(0xFFF5F3FF),
-                    iconTint = Color(0xFF8B5CF6),
+                    iconBg = colors.primaryContainer,
+                    iconTint = colors.onPrimaryContainer,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -423,16 +429,16 @@ private fun ProgressContent(
                 KpiCard(
                     title = "${state.data.totalExercisesPassed} / ${state.data.totalExercises} bài",
                     subtitle = "Đạt yêu cầu",
-                    customIcon = { SolidCheckCircleIcon(tint = Color(0xFF16A34A)) },
-                    iconBg = Color(0xFFF0FDF4),
+                    customIcon = { SolidCheckCircleIcon(tint = palette.success.solid) },
+                    iconBg = palette.success.container,
                     modifier = Modifier.weight(1f)
                 )
                 KpiCard(
                     title = "${state.data.streakDays} ngày",
                     subtitle = "Chuỗi học tập 🔥",
                     icon = Icons.Filled.LocalFireDepartment,
-                    iconBg = Color(0xFFFFF7ED),
-                    iconTint = Color(0xFFEA580C),
+                    iconBg = palette.warning.container,
+                    iconTint = palette.warning.onContainer,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -462,14 +468,14 @@ private fun ProgressContent(
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.5.sp,
-                    color = Neutral900
+                    color = colors.onSurface
                 )
                 Text(
                     text = "${state.data.courses.size} khóa đang học",
                     fontFamily = EduMindFontFamily,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Primary700
+                    color = colors.primary
                 )
             }
         }
@@ -495,11 +501,12 @@ private fun KpiCard(
     customIcon: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
     Card(
         modifier = modifier.height(72.dp),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(1.dp, Color(0xFFE5E5E5).copy(alpha = 0.8f))
+        colors = CardDefaults.cardColors(containerColor = colors.surface),
+        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.8f))
     ) {
         Row(
             modifier = Modifier
@@ -535,7 +542,7 @@ private fun KpiCard(
                     fontFamily = EduMindFontFamily,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Neutral900,
+                    color = colors.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -544,7 +551,7 @@ private fun KpiCard(
                     text = subtitle,
                     fontFamily = EduMindFontFamily,
                     fontSize = 10.sp,
-                    color = Neutral500,
+                    color = colors.onSurfaceVariant.copy(alpha = 0.8f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -555,9 +562,10 @@ private fun KpiCard(
 
 @Composable
 private fun SolidClockIcon(
-    tint: Color = Color(0xFF2563EB),
+    tint: Color,
     modifier: Modifier = Modifier.size(20.dp)
 ) {
+    val colors = MaterialTheme.colorScheme
     Canvas(modifier = modifier) {
         val radius = size.minDimension / 2f
         // Solid colored circle
@@ -570,7 +578,7 @@ private fun SolidClockIcon(
         val strokeWidth = 2.dp.toPx()
         // Vertical hand from 12 o'clock to center
         drawLine(
-            color = Color.White,
+            color = colors.onPrimary,
             start = Offset(center.x, center.y - radius * 0.52f),
             end = Offset(center.x, center.y),
             strokeWidth = strokeWidth,
@@ -578,7 +586,7 @@ private fun SolidClockIcon(
         )
         // Horizontal hand from center to 3 o'clock
         drawLine(
-            color = Color.White,
+            color = colors.onPrimary,
             start = Offset(center.x, center.y),
             end = Offset(center.x + radius * 0.42f, center.y),
             strokeWidth = strokeWidth,
@@ -589,9 +597,10 @@ private fun SolidClockIcon(
 
 @Composable
 private fun SolidCheckCircleIcon(
-    tint: Color = Color(0xFF16A34A),
+    tint: Color,
     modifier: Modifier = Modifier.size(20.dp)
 ) {
+    val colors = MaterialTheme.colorScheme
     Canvas(modifier = modifier) {
         val radius = size.minDimension / 2f
         // Solid colored circle
@@ -606,8 +615,8 @@ private fun SolidCheckCircleIcon(
         val pivot = Offset(center.x - radius * 0.1f, center.y + radius * 0.35f)
         val end = Offset(center.x + radius * 0.45f, center.y - radius * 0.35f)
 
-        drawLine(Color.White, start, pivot, strokeWidth, StrokeCap.Round)
-        drawLine(Color.White, pivot, end, strokeWidth, StrokeCap.Round)
+        drawLine(colors.onPrimary, start, pivot, strokeWidth, StrokeCap.Round)
+        drawLine(colors.onPrimary, pivot, end, strokeWidth, StrokeCap.Round)
     }
 }
 
@@ -617,9 +626,11 @@ private fun CourseProgressItem(
     onClick: () -> Unit,
     onPlayClick: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.eduMindColors
     val isCompleted = course.progressPercent >= 100f
-    val cardBackground = if (isCompleted) Color(0xFFF0FDF4) else Color.White
-    val cardBorderColor = if (isCompleted) Color(0xFFBBF7D0) else Color(0xFFE5E5E5).copy(alpha = 0.8f)
+    val cardBackground = if (isCompleted) palette.success.container else colors.surface
+    val cardBorderColor = if (isCompleted) palette.success.solid else colors.outlineVariant.copy(alpha = 0.8f)
 
     Card(
         modifier = Modifier
@@ -652,7 +663,7 @@ private fun CourseProgressItem(
                     fontFamily = EduMindFontFamily,
                     fontSize = 12.5.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Neutral900,
+                    color = colors.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -666,14 +677,14 @@ private fun CourseProgressItem(
                         text = "${course.completedLessons} / ${course.totalLessons} bài học",
                         fontFamily = EduMindFontFamily,
                         fontSize = 10.sp,
-                        color = Neutral500
+                        color = colors.onSurfaceVariant.copy(alpha = 0.8f)
                     )
                     Text(
                         text = "${course.progressPercent.toInt()}%",
                         fontFamily = EduMindFontFamily,
                         fontSize = 10.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (isCompleted) Success700 else Primary700
+                        color = if (isCompleted) palette.success.onContainer else colors.primary
                     )
                 }
                 Spacer(modifier = Modifier.height(6.dp))
@@ -682,7 +693,7 @@ private fun CourseProgressItem(
                         .fillMaxWidth()
                         .height(6.dp)
                         .clip(RoundedCornerShape(3.dp))
-                        .background(if (isCompleted) Success100 else Neutral100)
+                        .background(if (isCompleted) palette.success.container else colors.surfaceVariant)
                 ) {
                     if (course.progressPercent > 0f) {
                         Box(
@@ -692,7 +703,7 @@ private fun CourseProgressItem(
                                 .clip(RoundedCornerShape(3.dp))
                                 .background(
                                     if (isCompleted) {
-                                        Brush.horizontalGradient(listOf(Success600, Success700))
+                                        SolidColor(palette.success.solid)
                                     } else {
                                         NebulaBrush
                                     }
@@ -706,14 +717,14 @@ private fun CourseProgressItem(
                 modifier = Modifier
                     .size(32.dp)
                     .clip(CircleShape)
-                    .background(if (isCompleted) Success100 else Color(0xFFF5F3FF))
+                    .background(if (isCompleted) palette.success.container else colors.primaryContainer)
                     .clickable { onPlayClick() },
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = if (isCompleted) Icons.Filled.CheckCircle else Icons.Filled.PlayArrow,
                     contentDescription = if (isCompleted) "Đã hoàn thành" else "Học tiếp",
-                    tint = if (isCompleted) Success700 else Primary700,
+                    tint = if (isCompleted) palette.success.onContainer else colors.onPrimaryContainer,
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -723,6 +734,7 @@ private fun CourseProgressItem(
 
 @Composable
 private fun ProgressLoadingSkeleton() {
+    val colors = MaterialTheme.colorScheme
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -750,8 +762,8 @@ private fun ProgressLoadingSkeleton() {
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
-            border = BorderStroke(1.dp, Color(0xFFE5E5E5).copy(alpha = 0.8f))
+            colors = CardDefaults.cardColors(containerColor = colors.surface),
+            border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.8f))
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Row(
@@ -844,8 +856,8 @@ private fun ProgressLoadingSkeleton() {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                border = BorderStroke(1.dp, Color(0xFFE5E5E5).copy(alpha = 0.8f))
+                colors = CardDefaults.cardColors(containerColor = colors.surface),
+                border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.8f))
             ) {
                 Row(
                     modifier = Modifier
@@ -892,11 +904,12 @@ private fun ProgressLoadingSkeleton() {
 
 @Composable
 private fun KpiCardSkeleton(modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
     Card(
         modifier = modifier.height(72.dp),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(1.dp, Color(0xFFE5E5E5).copy(alpha = 0.8f))
+        colors = CardDefaults.cardColors(containerColor = colors.surface),
+        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.8f))
     ) {
         Row(
             modifier = Modifier

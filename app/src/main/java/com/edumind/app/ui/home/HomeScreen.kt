@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshContainer
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -52,10 +53,7 @@ import com.edumind.app.ui.home.components.HomeHeader
 import com.edumind.app.ui.home.components.HomeSearchBar
 import com.edumind.app.ui.home.components.HomeSkeleton
 import com.edumind.app.ui.home.components.HomeStickyHeader
-import com.edumind.app.ui.theme.BgCanvasMobile
 import com.edumind.app.ui.theme.EduMindFontFamily
-import com.edumind.app.ui.theme.Neutral950
-import com.edumind.app.ui.theme.Primary700
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,6 +67,7 @@ fun HomeScreen(
     onSeeAllCoursesClick: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel()
 ) {
+    val colors = MaterialTheme.colorScheme
     val uiState by viewModel.uiState.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -95,7 +94,7 @@ fun HomeScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(BgCanvasMobile)
+            .background(colors.background)
     ) {
         // Hiệu ứng Ambient Glow nhẹ trên đầu màn hình
         Box(
@@ -224,14 +223,14 @@ fun HomeScreen(
                                         fontFamily = EduMindFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 16.sp,
-                                        color = Neutral950
+                                        color = colors.onSurface
                                     )
                                     Text(
                                         text = "Xem tất cả ›",
                                         fontFamily = EduMindFontFamily,
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 13.sp,
-                                        color = Primary700
+                                        color = colors.primary
                                     )
                                 }
                             }
@@ -259,14 +258,14 @@ fun HomeScreen(
                                         fontFamily = EduMindFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 16.sp,
-                                        color = Neutral950
+                                        color = colors.onSurface
                                     )
                                     Text(
                                         text = "Xem tất cả ›",
                                         fontFamily = EduMindFontFamily,
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 13.sp,
-                                        color = Primary700
+                                        color = colors.primary
                                     )
                                 }
                             }

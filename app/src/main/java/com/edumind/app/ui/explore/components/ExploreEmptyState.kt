@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -35,18 +36,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.edumind.app.ui.theme.EduMindFontFamily
-import com.edumind.app.ui.theme.Neutral400
-import com.edumind.app.ui.theme.Neutral500
-import com.edumind.app.ui.theme.Neutral900
 import com.edumind.app.ui.theme.Primary400
 import com.edumind.app.ui.theme.Primary600
-import com.edumind.app.ui.theme.Primary700
 
 @Composable
 fun ExploreEmptyState(
     onClearFilters: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -92,14 +90,14 @@ fun ExploreEmptyState(
                             .align(Alignment.BottomEnd)
                             .offset(x = (-4).dp, y = (-4).dp)
                             .clip(CircleShape)
-                            .background(Color(0xFFF5F5F5))
-                            .border(2.dp, Color.White, CircleShape),
+                            .background(colors.surfaceVariant)
+                            .border(2.dp, colors.surface, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = null,
-                            tint = Neutral400,
+                            tint = colors.onSurfaceVariant.copy(alpha = 0.5f),
                             modifier = Modifier.size(12.dp)
                         )
                     }
@@ -158,7 +156,7 @@ fun ExploreEmptyState(
             fontSize = 16.sp,
             lineHeight = 22.sp,
             fontWeight = FontWeight.Bold,
-            color = Neutral900,
+            color = colors.onSurface,
             textAlign = TextAlign.Center
         )
 
@@ -169,7 +167,7 @@ fun ExploreEmptyState(
             fontFamily = EduMindFontFamily,
             fontSize = 14.sp,
             lineHeight = 20.sp,
-            color = Neutral500,
+            color = colors.onSurfaceVariant.copy(alpha = 0.75f),
             textAlign = TextAlign.Center
         )
 
@@ -187,7 +185,7 @@ fun ExploreEmptyState(
                 fontFamily = EduMindFontFamily,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
-                color = Primary700
+                color = colors.primary
             )
         }
     }

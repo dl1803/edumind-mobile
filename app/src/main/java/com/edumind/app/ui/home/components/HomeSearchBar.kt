@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -26,10 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.edumind.app.ui.theme.EduMindFontFamily
-import com.edumind.app.ui.theme.Neutral200
-import com.edumind.app.ui.theme.Neutral400
 import com.edumind.app.ui.theme.Primary600
-import com.edumind.app.ui.theme.Primary700
 
 @Composable
 fun HomeSearchBar(
@@ -37,6 +35,7 @@ fun HomeSearchBar(
     onAiChatClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -47,8 +46,8 @@ fun HomeSearchBar(
                 .fillMaxWidth()
                 .height(44.dp)
                 .clip(RoundedCornerShape(22.dp))
-                .background(Color(0xFFFAFAFA))
-                .border(1.dp, Neutral200, RoundedCornerShape(22.dp))
+                .background(colors.surfaceVariant)
+                .border(1.dp, colors.outlineVariant, RoundedCornerShape(22.dp))
                 .clickable(onClick = onSearchClick)
                 .padding(start = 14.dp, end = 6.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -64,7 +63,7 @@ fun HomeSearchBar(
                 text = "Tìm kiếm khóa học, kỹ năng...",
                 fontFamily = EduMindFontFamily,
                 fontSize = 13.sp,
-                color = Neutral400,
+                color = colors.onSurfaceVariant.copy(alpha = 0.5f),
                 modifier = Modifier.weight(1f)
             )
 
@@ -81,7 +80,7 @@ fun HomeSearchBar(
                             )
                         )
                     )
-                    .border(1.dp, Color(0xFFE9D5FF), RoundedCornerShape(16.dp))
+                    .border(1.dp, colors.primary.copy(alpha = 0.3f), RoundedCornerShape(16.dp))
                     .clickable(onClick = onAiChatClick)
                     .padding(horizontal = 10.dp, vertical = 5.dp)
             ) {
@@ -98,7 +97,7 @@ fun HomeSearchBar(
                         fontFamily = EduMindFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.sp,
-                        color = Primary700
+                        color = colors.primary
                     )
                 }
             }

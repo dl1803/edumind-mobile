@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,6 +45,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.edumind.app.R
+import com.edumind.app.ui.theme.EduMindTheme
+import com.edumind.app.ui.theme.NebulaBlue
+import com.edumind.app.ui.theme.NebulaDeepPink
+import com.edumind.app.ui.theme.NebulaLightPink
+import com.edumind.app.ui.theme.NebulaPink
+import com.edumind.app.ui.theme.NebulaPurple
+import com.edumind.app.ui.theme.NebulaSoftPink
+import com.edumind.app.ui.theme.Primary400
+import com.edumind.app.ui.theme.White
+import com.edumind.app.ui.theme.eduMindColors
 import kotlinx.coroutines.flow.collectLatest
 
 @Composable
@@ -92,6 +103,8 @@ fun SplashScreenContent(
     alpha: Float = 1f,
     scale: Float = 1f
 ) {
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.eduMindColors
     // Animation nhịp thở cho vầng sáng logo
     val haloTransition = rememberInfiniteTransition(label = "haloTransition")
     val haloScale by haloTransition.animateFloat(
@@ -131,15 +144,15 @@ fun SplashScreenContent(
 
     val appNameBrush = Brush.linearGradient(
         colorStops = arrayOf(
-            0.00f to Color(0xFF2563EB),
-            0.18f to Color(0xFF7C3AED),
-            0.36f to Color(0xFFDB2777),
-            0.46f to Color(0xFFF472B6),
-            0.50f to Color(0xFFFFFFFF),
-            0.54f to Color(0xFFF472B6),
-            0.64f to Color(0xFFEC4899),
-            0.82f to Color(0xFF7C3AED),
-            1.00f to Color(0xFF2563EB)
+            0.00f to palette.info.onContainer,
+            0.18f to colors.primary,
+            0.36f to NebulaDeepPink,
+            0.46f to NebulaLightPink,
+            0.50f to White,
+            0.54f to NebulaLightPink,
+            0.64f to NebulaPink,
+            0.82f to colors.primary,
+            1.00f to palette.info.onContainer
         ),
         start = Offset(shimmerOffset, 0f),
         end = Offset(shimmerOffset + cycleWidthPx, 0f),
@@ -148,13 +161,13 @@ fun SplashScreenContent(
 
     val badgeIconBrush = Brush.linearGradient(
         colorStops = arrayOf(
-            0.00f to Color(0xFF2563EB),
-            0.25f to Color(0xFF7C3AED),
-            0.47f to Color(0xFFF472B6),
-            0.50f to Color(0xFFFFFFFF),
-            0.53f to Color(0xFFF472B6),
-            0.75f to Color(0xFFEC4899),
-            1.00f to Color(0xFF2563EB)
+            0.00f to palette.info.onContainer,
+            0.25f to colors.primary,
+            0.47f to NebulaLightPink,
+            0.50f to White,
+            0.53f to NebulaLightPink,
+            0.75f to NebulaPink,
+            1.00f to palette.info.onContainer
         ),
         start = Offset(shimmerOffset, 0f),
         end = Offset(shimmerOffset + cycleWidthPx, 0f),
@@ -163,15 +176,15 @@ fun SplashScreenContent(
 
     val badgeTextBrush = Brush.linearGradient(
         colorStops = arrayOf(
-            0.00f to Color(0xFF6B21A8),
-            0.22f to Color(0xFF7C3AED),
-            0.42f to Color(0xFFEC4899),
-            0.48f to Color(0xFFF9A8D4),
-            0.50f to Color(0xFFFFFFFF),
-            0.52f to Color(0xFFF9A8D4),
-            0.62f to Color(0xFFEC4899),
-            0.80f to Color(0xFF7C3AED),
-            1.00f to Color(0xFF6B21A8)
+            0.00f to colors.onPrimaryContainer,
+            0.22f to colors.primary,
+            0.42f to NebulaPink,
+            0.48f to NebulaSoftPink,
+            0.50f to White,
+            0.52f to NebulaSoftPink,
+            0.62f to NebulaPink,
+            0.80f to colors.primary,
+            1.00f to colors.onPrimaryContainer
         ),
         start = Offset(shimmerOffset, 0f),
         end = Offset(shimmerOffset + cycleWidthPx, 0f),
@@ -180,11 +193,11 @@ fun SplashScreenContent(
 
     val badgeBorderBrush = Brush.linearGradient(
         colorStops = arrayOf(
-            0.00f to Color(0x60C084FC),
-            0.25f to Color(0x70EC4899),
-            0.50f to Color(0xB0FFFFFF),
-            0.75f to Color(0x603B82F6),
-            1.00f to Color(0x60C084FC)
+            0.00f to Primary400.copy(alpha = 0.376f),
+            0.25f to NebulaPink.copy(alpha = 0.439f),
+            0.50f to White.copy(alpha = 0.690f),
+            0.75f to NebulaBlue.copy(alpha = 0.376f),
+            1.00f to Primary400.copy(alpha = 0.376f)
         ),
         start = Offset(shimmerOffset, 0f),
         end = Offset(shimmerOffset + cycleWidthPx, 0f),
@@ -194,7 +207,7 @@ fun SplashScreenContent(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.White)
+            .background(colors.surface)
             .alpha(alpha)
             .drawBehind {
                 // Ánh sáng loang nền tổng thể
@@ -203,9 +216,9 @@ fun SplashScreenContent(
                 drawCircle(
                     brush = Brush.radialGradient(
                         colorStops = arrayOf(
-                            0.00f to Color(0x0E8B5CF6),
-                            0.38f to Color(0x06EC4899),
-                            0.65f to Color(0x023B82F6),
+                            0.00f to NebulaPurple.copy(alpha = 0.055f),
+                            0.38f to NebulaPink.copy(alpha = 0.024f),
+                            0.65f to NebulaBlue.copy(alpha = 0.008f),
                             1.00f to Color.Transparent
                         ),
                         center = centerOffset,
@@ -237,11 +250,11 @@ fun SplashScreenContent(
                         drawCircle(
                             brush = Brush.radialGradient(
                                 colorStops = arrayOf(
-                                    0.00f to Color(0x088B5CF6).copy(alpha = 0.03f * haloAlpha),
-                                    0.35f to Color(0x0F8B5CF6).copy(alpha = 0.06f * haloAlpha),
-                                    0.58f to Color(0x188B5CF6).copy(alpha = 0.09f * haloAlpha),
-                                    0.78f to Color(0x10EC4899).copy(alpha = 0.06f * haloAlpha),
-                                    0.90f to Color(0x063B82F6).copy(alpha = 0.02f * haloAlpha),
+                                    0.00f to NebulaPurple.copy(alpha = 0.03f * haloAlpha),
+                                    0.35f to NebulaPurple.copy(alpha = 0.06f * haloAlpha),
+                                    0.58f to NebulaPurple.copy(alpha = 0.09f * haloAlpha),
+                                    0.78f to NebulaPink.copy(alpha = 0.06f * haloAlpha),
+                                    0.90f to NebulaBlue.copy(alpha = 0.02f * haloAlpha),
                                     1.00f to Color.Transparent
                                 ),
                                 center = centerPoint,
@@ -257,10 +270,10 @@ fun SplashScreenContent(
                             brush = Brush.radialGradient(
                                 colorStops = arrayOf(
                                     0.00f to Color.Transparent,
-                                    0.28f to Color(0x088B5CF6).copy(alpha = 0.03f * haloAlpha),
-                                    0.54f to Color(0x268B5CF6).copy(alpha = 0.15f * haloAlpha),
-                                    0.74f to Color(0x1AEC4899).copy(alpha = 0.10f * haloAlpha),
-                                    0.88f to Color(0x0C3B82F6).copy(alpha = 0.05f * haloAlpha),
+                                    0.28f to NebulaPurple.copy(alpha = 0.03f * haloAlpha),
+                                    0.54f to NebulaPurple.copy(alpha = 0.15f * haloAlpha),
+                                    0.74f to NebulaPink.copy(alpha = 0.10f * haloAlpha),
+                                    0.88f to NebulaBlue.copy(alpha = 0.05f * haloAlpha),
                                     1.00f to Color.Transparent
                                 ),
                                 center = centerPoint,
@@ -300,7 +313,7 @@ fun SplashScreenContent(
                 horizontalArrangement = Arrangement.Center,
                 modifier = Modifier
                     .background(
-                        color = Color(0xFFF8FAFC),
+                        color = colors.background,
                         shape = RoundedCornerShape(50)
                     )
                     .border(
@@ -335,5 +348,7 @@ fun SplashScreenContent(
 @Preview(showBackground = true, widthDp = 412, heightDp = 917)
 @Composable
 private fun SplashScreenPreview() {
-    SplashScreenContent()
+    EduMindTheme {
+        SplashScreenContent()
+    }
 }

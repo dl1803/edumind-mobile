@@ -36,6 +36,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -60,18 +61,8 @@ import com.edumind.app.ui.theme.EduMindTheme
 import com.edumind.app.ui.theme.Error100
 import com.edumind.app.ui.theme.Error600
 import com.edumind.app.ui.theme.NebulaGradient
-import com.edumind.app.ui.theme.Neutral100
 import com.edumind.app.ui.theme.Neutral200
-import com.edumind.app.ui.theme.Neutral300
-import com.edumind.app.ui.theme.Neutral400
-import com.edumind.app.ui.theme.Neutral500
-import com.edumind.app.ui.theme.Neutral600
-import com.edumind.app.ui.theme.Neutral700
-import com.edumind.app.ui.theme.Neutral900
-import com.edumind.app.ui.theme.Primary100
-import com.edumind.app.ui.theme.Primary50
 import com.edumind.app.ui.theme.Primary600
-import com.edumind.app.ui.theme.Primary700
 
 @Composable
 fun NotesTab(
@@ -134,11 +125,12 @@ fun NotesTabContent(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
     val currentPosSeconds = (currentPositionMs.coerceAtLeast(0L) / 1000).toInt()
     val formattedCurrentPos = String.format("%02d:%02d", currentPosSeconds / 60, currentPosSeconds % 60)
     val filterTags = listOf("Tất cả", "Cú pháp", "Lỗi thường gặp", "Lưu ý quan trọng")
 
-    Box(modifier = modifier.fillMaxSize().background(Color(0xFFFAFAFA))) {
+    Box(modifier = modifier.fillMaxSize().background(colors.background)) {
         // TRƯỜNG HỢP 1: Trạng thái Rỗng hoàn toàn (Empty State) theo đúng Frame 3B
         // KHÔNG hiển thị thanh nhãn và KHÔNG hiển thị header "Ghi chú trong bài / Thêm tại..."
         if (uiState is NotesUiState.Empty) {
@@ -153,7 +145,7 @@ fun NotesTabContent(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(Color.White)
+                        .background(colors.surface)
                 ) {
                     Row(
                         modifier = Modifier
@@ -168,7 +160,7 @@ fun NotesTabContent(
                             fontFamily = EduMindFontFamily,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = Neutral400,
+                            color = colors.onSurfaceVariant.copy(alpha = 0.5f),
                             modifier = Modifier.padding(end = 2.dp)
                         )
 
@@ -202,10 +194,10 @@ fun NotesTabContent(
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(50))
-                                        .background(Color.White)
+                                        .background(colors.surface)
                                         .border(
                                             width = 1.dp,
-                                            color = Neutral200,
+                                            color = colors.outlineVariant,
                                             shape = RoundedCornerShape(50)
                                         )
                                         .clickable { onFilterTagSelected(tag) }
@@ -217,13 +209,13 @@ fun NotesTabContent(
                                         fontFamily = EduMindFontFamily,
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Medium,
-                                        color = Neutral700
+                                        color = colors.onSurfaceVariant
                                     )
                                 }
                             }
                         }
                     }
-                    HorizontalDivider(color = Neutral100, thickness = 1.dp)
+                    HorizontalDivider(color = colors.surfaceVariant, thickness = 1.dp)
                 }
 
                 // Vùng nội dung ghi chú bên dưới (padding 16dp)
@@ -249,7 +241,7 @@ fun NotesTabContent(
                         fontFamily = EduMindFontFamily,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Neutral900
+                        color = colors.onSurface
                     )
 
                     Box(
@@ -306,7 +298,7 @@ fun NotesTabContent(
                                     text = "Không có ghi chú nào thuộc nhãn '$selectedFilterTag'.",
                                     fontFamily = EduMindFontFamily,
                                     fontSize = 13.sp,
-                                    color = Neutral500
+                                    color = colors.onSurfaceVariant.copy(alpha = 0.75f)
                                 )
                             }
                         } else {
@@ -341,7 +333,7 @@ fun NotesTabContent(
             Dialog(onDismissRequest = onCancelDelete) {
                 Card(
                     shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    colors = CardDefaults.cardColors(containerColor = colors.surface),
                     elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -377,7 +369,7 @@ fun NotesTabContent(
                             fontFamily = EduMindFontFamily,
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Neutral900,
+                            color = colors.onSurface,
                             textAlign = TextAlign.Center
                         )
 
@@ -388,7 +380,7 @@ fun NotesTabContent(
                             text = "Ghi chú tại mốc ${target.formattedTimestamp} sẽ bị xóa vĩnh viễn khỏi bài học này.",
                             fontFamily = EduMindFontFamily,
                             fontSize = 13.sp,
-                            color = Neutral600,
+                            color = colors.onSurfaceVariant.copy(alpha = 0.9f),
                             textAlign = TextAlign.Center,
                             lineHeight = 18.sp,
                             modifier = Modifier.padding(horizontal = 8.dp)
@@ -405,7 +397,7 @@ fun NotesTabContent(
                             OutlinedButton(
                                 onClick = onCancelDelete,
                                 shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(1.dp, Neutral300),
+                                border = BorderStroke(1.dp, colors.outline),
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(44.dp)
@@ -415,7 +407,7 @@ fun NotesTabContent(
                                     fontFamily = EduMindFontFamily,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = Neutral700
+                                    color = colors.onSurfaceVariant
                                 )
                             }
 
@@ -445,6 +437,7 @@ fun NotesTabContent(
 
 @Composable
 private fun NotesSkeletonLoading() {
+    val colors = MaterialTheme.colorScheme
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -455,7 +448,7 @@ private fun NotesSkeletonLoading() {
                     .fillMaxWidth()
                     .height(84.dp)
                     .clip(RoundedCornerShape(16.dp))
-                    .background(Neutral100)
+                    .background(colors.surfaceVariant)
             )
         }
     }
@@ -469,6 +462,7 @@ private fun NotesEmptyState(
     onAddClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -498,7 +492,7 @@ private fun NotesEmptyState(
                     )
                     .border(
                         width = 1.dp,
-                        color = Color(0xFFDDD6FE).copy(alpha = 0.6f),
+                        color = colors.primary.copy(alpha = 0.3f),
                         shape = RoundedCornerShape(28.dp)
                     ),
                 contentAlignment = Alignment.Center
@@ -510,8 +504,8 @@ private fun NotesEmptyState(
                         .graphicsLayer { rotationZ = 2.5f }
                         .shadow(elevation = 4.dp, shape = RoundedCornerShape(12.dp))
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color.White)
-                        .border(1.dp, Color(0xFFE5E7EB), RoundedCornerShape(12.dp))
+                        .background(colors.surface)
+                        .border(1.dp, colors.outlineVariant, RoundedCornerShape(12.dp))
                         .padding(10.dp)
                 ) {
                     Column(
@@ -533,7 +527,7 @@ private fun NotesEmptyState(
                                     .fillMaxWidth()
                                     .height(4.dp)
                                     .clip(RoundedCornerShape(2.dp))
-                                    .background(Color(0xFFE5E7EB))
+                                    .background(colors.outlineVariant)
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             // Dòng kẻ ngang 2 (ngắn 70%)
@@ -542,7 +536,7 @@ private fun NotesEmptyState(
                                     .fillMaxWidth(0.7f)
                                     .height(4.dp)
                                     .clip(RoundedCornerShape(2.dp))
-                                    .background(Color(0xFFE5E7EB))
+                                    .background(colors.outlineVariant)
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             // Dòng kẻ ngang 3
@@ -551,7 +545,7 @@ private fun NotesEmptyState(
                                     .fillMaxWidth()
                                     .height(4.dp)
                                     .clip(RoundedCornerShape(2.dp))
-                                    .background(Color(0xFFE5E7EB))
+                                    .background(colors.outlineVariant)
                             )
                         }
 
@@ -561,13 +555,13 @@ private fun NotesEmptyState(
                                 .align(Alignment.End)
                                 .size(18.dp)
                                 .clip(RoundedCornerShape(9.dp))
-                                .background(Color(0xFFF5F3FF)),
+                                .background(colors.primaryContainer),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Edit,
                                 contentDescription = null,
-                                tint = Primary700,
+                                tint = colors.onPrimaryContainer,
                                 modifier = Modifier.size(10.dp)
                             )
                         }
@@ -603,7 +597,7 @@ private fun NotesEmptyState(
             fontFamily = EduMindFontFamily,
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
-            color = Neutral900
+            color = colors.onSurface
         )
 
         Spacer(modifier = Modifier.height(6.dp))
@@ -613,7 +607,7 @@ private fun NotesEmptyState(
             text = "Ghi chú giúp bạn lưu lại các đoạn code hay và mốc thời gian bài giảng để ôn tập trước kỳ kiểm tra.",
             fontFamily = EduMindFontFamily,
             fontSize = 12.sp,
-            color = Neutral500,
+            color = colors.onSurfaceVariant.copy(alpha = 0.75f),
             lineHeight = 18.sp,
             textAlign = TextAlign.Center,
             modifier = Modifier.widthIn(max = 280.dp)

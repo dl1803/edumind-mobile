@@ -1,6 +1,5 @@
 package com.edumind.app.ui.auth.login
 
-import android.widget.Toast
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.keyframes
 import androidx.compose.foundation.Image
@@ -12,8 +11,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Lock
@@ -21,8 +18,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
@@ -37,6 +34,8 @@ import com.edumind.app.R
 import com.edumind.app.ui.auth.components.AuthTextField
 import com.edumind.app.ui.auth.components.GradientButton
 import com.edumind.app.ui.auth.components.PasswordField
+import com.edumind.app.ui.common.EduMindSnackbar
+import com.edumind.app.ui.common.LocalShowMessage
 import com.edumind.app.ui.theme.*
 import kotlinx.coroutines.flow.collectLatest
 
@@ -48,7 +47,9 @@ fun LoginScreen(
     onNavigateToOtp: (email: String) -> Unit,
     viewModel: AuthViewModel = hiltViewModel()
 ) {
-    val context = LocalContext.current
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.eduMindColors
+    val showMessage = LocalShowMessage.current
     val uiState by viewModel.uiState.collectAsState()
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -79,7 +80,7 @@ fun LoginScreen(
                     )
                 }
                 is LoginUiEvent.ShowToast -> {
-                    Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+                    showMessage(event.message)
                 }
                 is LoginUiEvent.ShowSnackbar -> {
                     snackbarHostState.showSnackbar(event.message)
@@ -90,7 +91,7 @@ fun LoginScreen(
 
     LaunchedEffect(uiState.isLoginSuccess) {
         if (uiState.isLoginSuccess) {
-            Toast.makeText(context, "Đăng nhập thành công", Toast.LENGTH_SHORT).show()
+            showMessage("Đăng nhập thành công")
             onLoginSuccess()
         }
     }
@@ -110,8 +111,8 @@ fun LoginScreen(
     }
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        containerColor = Color.White
+        snackbarHost = { SnackbarHost(snackbarHostState) { EduMindSnackbar(it) } },
+        containerColor = colors.surface
     ) { paddingValues ->
         Box(
             modifier = Modifier
@@ -160,7 +161,7 @@ fun LoginScreen(
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontSize = 22.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = Neutral950
+                            color = colors.onSurface
                         )
                     )
 
@@ -229,7 +230,7 @@ fun LoginScreen(
                     ) {
                         Text(
                             text = "Quên mật khẩu?",
-                            color = Primary700,
+                            color = colors.primary,
                             style = MaterialTheme.typography.bodySmall.copy(
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold
@@ -266,7 +267,7 @@ fun LoginScreen(
                             text = "Chưa có tài khoản?",
                             style = MaterialTheme.typography.bodyMedium.copy(
                                 fontSize = 14.sp,
-                                color = Neutral600
+                                color = colors.onSurfaceVariant
                             )
                         )
                         Spacer(modifier = Modifier.width(4.dp))
@@ -274,7 +275,7 @@ fun LoginScreen(
                             text = "Đăng ký ngay",
                             style = MaterialTheme.typography.bodyMedium.copy(
                                 fontSize = 14.sp,
-                                color = Primary700,
+                                color = colors.primary,
                                 fontWeight = FontWeight.SemiBold
                             ),
                             modifier = Modifier.clickable { onNavigateToRegister() }
@@ -287,13 +288,13 @@ fun LoginScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color(0x990A0A0A))
+                        .background(colors.scrim.copy(alpha = 0.6f))
                         .padding(24.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Surface(
                         shape = RoundedCornerShape(20.dp),
-                        color = Color.White,
+                        color = colors.surface,
                         shadowElevation = 16.dp,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -305,13 +306,13 @@ fun LoginScreen(
                                 modifier = Modifier
                                     .size(48.dp)
                                     .clip(CircleShape)
-                                    .background(Error100),
+                                    .background(palette.failure.container),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.Lock,
                                     contentDescription = null,
-                                    tint = Error600,
+                                    tint = palette.failure.onContainer,
                                     modifier = Modifier.size(24.dp)
                                 )
                             }
@@ -321,7 +322,7 @@ fun LoginScreen(
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = Neutral950
+                                    color = colors.onSurface
                                 )
                             )
                             Spacer(modifier = Modifier.height(8.dp))
@@ -333,7 +334,7 @@ fun LoginScreen(
                                 },
                                 style = MaterialTheme.typography.bodySmall.copy(
                                     fontSize = 12.sp,
-                                    color = Neutral600,
+                                    color = colors.onSurfaceVariant,
                                     textAlign = TextAlign.Center,
                                     lineHeight = 18.sp
                                 )
@@ -352,7 +353,7 @@ fun LoginScreen(
                             ) {
                                 Text(
                                     text = "Đã hiểu",
-                                    color = Color.White,
+                                    color = colors.onPrimary,
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold

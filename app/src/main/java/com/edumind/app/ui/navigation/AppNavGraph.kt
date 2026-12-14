@@ -10,18 +10,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.edumind.app.ui.common.AppMessageHost
 import com.edumind.app.ui.theme.EduMindFontFamily
-import com.edumind.app.ui.theme.Neutral500
-import com.edumind.app.ui.theme.Neutral900
 import androidx.compose.ui.text.style.TextAlign
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -79,9 +78,7 @@ fun AppNavGraph(
         }
     }
 
-    Box(
-        modifier = modifier.fillMaxSize()
-    ) {
+    AppMessageHost(modifier, bottomBarVisible = shouldShowBottomBar) {
         NavHost(
             navController = navController,
             startDestination = Screen.Splash.route,
@@ -526,7 +523,7 @@ fun AppNavGraph(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(Color.White)
+                            .background(MaterialTheme.colorScheme.surface)
                             .statusBarsPadding()
                             .padding(24.dp),
                         contentAlignment = Alignment.Center
@@ -540,13 +537,13 @@ fun AppNavGraph(
                                 fontFamily = EduMindFontFamily,
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Neutral900
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
                                 text = "Mã khóa học: $courseId\n(Giao diện khóa học đã mua, đang học dở)",
                                 fontFamily = EduMindFontFamily,
                                 fontSize = 13.sp,
-                                color = Neutral500,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center
                             )
                             androidx.compose.material3.OutlinedButton(

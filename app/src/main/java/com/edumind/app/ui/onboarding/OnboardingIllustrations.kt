@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -19,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -28,6 +28,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.edumind.app.ui.theme.EduMindFontFamily
+import com.edumind.app.ui.theme.IllustrationDisplay
+import com.edumind.app.ui.theme.IllustrationFrame
+import com.edumind.app.ui.theme.IllustrationTrack
+import com.edumind.app.ui.theme.NebulaBlue
+import com.edumind.app.ui.theme.NebulaPink
+import com.edumind.app.ui.theme.NebulaPurple
+import com.edumind.app.ui.theme.eduMindColors
 
 /**
  * Minh họa Slide 1: Xem bài giảng mọi lúc
@@ -35,6 +42,7 @@ import com.edumind.app.ui.theme.EduMindFontFamily
  */
 @Composable
 fun OnboardingIllustration1(modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
     Box(
         modifier = modifier.size(280.dp)
     ) {
@@ -43,7 +51,7 @@ fun OnboardingIllustration1(modifier: Modifier = Modifier) {
                 .offset(x = 20.dp, y = 45.dp)
                 .size(width = 240.dp, height = 160.dp)
                 .clip(RoundedCornerShape(14.dp))
-                .background(Color(0xFF1E1B4B))
+                .background(IllustrationFrame)
         )
 
         Box(
@@ -51,7 +59,7 @@ fun OnboardingIllustration1(modifier: Modifier = Modifier) {
                 .offset(x = 28.dp, y = 53.dp)
                 .size(width = 224.dp, height = 132.dp)
                 .clip(RoundedCornerShape(8.dp))
-                .background(Color(0xFF0F0D2E))
+                .background(IllustrationDisplay)
         )
 
         Box(
@@ -59,7 +67,7 @@ fun OnboardingIllustration1(modifier: Modifier = Modifier) {
                 .offset(x = 36.dp, y = 65.dp)
                 .size(width = 95.dp, height = 22.dp)
                 .clip(RoundedCornerShape(11.dp))
-                .background(Color.White.copy(alpha = 0.95f)),
+                .background(colors.primaryContainer),
             contentAlignment = Alignment.Center
         ) {
             Text(
@@ -67,7 +75,7 @@ fun OnboardingIllustration1(modifier: Modifier = Modifier) {
                 fontFamily = EduMindFontFamily,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Color(0xFF7C3AED)
+                color = colors.onPrimaryContainer
             )
         }
 
@@ -76,7 +84,7 @@ fun OnboardingIllustration1(modifier: Modifier = Modifier) {
                 .offset(x = (140 - 28).dp, y = (119 - 28).dp)
                 .size(56.dp)
                 .clip(CircleShape)
-                .background(Color(0xFF8B5CF6).copy(alpha = 0.35f))
+                .background(NebulaPurple.copy(alpha = 0.35f))
         )
 
         Box(
@@ -84,7 +92,7 @@ fun OnboardingIllustration1(modifier: Modifier = Modifier) {
                 .offset(x = (140 - 20).dp, y = (119 - 20).dp)
                 .size(40.dp)
                 .clip(CircleShape)
-                .background(Color.White),
+                .background(colors.primaryContainer),
             contentAlignment = Alignment.Center
         ) {
             Canvas(modifier = Modifier.size(width = 15.dp, height = 18.dp)) {
@@ -94,7 +102,7 @@ fun OnboardingIllustration1(modifier: Modifier = Modifier) {
                     lineTo(0f, size.height)
                     close()
                 }
-                drawPath(path = path, color = Color(0xFF7C3AED))
+                drawPath(path = path, color = colors.onPrimaryContainer)
             }
         }
 
@@ -103,7 +111,7 @@ fun OnboardingIllustration1(modifier: Modifier = Modifier) {
                 .offset(x = 40.dp, y = 171.dp)
                 .size(width = 200.dp, height = 4.dp)
                 .clip(RoundedCornerShape(2.dp))
-                .background(Color(0xFF334155))
+                .background(IllustrationTrack)
         )
 
         Box(
@@ -114,9 +122,9 @@ fun OnboardingIllustration1(modifier: Modifier = Modifier) {
                 .background(
                     Brush.linearGradient(
                         colors = listOf(
-                            Color(0xFF3B82F6),
-                            Color(0xFF8B5CF6),
-                            Color(0xFFEC4899)
+                            NebulaBlue,
+                            NebulaPurple,
+                            NebulaPink
                         )
                     )
                 )
@@ -127,7 +135,7 @@ fun OnboardingIllustration1(modifier: Modifier = Modifier) {
                 .offset(x = (130 - 4).dp, y = (173 - 4).dp)
                 .size(8.dp)
                 .clip(CircleShape)
-                .background(Color.White)
+                .background(colors.onPrimary)
         )
     }
 }
@@ -139,6 +147,7 @@ fun OnboardingIllustration1(modifier: Modifier = Modifier) {
  */
 @Composable
 fun OnboardingIllustration2(modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
     Box(
         modifier = modifier.size(280.dp)
     ) {
@@ -147,7 +156,7 @@ fun OnboardingIllustration2(modifier: Modifier = Modifier) {
                 .offset(x = (140 - 38).dp, y = (95 - 38).dp)
                 .size(76.dp)
                 .clip(CircleShape)
-                .background(Color(0xFF8B5CF6))
+                .background(NebulaPurple)
         )
 
         Box(
@@ -155,7 +164,7 @@ fun OnboardingIllustration2(modifier: Modifier = Modifier) {
                 .offset(x = 124.dp, y = 86.dp)
                 .size(width = 10.dp, height = 5.dp)
                 .clip(RoundedCornerShape(2.5.dp))
-                .background(Color.White)
+                .background(colors.onPrimary)
         )
 
         Box(
@@ -163,7 +172,7 @@ fun OnboardingIllustration2(modifier: Modifier = Modifier) {
                 .offset(x = 146.dp, y = 86.dp)
                 .size(width = 10.dp, height = 5.dp)
                 .clip(RoundedCornerShape(2.5.dp))
-                .background(Color.White)
+                .background(colors.onPrimary)
         )
 
         Canvas(
@@ -177,7 +186,7 @@ fun OnboardingIllustration2(modifier: Modifier = Modifier) {
             }
             drawPath(
                 path = smilePath,
-                color = Color.White,
+                color = colors.onPrimary,
                 style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
             )
         }
@@ -190,10 +199,10 @@ fun OnboardingIllustration2(modifier: Modifier = Modifier) {
                     elevation = 4.dp,
                     shape = RoundedCornerShape(10.dp),
                     clip = false,
-                    ambientColor = Color(0x10000000),
-                    spotColor = Color(0x18000000)
+                    ambientColor = colors.scrim.copy(alpha = 0.063f),
+                    spotColor = colors.scrim.copy(alpha = 0.094f)
                 )
-                .background(Color(0xFF4C1D95), RoundedCornerShape(10.dp))
+                .background(colors.primaryContainer, RoundedCornerShape(10.dp))
                 .padding(horizontal = 12.dp, vertical = 6.dp)
         ) {
             Column {
@@ -202,7 +211,7 @@ fun OnboardingIllustration2(modifier: Modifier = Modifier) {
                     fontFamily = EduMindFontFamily,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color.White,
+                    color = colors.onPrimaryContainer,
                     maxLines = 1
                 )
                 Spacer(modifier = Modifier.height(2.dp))
@@ -210,7 +219,7 @@ fun OnboardingIllustration2(modifier: Modifier = Modifier) {
                     text = "Hỏi trực tiếp từ bài giảng",
                     fontFamily = EduMindFontFamily,
                     fontSize = 9.sp,
-                    color = Color(0xFFDDD6FE),
+                    color = colors.onPrimaryContainer,
                     maxLines = 1
                 )
             }
@@ -224,11 +233,11 @@ fun OnboardingIllustration2(modifier: Modifier = Modifier) {
                     elevation = 6.dp,
                     shape = RoundedCornerShape(10.dp),
                     clip = false,
-                    ambientColor = Color(0x208B5CF6),
-                    spotColor = Color(0x358B5CF6)
+                    ambientColor = NebulaPurple.copy(alpha = 0.125f),
+                    spotColor = NebulaPurple.copy(alpha = 0.208f)
                 )
-                .background(Color.White, RoundedCornerShape(10.dp))
-                .border(width = 1.5.dp, color = Color(0xFFEDE9FE), shape = RoundedCornerShape(10.dp))
+                .background(colors.surface, RoundedCornerShape(10.dp))
+                .border(width = 1.5.dp, color = colors.outlineVariant, shape = RoundedCornerShape(10.dp))
                 .padding(horizontal = 10.dp, vertical = 6.dp)
         ) {
             Column {
@@ -237,7 +246,7 @@ fun OnboardingIllustration2(modifier: Modifier = Modifier) {
                     fontFamily = EduMindFontFamily,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF171717),
+                    color = colors.onSurface,
                     maxLines = 1
                 )
                 Spacer(modifier = Modifier.height(2.dp))
@@ -245,7 +254,7 @@ fun OnboardingIllustration2(modifier: Modifier = Modifier) {
                     text = "Đoạn code sử dụng hàm map()...",
                     fontFamily = EduMindFontFamily,
                     fontSize = 9.5.sp,
-                    color = Color(0xFF525252),
+                    color = colors.onSurfaceVariant,
                     maxLines = 1
                 )
             }
@@ -260,6 +269,8 @@ fun OnboardingIllustration2(modifier: Modifier = Modifier) {
  */
 @Composable
 fun OnboardingIllustration3(modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.eduMindColors
     Box(
         modifier = modifier.size(280.dp)
     ) {
@@ -268,13 +279,13 @@ fun OnboardingIllustration3(modifier: Modifier = Modifier) {
                 .offset(x = 40.dp, y = 40.dp)
                 .size(width = 170.dp, height = 200.dp)
                 .clip(RoundedCornerShape(12.dp))
-                .background(Color.White)
-                .border(width = 1.5.dp, color = Color(0xFFE5E5E5), shape = RoundedCornerShape(12.dp))
+                .background(colors.surface)
+                .border(width = 1.5.dp, color = colors.outlineVariant, shape = RoundedCornerShape(12.dp))
         ) {
             Box(
                 modifier = Modifier
                     .size(width = 170.dp, height = 32.dp)
-                    .background(Color(0xFFFAF5FF))
+                    .background(colors.primaryContainer.copy(alpha = 0.5f))
                     .padding(start = 16.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
@@ -283,7 +294,7 @@ fun OnboardingIllustration3(modifier: Modifier = Modifier) {
                     fontFamily = EduMindFontFamily,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color(0xFF404040)
+                    color = colors.onSurfaceVariant
                 )
             }
 
@@ -295,7 +306,7 @@ fun OnboardingIllustration3(modifier: Modifier = Modifier) {
                     modifier = Modifier
                         .size(width = 48.dp, height = 16.dp)
                         .clip(RoundedCornerShape(4.dp))
-                        .background(Color(0xFFF3E8FF)),
+                        .background(colors.primaryContainer),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -303,7 +314,7 @@ fun OnboardingIllustration3(modifier: Modifier = Modifier) {
                         fontFamily = FontFamily.Monospace,
                         fontSize = 9.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF7C3AED)
+                        color = colors.onPrimaryContainer
                     )
                 }
 
@@ -312,7 +323,7 @@ fun OnboardingIllustration3(modifier: Modifier = Modifier) {
                     fontFamily = EduMindFontFamily,
                     fontSize = 9.5.sp,
                     fontWeight = FontWeight.Medium,
-                    color = Color(0xFF171717),
+                    color = colors.onSurface,
                     modifier = Modifier.offset(x = 54.dp, y = (-1).dp)
                 )
             }
@@ -326,11 +337,11 @@ fun OnboardingIllustration3(modifier: Modifier = Modifier) {
                     elevation = 6.dp,
                     shape = RoundedCornerShape(10.dp),
                     clip = false,
-                    ambientColor = Color(0x15000000),
-                    spotColor = Color(0x258B5CF6)
+                    ambientColor = colors.scrim.copy(alpha = 0.082f),
+                    spotColor = NebulaPurple.copy(alpha = 0.145f)
                 )
-                .background(Color.White, RoundedCornerShape(10.dp))
-                .border(width = 1.5.dp, color = Color(0xFFDDD6FE), shape = RoundedCornerShape(10.dp))
+                .background(colors.surface, RoundedCornerShape(10.dp))
+                .border(width = 1.5.dp, color = colors.outlineVariant, shape = RoundedCornerShape(10.dp))
                 .padding(12.dp)
         ) {
             Column {
@@ -339,21 +350,21 @@ fun OnboardingIllustration3(modifier: Modifier = Modifier) {
                     fontFamily = EduMindFontFamily,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFF7C3AED)
+                    color = colors.primary
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = "Từ khóa kế thừa?",
                     fontFamily = EduMindFontFamily,
                     fontSize = 9.5.sp,
-                    color = Color(0xFF171717)
+                    color = colors.onSurface
                 )
                 Spacer(modifier = Modifier.height(7.dp))
                 Box(
                     modifier = Modifier
                         .size(width = 126.dp, height = 20.dp)
                         .clip(RoundedCornerShape(5.dp))
-                        .background(Color(0xFFDCFCE7))
+                        .background(palette.success.container)
                         .padding(horizontal = 8.dp),
                     contentAlignment = Alignment.CenterStart
                 ) {
@@ -362,7 +373,7 @@ fun OnboardingIllustration3(modifier: Modifier = Modifier) {
                         fontFamily = EduMindFontFamily,
                         fontSize = 9.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFF15803D)
+                        color = palette.success.onContainer
                     )
                 }
             }
@@ -376,6 +387,7 @@ fun OnboardingIllustration3(modifier: Modifier = Modifier) {
  */
 @Composable
 fun OnboardingIllustration4(modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
     Box(
         modifier = modifier.size(280.dp)
     ) {
@@ -387,9 +399,9 @@ fun OnboardingIllustration4(modifier: Modifier = Modifier) {
                 .background(
                     Brush.linearGradient(
                         colors = listOf(
-                            Color(0xFF3B82F6),
-                            Color(0xFF8B5CF6),
-                            Color(0xFFEC4899)
+                            NebulaBlue,
+                            NebulaPurple,
+                            NebulaPink
                         )
                     )
                 )
@@ -407,7 +419,7 @@ fun OnboardingIllustration4(modifier: Modifier = Modifier) {
                 lineTo(30.dp.toPx(), 50.dp.toPx())
                 close()
             }
-            drawPath(path = capDiamond, color = Color.White)
+            drawPath(path = capDiamond, color = colors.onPrimary)
 
             val capBody = Path().apply {
                 moveTo(40.dp.toPx(), 61.dp.toPx())
@@ -421,7 +433,7 @@ fun OnboardingIllustration4(modifier: Modifier = Modifier) {
             }
             drawPath(
                 path = capBody,
-                color = Color.White,
+                color = colors.onPrimary,
                 style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
             )
         }
@@ -434,10 +446,10 @@ fun OnboardingIllustration4(modifier: Modifier = Modifier) {
                     elevation = 6.dp,
                     shape = RoundedCornerShape(15.dp),
                     clip = false,
-                    ambientColor = Color(0x258B5CF6),
-                    spotColor = Color(0x358B5CF6)
+                    ambientColor = NebulaPurple.copy(alpha = 0.145f),
+                    spotColor = NebulaPurple.copy(alpha = 0.208f)
                 )
-                .background(Color.White, RoundedCornerShape(15.dp)),
+                .background(colors.surface, RoundedCornerShape(15.dp)),
             contentAlignment = Alignment.Center
         ) {
             Text(
@@ -445,7 +457,7 @@ fun OnboardingIllustration4(modifier: Modifier = Modifier) {
                 fontFamily = EduMindFontFamily,
                 fontSize = 10.5.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF7C3AED)
+                color = colors.primary
             )
         }
     }

@@ -8,13 +8,13 @@ import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import com.edumind.app.ui.theme.Neutral400
 
 @Composable
 fun PasswordField(
@@ -30,6 +30,7 @@ fun PasswordField(
     onImeAction: () -> Unit = {},
     onFocus: (() -> Unit)? = null
 ) {
+    val colors = MaterialTheme.colorScheme
     var passwordVisible by remember { mutableStateOf(false) }
 
     AuthTextField(
@@ -59,7 +60,7 @@ fun PasswordField(
                 Icon(
                     imageVector = if (passwordVisible) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
                     contentDescription = if (passwordVisible) "Ẩn mật khẩu" else "Hiện mật khẩu",
-                    tint = Neutral400
+                    tint = colors.onSurfaceVariant.copy(alpha = 0.65f)
                 )
             }
         }

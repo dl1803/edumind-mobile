@@ -42,7 +42,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
@@ -60,25 +59,11 @@ import com.edumind.app.data.model.response.PaymentStatus
 import com.edumind.app.ui.common.EmptyStateView
 import com.edumind.app.ui.common.ErrorView
 import com.edumind.app.ui.common.shimmer
-import com.edumind.app.ui.theme.BgCanvasMobile
 import com.edumind.app.ui.theme.EduMindFontFamily
 import com.edumind.app.ui.theme.EduMindTheme
-import com.edumind.app.ui.theme.Error100
-import com.edumind.app.ui.theme.Error700
 import com.edumind.app.ui.theme.NebulaGradient
-import com.edumind.app.ui.theme.NebulaTextBrush
-import com.edumind.app.ui.theme.Neutral100
-import com.edumind.app.ui.theme.Neutral200
-import com.edumind.app.ui.theme.Neutral500
-import com.edumind.app.ui.theme.Neutral600
-import com.edumind.app.ui.theme.Neutral700
-import com.edumind.app.ui.theme.Neutral900
-import com.edumind.app.ui.theme.Primary200
-import com.edumind.app.ui.theme.Primary700
-import com.edumind.app.ui.theme.Success100
-import com.edumind.app.ui.theme.Success700
-import com.edumind.app.ui.theme.Warning100
-import com.edumind.app.ui.theme.Warning700
+import com.edumind.app.ui.theme.StatusColors
+import com.edumind.app.ui.theme.eduMindColors
 import com.edumind.app.util.formatPaymentDateTime
 import com.edumind.app.util.formatVnd
 
@@ -112,6 +97,7 @@ private fun PaymentHistoryContent(
     onPendingOrderClick: (String) -> Unit,
     onExploreCourses: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     val listState = rememberLazyListState()
     val nearEnd by remember(listState) {
         derivedStateOf {
@@ -129,14 +115,14 @@ private fun PaymentHistoryContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(BgCanvasMobile)
+            .background(colors.background)
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color.White)
+                .background(colors.surface)
         ) {
             Row(
                 modifier = Modifier
@@ -149,7 +135,7 @@ private fun PaymentHistoryContent(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Quay lại",
-                        tint = Neutral700
+                        tint = colors.onSurfaceVariant
                     )
                 }
                 Text(
@@ -158,7 +144,7 @@ private fun PaymentHistoryContent(
                     fontSize = 18.sp,
                     lineHeight = 24.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Neutral900
+                    color = colors.onSurface
                 )
             }
             LazyRow(
@@ -173,7 +159,7 @@ private fun PaymentHistoryContent(
                     )
                 }
             }
-            HorizontalDivider(color = Neutral100, thickness = 1.dp)
+            HorizontalDivider(color = colors.surfaceVariant, thickness = 1.dp)
         }
 
         Box(
@@ -195,7 +181,7 @@ private fun PaymentHistoryContent(
                                     .fillMaxWidth()
                                     .height(84.dp)
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(Neutral100)
+                                    .background(colors.surfaceVariant)
                                     .shimmer()
                             )
                         }
@@ -230,7 +216,7 @@ private fun PaymentHistoryContent(
                                 fontSize = 12.sp,
                                 lineHeight = 16.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = Neutral500,
+                                color = colors.onSurfaceVariant.copy(alpha = 0.8f),
                                 modifier = Modifier.padding(horizontal = 4.dp)
                             )
                         }
@@ -246,7 +232,7 @@ private fun PaymentHistoryContent(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     CircularProgressIndicator(
-                                        color = Primary700,
+                                        color = colors.primary,
                                         modifier = Modifier.size(24.dp),
                                         strokeWidth = 2.dp
                                     )
@@ -258,7 +244,7 @@ private fun PaymentHistoryContent(
                                     fontSize = 12.sp,
                                     lineHeight = 16.sp,
                                     fontWeight = FontWeight.Medium,
-                                    color = Primary700,
+                                    color = colors.primary,
                                     textAlign = TextAlign.Center,
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -280,12 +266,13 @@ private fun HistoryFilterChip(
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     val backgroundModifier = if (isSelected) {
         Modifier.background(NebulaGradient)
     } else {
         Modifier
-            .background(Color.White)
-            .border(1.dp, Neutral200, RoundedCornerShape(9999.dp))
+            .background(colors.surface)
+            .border(1.dp, colors.outlineVariant, RoundedCornerShape(9999.dp))
     }
 
     Row(
@@ -302,7 +289,7 @@ private fun HistoryFilterChip(
             fontSize = 12.sp,
             lineHeight = 16.sp,
             fontWeight = FontWeight.SemiBold,
-            color = if (isSelected) Color.White else Neutral700
+            color = if (isSelected) colors.onPrimary else colors.onSurfaceVariant
         )
     }
 }
@@ -312,13 +299,15 @@ private fun PaymentHistoryRow(
     item: PaymentHistoryItem,
     onPendingOrderClick: (String) -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.eduMindColors
     val status = when (item.status) {
-        PaymentStatus.PAID -> HistoryStatusStyle(R.drawable.ic_ph_seal_check, "Đã thanh toán", Success700, Success100)
-        PaymentStatus.PENDING -> HistoryStatusStyle(R.drawable.ic_ph_clock_countdown, "Đang chờ", Warning700, Warning100)
-        PaymentStatus.FAILED -> HistoryStatusStyle(R.drawable.ic_ph_warning_circle, "Thất bại", Error700, Error100)
-        PaymentStatus.CANCELLED -> HistoryStatusStyle(R.drawable.ic_ph_prohibit, "Đã hủy", Neutral600, Neutral100)
-        PaymentStatus.EXPIRED -> HistoryStatusStyle(R.drawable.ic_ph_hourglass_low, "Hết hạn", Neutral600, Neutral100)
-        PaymentStatus.UNKNOWN -> HistoryStatusStyle(R.drawable.ic_ph_question, "Không xác định", Neutral600, Neutral100)
+        PaymentStatus.PAID -> HistoryStatusStyle(R.drawable.ic_ph_seal_check, "Đã thanh toán", palette.success)
+        PaymentStatus.PENDING -> HistoryStatusStyle(R.drawable.ic_ph_clock_countdown, "Đang chờ", palette.warning)
+        PaymentStatus.FAILED -> HistoryStatusStyle(R.drawable.ic_ph_warning_circle, "Thất bại", palette.failure)
+        PaymentStatus.CANCELLED -> HistoryStatusStyle(R.drawable.ic_ph_prohibit, "Đã hủy", palette.inactive)
+        PaymentStatus.EXPIRED -> HistoryStatusStyle(R.drawable.ic_ph_hourglass_low, "Hết hạn", palette.inactive)
+        PaymentStatus.UNKNOWN -> HistoryStatusStyle(R.drawable.ic_ph_question, "Không xác định", palette.inactive)
     }
     val isPending = item.status == PaymentStatus.PENDING
     val isInactiveAmount = item.status == PaymentStatus.FAILED ||
@@ -336,25 +325,25 @@ private fun PaymentHistoryRow(
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
             .clip(shape)
-            .background(Color.White)
-            .border(1.dp, if (isPending) Primary200 else Neutral200, shape)
+            .background(colors.surface)
+            .border(1.dp, if (isPending) colors.primary.copy(alpha = 0.35f) else colors.outlineVariant, shape)
             .then(clickModifier)
     ) {
         Box(
             modifier = Modifier
                 .width(40.dp)
                 .fillMaxHeight()
-                .background(status.color),
+                .background(status.colors.solid),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 painter = painterResource(status.iconRes),
                 contentDescription = null,
-                tint = Color.White,
+                tint = colors.onPrimary,
                 modifier = Modifier.size(24.dp)
             )
         }
-        Spacer(Modifier.width(1.dp).fillMaxHeight().background(Neutral200))
+        Spacer(Modifier.width(1.dp).fillMaxHeight().background(colors.outlineVariant))
         Column(
             modifier = Modifier.weight(1f).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -368,24 +357,24 @@ private fun PaymentHistoryRow(
                     text = "Mã đơn: ${item.orderCode}",
                     style = MaterialTheme.typography.bodyLarge,
                     fontFamily = FontFamily.Monospace,
-                    color = Neutral900,
+                    color = colors.onSurface,
                     modifier = Modifier.weight(1f)
                 )
                 Text(
                     text = status.label,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = status.color,
+                    color = status.colors.onContainer,
                     modifier = Modifier
-                        .background(status.badgeBackground, RoundedCornerShape(percent = 50))
+                        .background(status.colors.container, RoundedCornerShape(percent = 50))
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 )
             }
-            HorizontalDivider(color = Neutral200)
+            HorizontalDivider(color = colors.outlineVariant)
             Text(
                 text = item.courseTitle,
                 style = MaterialTheme.typography.bodyLarge,
-                color = Neutral900,
+                color = colors.onSurface,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth()
@@ -397,7 +386,7 @@ private fun PaymentHistoryRow(
             ) {
                 Text(
                     text = formatVnd(item.amount),
-                    style = MaterialTheme.typography.bodyLarge.copy(brush = NebulaTextBrush),
+                    style = MaterialTheme.typography.bodyLarge.copy(brush = palette.price),
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.SemiBold,
                     textDecoration = if (isInactiveAmount) TextDecoration.LineThrough else TextDecoration.None
@@ -406,7 +395,7 @@ private fun PaymentHistoryRow(
                     text = formatPaymentDateTime(item.createdAt),
                     style = MaterialTheme.typography.bodySmall,
                     fontFamily = FontFamily.Monospace,
-                    color = Neutral500,
+                    color = colors.onSurfaceVariant.copy(alpha = 0.8f),
                     textAlign = TextAlign.End,
                     modifier = Modifier.weight(1f)
                 )
@@ -415,7 +404,7 @@ private fun PaymentHistoryRow(
                 Text(
                     text = "Xem trạng thái",
                     style = MaterialTheme.typography.bodySmall,
-                    color = Primary700,
+                    color = colors.primary,
                     textDecoration = TextDecoration.Underline,
                     modifier = Modifier.align(Alignment.End)
                 )
@@ -427,14 +416,13 @@ private fun PaymentHistoryRow(
 private data class HistoryStatusStyle(
     @DrawableRes val iconRes: Int,
     val label: String,
-    val color: Color,
-    val badgeBackground: Color
+    val colors: StatusColors
 )
 
 @Preview(showBackground = true)
 @Composable
 private fun PaymentHistoryLoadedPreview() {
-    EduMindTheme(darkTheme = false) {
+    EduMindTheme {
         PaymentHistoryContent(
             state = PaymentHistoryUiState(
                 filter = PaymentHistoryFilter.ALL,
@@ -459,7 +447,7 @@ private fun PaymentHistoryLoadedPreview() {
 @Preview(showBackground = true)
 @Composable
 private fun PaymentHistoryEmptyPreview() {
-    EduMindTheme(darkTheme = false) {
+    EduMindTheme {
         PaymentHistoryContent(
             state = PaymentHistoryUiState(
                 filter = PaymentHistoryFilter.PAID,

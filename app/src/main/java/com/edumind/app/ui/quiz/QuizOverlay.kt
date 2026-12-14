@@ -41,10 +41,10 @@ import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -80,23 +80,13 @@ import com.edumind.app.data.model.response.QuizOptionDto
 import com.edumind.app.data.model.response.QuizQuestionDto
 import com.edumind.app.data.model.response.QuizQuestionType
 import com.edumind.app.ui.common.EduMindButton
+import com.edumind.app.ui.common.EduMindSnackbar
 import com.edumind.app.ui.theme.BgOverlay
 import com.edumind.app.ui.theme.Error100
 import com.edumind.app.ui.theme.Error600
 import com.edumind.app.ui.theme.Error700
 import com.edumind.app.ui.theme.NebulaBrush
-import com.edumind.app.ui.theme.Neutral100
-import com.edumind.app.ui.theme.Neutral200
-import com.edumind.app.ui.theme.Neutral400
-import com.edumind.app.ui.theme.Neutral500
-import com.edumind.app.ui.theme.Neutral700
-import com.edumind.app.ui.theme.Neutral800
-import com.edumind.app.ui.theme.Neutral900
-import com.edumind.app.ui.theme.Primary100
-import com.edumind.app.ui.theme.Primary50
 import com.edumind.app.ui.theme.Primary600
-import com.edumind.app.ui.theme.Primary700
-import com.edumind.app.ui.theme.Primary900
 import com.edumind.app.ui.theme.Success100
 import com.edumind.app.ui.theme.Success700
 import com.edumind.app.ui.theme.Warning100
@@ -186,13 +176,7 @@ fun QuizOverlay(
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 8.dp)
         ) { data ->
-            Snackbar(
-                snackbarData = data,
-                shape = RoundedCornerShape(8.dp),
-                containerColor = Neutral800,
-                contentColor = Color.White,
-                actionColor = Primary100
-            )
+            EduMindSnackbar(data)
         }
     }
 }
@@ -207,6 +191,7 @@ private fun QuizCard(
     onFinish: () -> Unit,
     onRewindTheory: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     val isInspection = LocalInspectionMode.current
     val appearState = remember(state.quiz.id) { MutableTransitionState(isInspection).apply { targetState = true } }
     val redFlashAlpha = remember {
@@ -233,17 +218,17 @@ private fun QuizCard(
                 .heightIn(max = maxHeight)
                 .shadow(elevation = 20.dp, shape = cardShape)
                 .clip(cardShape)
-                .background(Color.White)
+                .background(colors.surface)
                 .border(
                     width = if (redFlashAlpha.value > 0.01f) 1.5.dp else 1.dp,
-                    color = if (redFlashAlpha.value > 0.01f) Error600.copy(alpha = redFlashAlpha.value * 3f) else Color.White.copy(alpha = 0.6f),
+                    color = if (redFlashAlpha.value > 0.01f) Error600.copy(alpha = redFlashAlpha.value * 3f) else colors.surface.copy(alpha = 0.6f),
                     shape = cardShape
                 )
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
                 QuizHeader(state = state)
                 Spacer(modifier = Modifier.height(12.dp))
-                HorizontalDivider(thickness = 1.dp, color = Neutral100)
+                HorizontalDivider(thickness = 1.dp, color = colors.surfaceVariant)
                 Spacer(modifier = Modifier.height(12.dp))
 
                 key(state.question.id) {
@@ -256,7 +241,7 @@ private fun QuizCard(
                             text = state.question.content,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Neutral900,
+                            color = colors.onSurface,
                             lineHeight = 19.sp
                         )
                         Spacer(modifier = Modifier.height(14.dp))
@@ -295,7 +280,7 @@ private fun QuizCard(
                 }
 
                 Spacer(modifier = Modifier.height(14.dp))
-                HorizontalDivider(thickness = 1.dp, color = Neutral100)
+                HorizontalDivider(thickness = 1.dp, color = colors.surfaceVariant)
                 Spacer(modifier = Modifier.height(12.dp))
 
                 QuizActionButtons(
@@ -320,6 +305,7 @@ private fun QuizCard(
 
 @Composable
 private fun QuizHeader(state: QuizUiState.Active) {
+    val colors = MaterialTheme.colorScheme
     val total = state.quiz.questions.size
     val currentIdx = state.index + 1
 
@@ -351,13 +337,13 @@ private fun QuizHeader(state: QuizUiState.Active) {
                     text = "Kiểm tra kiến thức nhanh",
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Neutral900
+                    color = colors.onSurface
                 )
                 Text(
                     text = if (total > 1) "Câu $currentIdx/$total - Mốc 00:30" else "Mốc 00:30",
                     fontSize = 10.sp,
                     fontFamily = FontFamily.Monospace,
-                    color = Neutral500
+                    color = colors.onSurfaceVariant.copy(alpha = 0.75f)
                 )
             }
         }
@@ -388,14 +374,15 @@ private fun QuizHeader(state: QuizUiState.Active) {
 
 @Composable
 private fun QuizExplanationCorrect(explanation: String) {
+    val colors = MaterialTheme.colorScheme
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(Primary50)
+            .background(colors.primaryContainer.copy(alpha = 0.5f))
             .border(
                 width = 1.dp,
-                color = Primary100,
+                color = colors.primaryContainer,
                 shape = RoundedCornerShape(16.dp)
             )
             .padding(14.dp),
@@ -415,13 +402,13 @@ private fun QuizExplanationCorrect(explanation: String) {
                 text = "Giải thích chi tiết",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
-                color = Primary900
+                color = colors.onPrimaryContainer
             )
         }
         Text(
             text = explanation,
             fontSize = 11.sp,
-            color = Neutral700,
+            color = colors.onSurfaceVariant,
             lineHeight = 17.sp
         )
     }
@@ -469,6 +456,7 @@ private fun QuizActionButtons(
     onFinish: () -> Unit,
     onRewindTheory: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     when (state) {
         is QuizUiState.Question -> {
             if (state.selectedKey == null) {
@@ -477,14 +465,14 @@ private fun QuizActionButtons(
                         .fillMaxWidth()
                         .height(48.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Neutral200),
+                        .background(colors.outlineVariant),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "Chọn đáp án để tiếp tục",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Neutral400
+                        color = colors.onSurfaceVariant.copy(alpha = 0.5f)
                     )
                 }
             } else {
@@ -533,7 +521,7 @@ private fun QuizActionButtons(
                             .fillMaxWidth()
                             .height(44.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Primary100)
+                            .background(colors.primaryContainer)
                             .clickable(onClick = onRewindTheory),
                         contentAlignment = Alignment.Center
                     ) {
@@ -544,14 +532,14 @@ private fun QuizActionButtons(
                             Icon(
                                 imageVector = Icons.Filled.Replay,
                                 contentDescription = null,
-                                tint = Primary700,
+                                tint = colors.onPrimaryContainer,
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
                                 text = "Xem lại lý thuyết",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Primary700
+                                color = colors.onPrimaryContainer
                             )
                         }
                     }

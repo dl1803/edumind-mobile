@@ -40,6 +40,8 @@ fun AuthTextField(
     trailingIcon: (@Composable () -> Unit)? = null,
     onFocus: (() -> Unit)? = null
 ) {
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.eduMindColors
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
 
@@ -56,14 +58,14 @@ fun AuthTextField(
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold
             ),
-            color = if (isFocused) Primary700 else Neutral700,
+            color = if (isFocused) colors.primary else colors.onSurfaceVariant,
             modifier = Modifier.padding(bottom = 6.dp)
         )
 
         val activeIconTint = when {
-            isError -> Error500
-            isFocused -> Primary600
-            else -> Neutral400
+            isError -> colors.error
+            isFocused -> colors.secondary
+            else -> colors.onSurfaceVariant.copy(alpha = 0.65f)
         }
 
         BasicTextField(
@@ -75,10 +77,10 @@ fun AuthTextField(
             enabled = enabled,
             singleLine = true,
             textStyle = MaterialTheme.typography.bodyMedium.copy(
-                color = if (enabled) Neutral950 else Neutral400,
+                color = if (enabled) colors.onSurface else colors.onSurfaceVariant.copy(alpha = 0.65f),
                 fontSize = 14.sp
             ),
-            cursorBrush = SolidColor(Primary600),
+            cursorBrush = SolidColor(colors.secondary),
             keyboardOptions = keyboardOptions,
             keyboardActions = keyboardActions,
             visualTransformation = visualTransformation,
@@ -95,7 +97,7 @@ fun AuthTextField(
                     placeholder = {
                         Text(
                             text = placeholder,
-                            color = Neutral400,
+                            color = colors.onSurfaceVariant.copy(alpha = 0.65f),
                             style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp)
                         )
                     },
@@ -116,15 +118,15 @@ fun AuthTextField(
                             isError = isError,
                             interactionSource = interactionSource,
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = Primary500,
-                                unfocusedBorderColor = Neutral200,
-                                errorBorderColor = Error400,
-                                focusedLeadingIconColor = Primary600,
-                                unfocusedLeadingIconColor = Neutral400,
-                                errorLeadingIconColor = Error500,
-                                focusedContainerColor = androidx.compose.ui.graphics.Color.White,
-                                unfocusedContainerColor = androidx.compose.ui.graphics.Color.White,
-                                disabledContainerColor = Neutral100
+                                focusedBorderColor = colors.primary,
+                                unfocusedBorderColor = colors.outline,
+                                errorBorderColor = colors.error,
+                                focusedLeadingIconColor = colors.secondary,
+                                unfocusedLeadingIconColor = colors.onSurfaceVariant.copy(alpha = 0.65f),
+                                errorLeadingIconColor = colors.error,
+                                focusedContainerColor = colors.surface,
+                                unfocusedContainerColor = colors.surface,
+                                disabledContainerColor = colors.surfaceVariant
                             ),
                             shape = RoundedCornerShape(8.dp),
                             focusedBorderThickness = 1.dp,
@@ -144,12 +146,12 @@ fun AuthTextField(
                 Icon(
                     imageVector = Icons.Filled.Error,
                     contentDescription = null,
-                    tint = Error600,
+                    tint = palette.failure.onContainer,
                     modifier = Modifier.size(14.dp)
                 )
                 Text(
                     text = errorText,
-                    color = Error700,
+                    color = palette.failure.onContainer,
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium)
                 )
             }

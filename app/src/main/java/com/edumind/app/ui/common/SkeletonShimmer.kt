@@ -4,6 +4,7 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -11,12 +12,10 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.edumind.app.ui.theme.Neutral100
 
 fun Modifier.shimmer(): Modifier = composed {
     val transition = rememberInfiniteTransition(label = "shimmer")
@@ -30,11 +29,10 @@ fun Modifier.shimmer(): Modifier = composed {
         label = "shimmerTranslate"
     )
 
-    val shimmerColors = listOf(
-        Color(0xFFE5E5E5), // Neutral200 (#E5E5E5 25%)
-        Color(0xFFF5F5F5), // Neutral100 (#F5F5F5 50%)
-        Color(0xFFE5E5E5), // Neutral200 (#E5E5E5 75%)
-    )
+    val colors = MaterialTheme.colorScheme
+    val base = colors.outlineVariant
+    val highlight = if (base == colors.surfaceVariant) colors.outline else colors.surfaceVariant
+    val shimmerColors = listOf(base, highlight, base)
 
     val brush = Brush.linearGradient(
         colors = shimmerColors,

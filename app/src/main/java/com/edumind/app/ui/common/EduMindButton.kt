@@ -37,12 +37,13 @@ fun EduMindButton(
     loading: Boolean = false,
     leadingIcon: (@Composable () -> Unit)? = null,
 ) {
+    val colors = MaterialTheme.colorScheme
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val shape = RoundedCornerShape(12.dp)
 
     val contentColor = when {
-        !enabled -> Neutral400
+        !enabled -> colors.onSurfaceVariant.copy(alpha = 0.5f)
         style == EduMindButtonStyle.Primary || style == EduMindButtonStyle.Destructive -> Color.White
         else -> Primary600
     }
@@ -52,13 +53,13 @@ fun EduMindButton(
         .clip(shape)
 
     baseModifier = when {
-        !enabled -> baseModifier.background(if (style == EduMindButtonStyle.Text) Color.Transparent else Neutral100)
+        !enabled -> baseModifier.background(if (style == EduMindButtonStyle.Text) Color.Transparent else colors.surfaceVariant)
         style == EduMindButtonStyle.Primary -> baseModifier.background(NebulaBrush)
         style == EduMindButtonStyle.Destructive -> baseModifier.background(Error600)
         style == EduMindButtonStyle.Outlined -> baseModifier
-            .background(if (isPressed) Primary50 else Color.Transparent)
+            .background(if (isPressed) colors.primaryContainer.copy(alpha = 0.5f) else Color.Transparent)
             .border(1.dp, Primary600, shape)
-        style == EduMindButtonStyle.Text -> baseModifier.background(if (isPressed) Primary50 else Color.Transparent)
+        style == EduMindButtonStyle.Text -> baseModifier.background(if (isPressed) colors.primaryContainer.copy(alpha = 0.5f) else Color.Transparent)
         else -> baseModifier
     }
 

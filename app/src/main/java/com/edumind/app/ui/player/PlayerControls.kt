@@ -41,6 +41,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -64,10 +65,6 @@ import androidx.compose.ui.unit.sp
 import com.edumind.app.data.model.response.PlayerChapter
 import com.edumind.app.ui.theme.EduMindFontFamily
 import com.edumind.app.ui.theme.EduMindTheme
-import com.edumind.app.ui.theme.Neutral600
-import com.edumind.app.ui.theme.Neutral700
-import com.edumind.app.ui.theme.Neutral900
-import com.edumind.app.ui.theme.Neutral950
 import com.edumind.app.ui.theme.Primary600
 import com.edumind.app.ui.theme.Primary700
 
@@ -560,9 +557,10 @@ fun QualitySelectionBottomSheet(
     onQualitySelected: (QualityOption?) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = Neutral900,
+        containerColor = colors.surface,
         shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
     ) {
         Column(
@@ -575,7 +573,7 @@ fun QualitySelectionBottomSheet(
                 fontFamily = EduMindFontFamily,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Color.White,
+                color = colors.onSurface,
                 modifier = Modifier.padding(bottom = 16.dp)
             )
 
@@ -595,13 +593,13 @@ fun QualitySelectionBottomSheet(
                     text = "Tự động",
                     fontFamily = EduMindFontFamily,
                     fontSize = 14.sp,
-                    color = if (selectedQuality == null) Primary600 else Color.White
+                    color = if (selectedQuality == null) colors.secondary else colors.onSurface
                 )
                 if (selectedQuality == null) {
                     Icon(
                         imageVector = Icons.Default.Check,
                         contentDescription = "Đang chọn",
-                        tint = Primary600,
+                        tint = colors.secondary,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -624,13 +622,13 @@ fun QualitySelectionBottomSheet(
                         text = option.label,
                         fontFamily = EduMindFontFamily,
                         fontSize = 14.sp,
-                        color = if (selectedQuality == option) Primary600 else Color.White
+                        color = if (selectedQuality == option) colors.secondary else colors.onSurface
                     )
                     if (selectedQuality == option) {
                         Icon(
                             imageVector = Icons.Default.Check,
                             contentDescription = "Đang chọn",
-                            tint = Primary600,
+                            tint = colors.secondary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -648,6 +646,7 @@ fun ResumePlaybackDialog(
     onConfirmResume: () -> Unit,
     onRestart: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     val totalSec = positionMs / 1000
     val minutes = totalSec / 60
     val seconds = totalSec % 60
@@ -661,7 +660,7 @@ fun ResumePlaybackDialog(
                 fontFamily = EduMindFontFamily,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Neutral950
+                color = colors.onSurface
             )
         },
         text = {
@@ -669,13 +668,13 @@ fun ResumePlaybackDialog(
                 text = "Bạn đã xem đến $timeFormatted. Bạn có muốn tiếp tục từ mốc thời gian này không?",
                 fontFamily = EduMindFontFamily,
                 fontSize = 14.sp,
-                color = Neutral700
+                color = colors.onSurfaceVariant
             )
         },
         confirmButton = {
             TextButton(
                 onClick = onConfirmResume,
-                colors = ButtonDefaults.textButtonColors(contentColor = Primary700)
+                colors = ButtonDefaults.textButtonColors(contentColor = colors.primary)
             ) {
                 Text(
                     text = "Tiếp tục",
@@ -687,7 +686,7 @@ fun ResumePlaybackDialog(
         dismissButton = {
             TextButton(
                 onClick = onRestart,
-                colors = ButtonDefaults.textButtonColors(contentColor = Neutral600)
+                colors = ButtonDefaults.textButtonColors(contentColor = colors.onSurfaceVariant)
             ) {
                 Text(
                     text = "Xem từ đầu",
@@ -695,7 +694,7 @@ fun ResumePlaybackDialog(
                 )
             }
         },
-        containerColor = Color.White,
+        containerColor = colors.surface,
         shape = RoundedCornerShape(16.dp)
     )
 }

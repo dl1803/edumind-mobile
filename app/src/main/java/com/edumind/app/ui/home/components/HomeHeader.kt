@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -41,9 +42,6 @@ import coil.compose.AsyncImage
 import com.edumind.app.ui.theme.EduMindFontFamily
 import com.edumind.app.ui.theme.Error600
 import com.edumind.app.ui.theme.NebulaBrush
-import com.edumind.app.ui.theme.Neutral500
-import com.edumind.app.ui.theme.Neutral900
-import com.edumind.app.ui.theme.Primary700
 
 private const val DEFAULT_DISPLAY_NAME = "Học viên"
 
@@ -57,6 +55,7 @@ fun HomeHeader(
     onNotificationClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
     val displayName = userName.ifBlank { DEFAULT_DISPLAY_NAME }
     Row(
         modifier = modifier
@@ -81,7 +80,7 @@ fun HomeHeader(
                 Box(
                     modifier = Modifier
                         .matchParentSize()
-                        .background(Color.White, shape = CircleShape),
+                        .background(colors.surface, shape = CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     if (!avatarUrl.isNullOrBlank()) {
@@ -99,7 +98,7 @@ fun HomeHeader(
                             fontFamily = EduMindFontFamily,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 16.sp,
-                            color = Primary700
+                            color = colors.primary
                         )
                     }
                 }
@@ -115,7 +114,7 @@ fun HomeHeader(
                     text = "Xin chào,",
                     fontFamily = EduMindFontFamily,
                     fontSize = 12.sp,
-                    color = Neutral500
+                    color = colors.onSurfaceVariant.copy(alpha = 0.75f)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 // Badge Streak
@@ -139,7 +138,7 @@ fun HomeHeader(
                 fontFamily = EduMindFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
-                color = Neutral900
+                color = colors.onSurface
             )
         }
 

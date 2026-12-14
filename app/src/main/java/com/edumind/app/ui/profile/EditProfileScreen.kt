@@ -26,17 +26,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import android.widget.Toast
-import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.edumind.app.ui.common.EduMindButton
 import com.edumind.app.ui.common.EduMindTextField
+import com.edumind.app.ui.common.LocalShowMessage
 import com.edumind.app.ui.theme.*
 
 @Composable
@@ -45,7 +45,7 @@ fun EditProfileScreen(
     viewModel: EditProfileViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val context = LocalContext.current
+    val showMessage = LocalShowMessage.current
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -55,7 +55,7 @@ fun EditProfileScreen(
 
     LaunchedEffect(uiState.isSaveSuccess) {
         if (uiState.isSaveSuccess) {
-            Toast.makeText(context, "Cập nhật hồ sơ thành công", Toast.LENGTH_SHORT).show()
+            showMessage("Cập nhật hồ sơ thành công")
             viewModel.resetSaveSuccess()
             onBackClick()
         }
@@ -63,7 +63,7 @@ fun EditProfileScreen(
 
     LaunchedEffect(uiState.errorMessage) {
         uiState.errorMessage?.let { msg ->
-            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+            showMessage(msg)
         }
     }
 
@@ -88,6 +88,7 @@ fun EditProfileContent(
     onFullNameChange: (String) -> Unit = {},
     onSaveClick: () -> Unit = {}
 ) {
+    val colors = MaterialTheme.colorScheme
     Scaffold(
         topBar = {
             Row(
@@ -103,7 +104,7 @@ fun EditProfileContent(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Quay lại",
-                        tint = Neutral700
+                        tint = colors.onSurfaceVariant
                     )
                 }
 
@@ -112,7 +113,7 @@ fun EditProfileContent(
                     fontFamily = EduMindFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
-                    color = Neutral900
+                    color = colors.onSurface
                 )
             }
         },
@@ -124,7 +125,7 @@ fun EditProfileContent(
             ) {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    color = Color.White,
+                    color = colors.surface,
                     shadowElevation = 8.dp
                 ) {
                     Box(
@@ -144,7 +145,7 @@ fun EditProfileContent(
                 }
             }
         },
-        containerColor = Color.White
+        containerColor = colors.surface
     ) { innerPadding ->
         Box(
             modifier = Modifier
@@ -175,7 +176,7 @@ fun EditProfileContent(
                                 .background(NebulaBrush, shape = CircleShape)
                                 .padding(3.dp)
                                 .clip(CircleShape)
-                                .background(Color.White),
+                                .background(colors.surface),
                             contentAlignment = Alignment.Center
                         ) {
                             val avatarModel = uiState.selectedAvatarUri ?: uiState.currentAvatarUrl
@@ -194,7 +195,7 @@ fun EditProfileContent(
                                     fontFamily = EduMindFontFamily,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 32.sp,
-                                    color = Primary700
+                                    color = colors.primary
                                 )
                             }
                         }
@@ -205,8 +206,8 @@ fun EditProfileContent(
                                 .align(Alignment.BottomEnd)
                                 .size(32.dp)
                                 .clip(CircleShape)
-                                .background(Primary700)
-                                .border(2.dp, Color.White, CircleShape)
+                                .background(colors.primary)
+                                .border(2.dp, colors.surface, CircleShape)
                                 .clickable { onPickPhotoClick() },
                             contentAlignment = Alignment.Center
                         ) {
@@ -224,7 +225,7 @@ fun EditProfileContent(
                         fontFamily = EduMindFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp,
-                        color = Primary700,
+                        color = colors.primary,
                         modifier = Modifier.clickable { onPickPhotoClick() }
                     )
                 }
@@ -256,7 +257,7 @@ fun EditProfileContent(
                             fontFamily = EduMindFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.sp,
-                            color = Neutral700
+                            color = colors.onSurfaceVariant
                         )
 
                         Text(
@@ -264,7 +265,7 @@ fun EditProfileContent(
                             fontFamily = EduMindFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 12.sp,
-                            color = Color(0xFF047857)
+                            color = if (colors.surface.luminance() < colors.onSurface.luminance()) Success100 else Color(0xFF047857)
                         )
                     }
 

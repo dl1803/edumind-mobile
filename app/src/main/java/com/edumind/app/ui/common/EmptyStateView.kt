@@ -3,6 +3,7 @@ package com.edumind.app.ui.common
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -13,7 +14,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.edumind.app.R
-import com.edumind.app.ui.theme.Neutral700
 
 @Composable
 fun EmptyStateView(
@@ -25,6 +25,7 @@ fun EmptyStateView(
     onAction: (() -> Unit)? = null,
     actionContent: (@Composable () -> Unit)? = null
 ) {
+    val colors = MaterialTheme.colorScheme
     Column(
         modifier = modifier.fillMaxWidth().padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -36,10 +37,10 @@ fun EmptyStateView(
             modifier = Modifier.size(160.dp)
         )
         Spacer(modifier = Modifier.height(16.dp))
-        Text(text = title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+        Text(text = title, color = colors.onSurface, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
         if (!message.isNullOrBlank()) {
             Spacer(modifier = Modifier.height(8.dp))
-            Text(text = message, fontSize = 14.sp, color = Neutral700, textAlign = TextAlign.Center)
+            Text(text = message, fontSize = 14.sp, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
         }
         if (actionContent != null) {
             Spacer(modifier = Modifier.height(24.dp))

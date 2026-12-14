@@ -42,7 +42,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -53,29 +52,14 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.edumind.app.ui.theme.eduMindColors
 import kotlinx.coroutines.delay
 import com.edumind.app.data.model.request.AiFeedback
 import com.edumind.app.data.model.response.ChatMessage
 import com.edumind.app.data.model.response.ChatRole
 import com.edumind.app.data.model.response.Citation
 import com.edumind.app.ui.theme.EduMindFontFamily
-import com.edumind.app.ui.theme.Error100
-import com.edumind.app.ui.theme.Error300
-import com.edumind.app.ui.theme.Error600
 import com.edumind.app.ui.theme.NebulaGradient
-import com.edumind.app.ui.theme.Neutral100
-import com.edumind.app.ui.theme.Neutral300
-import com.edumind.app.ui.theme.Neutral500
-import com.edumind.app.ui.theme.Neutral600
-import com.edumind.app.ui.theme.Neutral700
-import com.edumind.app.ui.theme.Neutral900
-import com.edumind.app.ui.theme.Primary100
-import com.edumind.app.ui.theme.Primary200
-import com.edumind.app.ui.theme.Primary50
-import com.edumind.app.ui.theme.Primary700
-import com.edumind.app.ui.theme.Warning100
-import com.edumind.app.ui.theme.Warning600
-import com.edumind.app.ui.theme.Warning700
 
 private const val USER_BUBBLE_WIDTH_FRACTION = 0.85f
 private const val AI_BUBBLE_WIDTH_FRACTION = 0.94f
@@ -120,6 +104,7 @@ fun ChatBubble(
 
 @Composable
 private fun UserBubble(message: ChatMessage, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
     BoxWithConstraints(
         modifier = modifier.fillMaxWidth(),
         contentAlignment = Alignment.CenterEnd
@@ -131,8 +116,8 @@ private fun UserBubble(message: ChatMessage, modifier: Modifier) {
             Box(
                 modifier = Modifier
                     .clip(UserBubbleShape)
-                    .background(Primary100.copy(alpha = 0.95f))
-                    .border(1.dp, Primary200, UserBubbleShape)
+                    .background(colors.primaryContainer.copy(alpha = 0.95f))
+                    .border(1.dp, colors.primary.copy(alpha = 0.35f), UserBubbleShape)
                     .padding(horizontal = 14.dp, vertical = 10.dp)
                     .clearAndSetSemantics { contentDescription = "Bạn nói: ${message.text}" }
             ) {
@@ -142,7 +127,7 @@ private fun UserBubble(message: ChatMessage, modifier: Modifier) {
                     fontSize = 13.sp,
                     lineHeight = 18.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Neutral900
+                    color = colors.onPrimaryContainer
                 )
             }
         }
@@ -188,11 +173,13 @@ private fun AiBubble(
 
 @Composable
 private fun OutOfScopeBubble(message: ChatMessage) {
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.eduMindColors
     Column(
         modifier = Modifier
             .clip(AiBubbleShape)
-            .background(Warning100)
-            .border(1.dp, Warning600, AiBubbleShape)
+            .background(palette.warning.container)
+            .border(1.dp, palette.warning.solid, AiBubbleShape)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -203,20 +190,20 @@ private fun OutOfScopeBubble(message: ChatMessage) {
             Icon(
                 imageVector = Icons.Outlined.Info,
                 contentDescription = null,
-                tint = Warning700,
+                tint = palette.warning.onContainer,
                 modifier = Modifier.size(16.dp)
             )
             Text(
                 text = "Ngoài phạm vi bài giảng",
                 style = MaterialTheme.typography.labelMedium,
-                color = Warning700
+                color = palette.warning.onContainer
             )
         }
 
         Text(
             text = message.text,
             style = MaterialTheme.typography.bodyMedium,
-            color = Neutral900,
+            color = colors.onSurface,
             modifier = Modifier.clearAndSetSemantics {
                 contentDescription = "AI Trợ giảng trả lời: ${message.text}"
             }
@@ -229,10 +216,11 @@ private fun StandardAiBubble(
     message: ChatMessage,
     onCitationClick: (Long) -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     Column(
         modifier = Modifier
             .clip(AiBubbleShape)
-            .background(Color.White)
+            .background(colors.surface)
             .border(1.dp, NebulaGradient, AiBubbleShape)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -249,7 +237,7 @@ private fun StandardAiBubble(
                 Icon(
                     imageVector = Icons.Default.SmartToy,
                     contentDescription = null,
-                    tint = Primary700,
+                    tint = colors.primary,
                     modifier = Modifier.size(14.dp)
                 )
                 Text(
@@ -258,14 +246,14 @@ private fun StandardAiBubble(
                     fontSize = 11.sp,
                     lineHeight = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Neutral900
+                    color = colors.onSurface
                 )
             }
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(4.dp))
-                    .background(Primary50)
-                    .border(1.dp, Primary200, RoundedCornerShape(4.dp))
+                    .background(colors.primaryContainer.copy(alpha = 0.5f))
+                    .border(1.dp, colors.primary.copy(alpha = 0.35f), RoundedCornerShape(4.dp))
                     .padding(horizontal = 6.dp, vertical = 2.dp)
             ) {
                 Text(
@@ -274,7 +262,7 @@ private fun StandardAiBubble(
                     fontSize = 9.sp,
                     lineHeight = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Primary700
+                    color = colors.onPrimaryContainer
                 )
             }
         }
@@ -284,7 +272,7 @@ private fun StandardAiBubble(
                 .fillMaxWidth()
                 .drawBehind {
                     drawLine(
-                        color = Neutral100,
+                        color = colors.surfaceVariant,
                         start = Offset(0f, 0f),
                         end = Offset(size.width, 0f),
                         strokeWidth = 1.dp.toPx()
@@ -298,7 +286,7 @@ private fun StandardAiBubble(
             fontSize = 13.sp,
             lineHeight = 19.sp,
             fontWeight = FontWeight.Normal,
-            color = Neutral900,
+            color = colors.onSurface,
             modifier = Modifier.clearAndSetSemantics {
                 contentDescription = "AI Trợ giảng trả lời: ${message.text}"
             }
@@ -379,6 +367,7 @@ private fun FeedbackIconButton(
     enabled: Boolean,
     onClick: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     Box(
         modifier = Modifier
             .size(28.dp)
@@ -395,9 +384,9 @@ private fun FeedbackIconButton(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = when {
-                selected -> Primary700
-                locked -> Neutral300
-                else -> Neutral500
+                selected -> colors.primary
+                locked -> colors.outline
+                else -> colors.onSurfaceVariant.copy(alpha = 0.8f)
             },
             modifier = Modifier.size(15.dp)
         )
@@ -410,15 +399,16 @@ private fun CitationCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
     Box(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(Primary50)
-            .border(1.dp, Primary200, RoundedCornerShape(12.dp))
+            .background(colors.primaryContainer.copy(alpha = 0.5f))
+            .border(1.dp, colors.primary.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
             .drawBehind {
                 drawRect(
-                    color = Primary700,
+                    color = colors.primary,
                     topLeft = Offset.Zero,
                     size = Size(4.dp.toPx(), size.height)
                 )
@@ -438,13 +428,13 @@ private fun CitationCard(
                 modifier = Modifier
                     .size(24.dp)
                     .clip(RoundedCornerShape(6.dp))
-                    .background(Primary700),
+                    .background(colors.primary),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Default.PlayArrow,
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = colors.onPrimary,
                     modifier = Modifier.size(14.dp)
                 )
             }
@@ -463,7 +453,7 @@ private fun CitationCard(
                         fontSize = 10.sp,
                         lineHeight = 14.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Primary700
+                        color = colors.onPrimaryContainer
                     )
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -475,12 +465,12 @@ private fun CitationCard(
                             fontSize = 10.sp,
                             lineHeight = 14.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = Primary700
+                            color = colors.onPrimaryContainer
                         )
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                             contentDescription = null,
-                            tint = Primary700,
+                            tint = colors.onPrimaryContainer,
                             modifier = Modifier.size(10.dp)
                         )
                     }
@@ -491,7 +481,7 @@ private fun CitationCard(
                     fontSize = 10.sp,
                     lineHeight = 14.sp,
                     fontStyle = FontStyle.Italic,
-                    color = Neutral600
+                    color = colors.onSurfaceVariant
                 )
             }
         }
@@ -505,6 +495,8 @@ fun ChatErrorBubble(
     modifier: Modifier = Modifier,
     canRetry: Boolean = true
 ) {
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.eduMindColors
     BoxWithConstraints(
         modifier = modifier.fillMaxWidth(),
         contentAlignment = Alignment.CenterStart
@@ -516,8 +508,8 @@ fun ChatErrorBubble(
             Box(
                 modifier = Modifier
                     .clip(AiBubbleShape)
-                    .background(Error100)
-                    .border(1.dp, Error300, AiBubbleShape)
+                    .background(palette.failure.container)
+                    .border(1.dp, palette.failure.solid, AiBubbleShape)
                     .padding(horizontal = 14.dp, vertical = 10.dp)
             ) {
                 Row(
@@ -527,7 +519,7 @@ fun ChatErrorBubble(
                     Icon(
                         imageVector = Icons.Default.ErrorOutline,
                         contentDescription = null,
-                        tint = Error600,
+                        tint = palette.failure.onContainer,
                         modifier = Modifier
                             .padding(top = 1.dp)
                             .size(15.dp)
@@ -538,7 +530,7 @@ fun ChatErrorBubble(
                         fontSize = 12.sp,
                         lineHeight = 16.sp,
                         fontWeight = FontWeight.Normal,
-                        color = Neutral700
+                        color = colors.onSurfaceVariant
                     )
                 }
             }
@@ -558,7 +550,7 @@ fun ChatErrorBubble(
                     Icon(
                         imageVector = Icons.Default.Refresh,
                         contentDescription = null,
-                        tint = Primary700,
+                        tint = colors.primary,
                         modifier = Modifier.size(12.dp)
                     )
                     Text(
@@ -567,7 +559,7 @@ fun ChatErrorBubble(
                         fontSize = 11.sp,
                         lineHeight = 16.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = Primary700
+                        color = colors.primary
                     )
                 }
             }

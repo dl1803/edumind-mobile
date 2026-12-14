@@ -18,9 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import android.widget.Toast
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -30,6 +28,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.edumind.app.ui.common.EduMindButton
 import com.edumind.app.ui.common.EduMindTextField
+import com.edumind.app.ui.common.LocalShowMessage
 import com.edumind.app.ui.theme.*
 
 @Composable
@@ -39,11 +38,11 @@ fun ChangePasswordScreen(
     viewModel: ChangePasswordViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val context = LocalContext.current
+    val showMessage = LocalShowMessage.current
 
     LaunchedEffect(uiState.isSuccess) {
         if (uiState.isSuccess) {
-            Toast.makeText(context, "Đổi mật khẩu thành công", Toast.LENGTH_SHORT).show()
+            showMessage("Đổi mật khẩu thành công")
             viewModel.resetSuccess()
             onBackClick()
         }
@@ -51,7 +50,7 @@ fun ChangePasswordScreen(
 
     LaunchedEffect(uiState.errorMessage) {
         uiState.errorMessage?.let { msg ->
-            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+            showMessage(msg)
         }
     }
 
@@ -82,6 +81,7 @@ fun ChangePasswordContent(
     onToggleConfirmPasswordVisibility: () -> Unit = {},
     onSubmitClick: () -> Unit = {}
 ) {
+    val colors = MaterialTheme.colorScheme
     Scaffold(
         topBar = {
             Row(
@@ -97,7 +97,7 @@ fun ChangePasswordContent(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Quay lại",
-                        tint = Neutral700
+                        tint = colors.onSurfaceVariant
                     )
                 }
 
@@ -106,14 +106,14 @@ fun ChangePasswordContent(
                     fontFamily = EduMindFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
-                    color = Neutral900
+                    color = colors.onSurface
                 )
             }
         },
         bottomBar = {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = Color.White,
+                color = colors.surface,
                 shadowElevation = 8.dp
             ) {
                 Box(
@@ -132,7 +132,7 @@ fun ChangePasswordContent(
                 }
             }
         },
-        containerColor = Color.White
+        containerColor = colors.surface
     ) { innerPadding ->
         Box(
             modifier = Modifier
@@ -153,7 +153,7 @@ fun ChangePasswordContent(
                         fontFamily = EduMindFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp,
-                        color = Neutral700
+                        color = colors.onSurfaceVariant
                     )
 
                     EduMindTextField(
@@ -164,14 +164,14 @@ fun ChangePasswordContent(
                         visualTransformation = if (uiState.isCurrentPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         leadingIcon = {
-                            Icon(imageVector = Icons.Outlined.Lock, contentDescription = null, tint = Neutral400)
+                            Icon(imageVector = Icons.Outlined.Lock, contentDescription = null, tint = colors.onSurfaceVariant.copy(alpha = 0.5f))
                         },
                         trailingIcon = {
                             IconButton(onClick = onToggleCurrentPasswordVisibility) {
                                 Icon(
                                     imageVector = if (uiState.isCurrentPasswordVisible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
                                     contentDescription = "Ẩn/Hiện mật khẩu",
-                                    tint = Neutral400
+                                    tint = colors.onSurfaceVariant.copy(alpha = 0.5f)
                                 )
                             }
                         },
@@ -188,7 +188,7 @@ fun ChangePasswordContent(
                             fontFamily = EduMindFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 12.sp,
-                            color = Primary700,
+                            color = colors.primary,
                             modifier = Modifier
                                 .clickable { onForgotPasswordClick() }
                                 .padding(top = 2.dp)
@@ -203,7 +203,7 @@ fun ChangePasswordContent(
                         fontFamily = EduMindFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp,
-                        color = Neutral700
+                        color = colors.onSurfaceVariant
                     )
 
                     EduMindTextField(
@@ -214,14 +214,14 @@ fun ChangePasswordContent(
                         visualTransformation = if (uiState.isNewPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         leadingIcon = {
-                            Icon(imageVector = Icons.Outlined.Lock, contentDescription = null, tint = Neutral400)
+                            Icon(imageVector = Icons.Outlined.Lock, contentDescription = null, tint = colors.onSurfaceVariant.copy(alpha = 0.5f))
                         },
                         trailingIcon = {
                             IconButton(onClick = onToggleNewPasswordVisibility) {
                                 Icon(
                                     imageVector = if (uiState.isNewPasswordVisible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
                                     contentDescription = "Ẩn/Hiện mật khẩu",
-                                    tint = Neutral400
+                                    tint = colors.onSurfaceVariant.copy(alpha = 0.5f)
                                 )
                             }
                         },
@@ -284,7 +284,7 @@ fun ChangePasswordContent(
                         fontFamily = EduMindFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 12.sp,
-                        color = Neutral700
+                        color = colors.onSurfaceVariant
                     )
 
                     EduMindTextField(
@@ -294,14 +294,14 @@ fun ChangePasswordContent(
                         visualTransformation = if (uiState.isConfirmPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         leadingIcon = {
-                            Icon(imageVector = Icons.Outlined.Lock, contentDescription = null, tint = Neutral400)
+                            Icon(imageVector = Icons.Outlined.Lock, contentDescription = null, tint = colors.onSurfaceVariant.copy(alpha = 0.5f))
                         },
                         trailingIcon = {
                             IconButton(onClick = onToggleConfirmPasswordVisibility) {
                                 Icon(
                                     imageVector = if (uiState.isConfirmPasswordVisible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
                                     contentDescription = "Ẩn/Hiện mật khẩu",
-                                    tint = Neutral400
+                                    tint = colors.onSurfaceVariant.copy(alpha = 0.5f)
                                 )
                             }
                         },
@@ -385,6 +385,7 @@ private fun CriteriaItem(
     text: String,
     isMet: Boolean
 ) {
+    val colors = MaterialTheme.colorScheme
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -392,7 +393,7 @@ private fun CriteriaItem(
         Icon(
             imageVector = if (isMet) Icons.Default.Check else Icons.Default.Close,
             contentDescription = null,
-            tint = if (isMet) Success600 else Neutral400,
+            tint = if (isMet) Success600 else colors.onSurfaceVariant.copy(alpha = 0.5f),
             modifier = Modifier.size(13.dp)
         )
         Text(
@@ -400,7 +401,7 @@ private fun CriteriaItem(
             fontFamily = EduMindFontFamily,
             fontSize = 12.sp,
             fontWeight = if (isMet) FontWeight.Medium else FontWeight.Normal,
-            color = if (isMet) Success700 else Neutral500
+            color = if (isMet) Success700 else colors.onSurfaceVariant.copy(alpha = 0.75f)
         )
     }
 }

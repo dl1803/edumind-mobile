@@ -20,12 +20,12 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -33,10 +33,6 @@ import androidx.compose.ui.unit.sp
 import com.edumind.app.ui.theme.EduMindFontFamily
 import com.edumind.app.ui.theme.Error100
 import com.edumind.app.ui.theme.Error600
-import com.edumind.app.ui.theme.Neutral200
-import com.edumind.app.ui.theme.Neutral600
-import com.edumind.app.ui.theme.Neutral900
-import com.edumind.app.ui.theme.Primary700
 
 @Composable
 fun ErrorView(
@@ -47,15 +43,16 @@ fun ErrorView(
     retryText: String = "Thử lại ngay",
     onClose: (() -> Unit)? = null
 ) {
+    val colors = MaterialTheme.colorScheme
     Box(
         modifier = modifier.fillMaxWidth(),
         contentAlignment = Alignment.Center
     ) {
         Card(
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
+            colors = CardDefaults.cardColors(containerColor = colors.surface),
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-            border = androidx.compose.foundation.BorderStroke(1.dp, Neutral200.copy(alpha = 0.7f)),
+            border = androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.7f)),
             modifier = Modifier
                 .widthIn(max = 290.dp)
                 .padding(horizontal = 20.dp)
@@ -73,7 +70,7 @@ fun ErrorView(
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Đóng",
-                            tint = Primary700,
+                            tint = colors.primary,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -108,7 +105,7 @@ fun ErrorView(
                     fontFamily = EduMindFontFamily,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Neutral900,
+                    color = colors.onSurface,
                     textAlign = TextAlign.Center
                 )
 
@@ -119,7 +116,7 @@ fun ErrorView(
                     fontFamily = EduMindFontFamily,
                     fontSize = 13.sp,
                     lineHeight = 18.sp,
-                    color = Neutral600,
+                    color = colors.onSurfaceVariant.copy(alpha = 0.9f),
                     textAlign = TextAlign.Center,
                     maxLines = 4
                 )

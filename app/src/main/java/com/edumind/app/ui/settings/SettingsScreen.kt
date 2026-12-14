@@ -95,6 +95,7 @@ private fun SettingsContent(
     onThemeChange: (ThemeMode) -> Unit,
     onQualityChange: (Int) -> Unit
 ) = MaterialTheme(typography = settingsTypography) {
+    val colors = MaterialTheme.colorScheme
     var panel by rememberSaveable { mutableStateOf<SettingsPanel?>(null) }
     var autoPlay by rememberSaveable { mutableStateOf(true) }
     val darkMode = when (state.themeMode) {
@@ -108,7 +109,7 @@ private fun SettingsContent(
         Modifier.blur(2.dp)
     } else Modifier
 
-    Column(Modifier.fillMaxSize().background(Color.White).then(backdrop).statusBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(colors.surface).then(backdrop).statusBarsPadding()) {
         Row(
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -118,18 +119,18 @@ private fun SettingsContent(
                     Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "Quay lại",
                     modifier = Modifier.size(24.dp),
-                    tint = Neutral700
+                    tint = colors.onSurfaceVariant
                 )
             }
             Spacer(Modifier.width(8.dp))
-            Text("Cài đặt", style = MaterialTheme.typography.titleLarge, color = Neutral950)
+            Text("Cài đặt", style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
         }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Neutral100))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(colors.surfaceVariant))
         Column(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .background(BgCanvasMobile)
+                .background(colors.background)
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
                 .padding(16.dp),
@@ -149,8 +150,8 @@ private fun SettingsContent(
                 SettingsDivider()
                 SettingsRow(
                     icon = Icons.Outlined.Translate,
-                    iconColor = Primary700,
-                    iconBackground = Primary50,
+                    iconColor = colors.primary,
+                    iconBackground = colors.primaryContainer.copy(alpha = 0.5f),
                     label = "Ngôn ngữ",
                     description = "Giao diện ứng dụng",
                     modifier = Modifier.clickable(role = Role.Button) { panel = SettingsPanel.LANGUAGE }
@@ -198,7 +199,7 @@ private fun SettingsContent(
                     Text(
                         "v${state.versionName}",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Neutral600
+                        color = colors.onSurfaceVariant.copy(alpha = 0.9f)
                     )
                 }
             }
@@ -214,8 +215,8 @@ private fun SettingsContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(shape)
-                    .background(Primary50)
-                    .border(1.dp, Primary200, shape)
+                    .background(colors.primaryContainer.copy(alpha = 0.5f))
+                    .border(1.dp, colors.primary.copy(alpha = 0.3f), shape)
                     .selectable(selected = true, role = Role.RadioButton, onClick = dismiss)
                     .padding(16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -227,8 +228,8 @@ private fun SettingsContent(
                 ) {
                     Icon(Icons.Default.Star, contentDescription = null, modifier = Modifier.size(20.dp), tint = Color(0xFFFBBF24))
                 }
-                Text("Tiếng Việt", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = Neutral950)
-                Icon(Icons.Default.Check, contentDescription = null, tint = Primary700)
+                Text("Tiếng Việt", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = colors.onSurface)
+                Icon(Icons.Default.Check, contentDescription = null, tint = colors.primary)
             }
         }
         SettingsPanel.ABOUT -> SettingsSheet("Về chúng tôi", onDismiss = dismiss) {
@@ -237,7 +238,8 @@ private fun SettingsContent(
                     .fillMaxWidth()
                     .background(
                         Brush.horizontalGradient(listOf(Info100, Primary50, Primary100)),
-                        RoundedCornerShape(16.dp)
+                        RoundedCornerShape(16.dp),
+                        alpha = if (darkMode) 0.1f else 1f
                     )
                     .padding(12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -246,18 +248,18 @@ private fun SettingsContent(
                 Image(
                     painter = painterResource(R.drawable.logo_edumind),
                     contentDescription = null,
-                    modifier = Modifier.size(56.dp).background(Color.White, RoundedCornerShape(16.dp))
+                    modifier = Modifier.size(56.dp).background(colors.surface, RoundedCornerShape(16.dp))
                 )
                 Column {
-                    Text("EduMind", style = MaterialTheme.typography.headlineMedium, color = Primary900)
-                    Text("Phiên bản v${state.versionName}", style = MaterialTheme.typography.bodySmall, color = Neutral600)
+                    Text("EduMind", style = MaterialTheme.typography.headlineMedium, color = colors.onPrimaryContainer)
+                    Text("Phiên bản v${state.versionName}", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant.copy(alpha = 0.9f))
                 }
             }
             Spacer(Modifier.height(12.dp))
             Text(
                 "Học qua video có phụ đề, ghi chú và làm bài tập. Khi cần giải đáp, bạn có thể hỏi trợ giảng AI.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = Neutral700
+                color = colors.onSurfaceVariant
             )
         }
         null -> Unit
@@ -266,25 +268,27 @@ private fun SettingsContent(
 
 @Composable
 private fun SettingsDivider() {
-    Box(Modifier.fillMaxWidth().height(1.dp).background(Neutral100))
+    val colors = MaterialTheme.colorScheme
+    Box(Modifier.fillMaxWidth().height(1.dp).background(colors.surfaceVariant))
 }
 
 @Composable
 private fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
+    val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(16.dp)
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             text = title.uppercase(),
             modifier = Modifier.padding(horizontal = 8.dp),
             style = MaterialTheme.typography.labelMedium,
-            color = Neutral500
+            color = colors.onSurfaceVariant.copy(alpha = 0.75f)
         )
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(shape)
-                .background(Color.White)
-                .border(1.dp, Neutral200, shape),
+                .background(colors.surface)
+                .border(1.dp, colors.outlineVariant, shape),
             content = content
         )
     }
@@ -296,10 +300,11 @@ private fun SettingsRow(
     label: String,
     modifier: Modifier = Modifier,
     description: String? = null,
-    iconColor: Color = Neutral700,
-    iconBackground: Color = Neutral100,
+    iconColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    iconBackground: Color = MaterialTheme.colorScheme.surfaceVariant,
     trailing: @Composable () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -315,9 +320,9 @@ private fun SettingsRow(
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.bodyLarge, color = Neutral950)
+            Text(label, style = MaterialTheme.typography.bodyLarge, color = colors.onSurface)
             if (description != null) {
-                Text(description, style = MaterialTheme.typography.bodySmall, color = Neutral500)
+                Text(description, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant.copy(alpha = 0.75f))
             }
         }
         Spacer(Modifier.width(8.dp))
@@ -327,8 +332,9 @@ private fun SettingsRow(
 
 @Composable
 private fun SettingValue(value: String) {
+    val colors = MaterialTheme.colorScheme
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(value, style = MaterialTheme.typography.bodyMedium, color = Neutral600)
+        Text(value, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant.copy(alpha = 0.9f))
         Spacer(Modifier.width(4.dp))
         SettingsChevron()
     }
@@ -336,20 +342,22 @@ private fun SettingValue(value: String) {
 
 @Composable
 private fun SettingsChevron() {
+    val colors = MaterialTheme.colorScheme
     Icon(
         Icons.AutoMirrored.Filled.KeyboardArrowRight,
         contentDescription = null,
         modifier = Modifier.size(24.dp),
-        tint = Neutral400
+        tint = colors.onSurfaceVariant.copy(alpha = 0.5f)
     )
 }
 
 @Composable
 private fun SettingsSwitch(checked: Boolean) {
+    val colors = MaterialTheme.colorScheme
     Box(
         modifier = Modifier
             .size(width = 44.dp, height = 24.dp)
-            .background(if (checked) Primary700 else Neutral300, CircleShape),
+            .background(if (checked) colors.primary else colors.outline, CircleShape),
         contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart
     ) {
         Box(
@@ -357,7 +365,7 @@ private fun SettingsSwitch(checked: Boolean) {
                 .size(24.dp)
                 .wrapContentSize()
                 .size(20.dp)
-                .background(Color.White, CircleShape)
+                .background(colors.onPrimary, CircleShape)
         )
     }
 }
@@ -365,6 +373,7 @@ private fun SettingsSwitch(checked: Boolean) {
 @OptIn(ExperimentalCoilApi::class)
 @Composable
 private fun CacheRow() {
+    val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
     val preview = LocalInspectionMode.current
     var cacheSize by remember { mutableStateOf<String?>(null) }
@@ -411,11 +420,11 @@ private fun CacheRow() {
             Text(
                 "Xóa cache",
                 modifier = Modifier
-                    .background(Neutral100, shape)
-                    .border(1.dp, Neutral200, shape)
+                    .background(colors.surfaceVariant, shape)
+                    .border(1.dp, colors.outlineVariant, shape)
                     .padding(horizontal = 12.dp, vertical = 4.dp),
                 style = MaterialTheme.typography.labelMedium,
-                color = Neutral700
+                color = colors.onSurfaceVariant
             )
         }
     }
@@ -425,7 +434,7 @@ private fun CacheRow() {
             ?: "Chỉ xóa ảnh lưu tạm trên thiết bị."
         AlertDialog(
             onDismissRequest = { confirmClear = false },
-            containerColor = Color.White,
+            containerColor = colors.surface,
             shape = RoundedCornerShape(20.dp),
             tonalElevation = 0.dp,
             icon = {
@@ -439,7 +448,7 @@ private fun CacheRow() {
             title = {
                 val window = (LocalView.current.parent as? DialogWindowProvider)?.window
                 SideEffect { window?.setDimAmount(BgOverlay.alpha) }
-                Text("Xóa cache?", style = MaterialTheme.typography.titleLarge, color = Neutral950)
+                Text("Xóa cache?", style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
             },
             text = {
                 Text(
@@ -447,7 +456,7 @@ private fun CacheRow() {
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Neutral700
+                    color = colors.onSurfaceVariant
                 )
             },
             confirmButton = {
@@ -458,7 +467,7 @@ private fun CacheRow() {
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         shape = RoundedCornerShape(8.dp),
                         border = BorderStroke(1.dp, NebulaPurple),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Primary700)
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.primary)
                     ) {
                         Text("Hủy", style = MaterialTheme.typography.bodyLarge)
                     }
@@ -495,6 +504,7 @@ private val qualityOptions = QUALITY_HEIGHT_OPTIONS.mapNotNull { height ->
 
 @Composable
 private fun QualitySheet(selected: Int, onSave: (Int) -> Unit, onDismiss: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
     var pending by rememberSaveable(selected) { mutableIntStateOf(selected) }
     SettingsSheet(
         title = "Chất lượng video mặc định",
@@ -529,7 +539,7 @@ private fun QualitySheet(selected: Int, onSave: (Int) -> Unit, onDismiss: () -> 
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             shape = RoundedCornerShape(12.dp),
             border = BorderStroke(1.dp, NebulaPurple),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = Primary700)
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.primary)
         ) {
             Text("Hủy bỏ", style = MaterialTheme.typography.bodyLarge)
         }
@@ -544,18 +554,19 @@ private fun SettingsSheet(
     onDismiss: () -> Unit,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
-        containerColor = Color.White,
+        containerColor = colors.surface,
         tonalElevation = 0.dp,
         scrimColor = BgOverlay,
         dragHandle = {
             Box(
                 Modifier.padding(top = 20.dp, bottom = 12.dp)
                     .size(width = 40.dp, height = 4.dp)
-                    .background(Neutral300, CircleShape)
+                    .background(colors.outline, CircleShape)
             )
         }
     ) {
@@ -566,10 +577,10 @@ private fun SettingsSheet(
                 .padding(horizontal = 20.dp)
                 .navigationBarsPadding()
         ) {
-            Text(title, style = MaterialTheme.typography.titleLarge, color = Neutral950)
+            Text(title, style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
             if (subtitle != null) {
                 Spacer(Modifier.height(4.dp))
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Neutral500)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant.copy(alpha = 0.75f))
             }
             Spacer(Modifier.height(16.dp))
             content()
@@ -581,6 +592,7 @@ private fun SettingsSheet(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun QualityCard(option: VideoQuality, selected: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(16.dp)
     val mark = RoundedCornerShape(8.dp)
     Row(
@@ -588,8 +600,8 @@ private fun QualityCard(option: VideoQuality, selected: Boolean, onClick: () -> 
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .clip(shape)
-            .background(if (selected) Primary50 else Color.White)
-            .border(1.dp, if (selected) Primary300 else Neutral200, shape)
+            .background(if (selected) colors.primaryContainer.copy(alpha = 0.5f) else colors.surface)
+            .border(1.dp, if (selected) Primary300 else colors.outlineVariant, shape)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -597,7 +609,7 @@ private fun QualityCard(option: VideoQuality, selected: Boolean, onClick: () -> 
         Box(
             modifier = Modifier
                 .size(20.dp)
-                .then(if (selected) Modifier.background(NebulaPurple, mark) else Modifier.border(2.dp, Neutral300, mark)),
+                .then(if (selected) Modifier.background(NebulaPurple, mark) else Modifier.border(2.dp, colors.outline, mark)),
             contentAlignment = Alignment.Center
         ) {
             if (selected) {
@@ -611,26 +623,26 @@ private fun QualityCard(option: VideoQuality, selected: Boolean, onClick: () -> 
                     option.label,
                     modifier = Modifier.align(Alignment.CenterVertically),
                     style = MaterialTheme.typography.bodyLarge,
-                    color = Neutral950
+                    color = colors.onSurface
                 )
                 if (option.height == 1080) {
                     val badgeShape = RoundedCornerShape(6.dp)
                     Row(
                         modifier = Modifier
                             .align(Alignment.CenterVertically)
-                            .background(Primary100, badgeShape)
-                            .border(1.dp, Primary200, badgeShape)
+                            .background(colors.primaryContainer, badgeShape)
+                            .border(1.dp, colors.primary.copy(alpha = 0.3f), badgeShape)
                             .heightIn(min = 20.dp)
                             .padding(horizontal = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Default.Star, contentDescription = null, modifier = Modifier.size(12.dp), tint = Primary700)
-                        Text("Khuyên dùng", style = MaterialTheme.typography.labelSmall, color = Primary800)
+                        Icon(Icons.Default.Star, contentDescription = null, modifier = Modifier.size(12.dp), tint = colors.onPrimaryContainer)
+                        Text("Khuyên dùng", style = MaterialTheme.typography.labelSmall, color = colors.onPrimaryContainer)
                     }
                 }
             }
-            Text(option.description, style = MaterialTheme.typography.bodySmall, color = Neutral500)
+            Text(option.description, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant.copy(alpha = 0.75f))
         }
     }
 }

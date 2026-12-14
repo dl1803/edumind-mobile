@@ -19,13 +19,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -36,7 +36,6 @@ import androidx.compose.ui.unit.sp
 import com.edumind.app.ui.theme.EduMindFontFamily
 import com.edumind.app.ui.theme.NebulaGradient
 import com.edumind.app.ui.theme.NebulaPurple
-import com.edumind.app.ui.theme.Primary700
 
 private const val DOT_CYCLE_MS = 1200
 private const val DOT_STAGGER_MS = 200
@@ -44,6 +43,7 @@ private const val DOT_JUMP_DP = -6f
 
 @Composable
 fun TypingIndicator(modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
     val transition = rememberInfiniteTransition(label = "typing")
 
     Row(
@@ -63,7 +63,7 @@ fun TypingIndicator(modifier: Modifier = Modifier) {
             Icon(
                 imageVector = Icons.Default.AutoAwesome,
                 contentDescription = null,
-                tint = Color.White,
+                tint = colors.onPrimary,
                 modifier = Modifier.size(12.dp)
             )
         }
@@ -72,7 +72,7 @@ fun TypingIndicator(modifier: Modifier = Modifier) {
             Row(
                 modifier = Modifier
                     .clip(AiBubbleShape)
-                    .background(Color.White)
+                    .background(colors.surface)
                     .border(2.dp, NebulaGradient, AiBubbleShape)
                     .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -111,7 +111,7 @@ fun TypingIndicator(modifier: Modifier = Modifier) {
                 lineHeight = 14.sp,
                 fontStyle = FontStyle.Italic,
                 fontWeight = FontWeight.Medium,
-                color = Primary700,
+                color = colors.primary,
                 modifier = Modifier.padding(start = 4.dp)
             )
         }
