@@ -15,17 +15,23 @@ import android.util.Rational
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.core.content.ContextCompat
 import androidx.core.util.Consumer
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navOptions
+import com.edumind.app.data.local.datastore.AppPreferences
+import com.edumind.app.data.local.datastore.ThemeMode
 import com.edumind.app.ui.navigation.AppNavGraph
 import com.edumind.app.ui.navigation.Screen
 import com.edumind.app.ui.player.pip.PipHost
 import com.edumind.app.ui.player.pip.PipPlayerController
 import com.edumind.app.ui.theme.EduMindTheme
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -47,6 +53,9 @@ class MainActivity : ComponentActivity(), PipHost {
     private var pipPlayer: PipPlayerController? = null
     private var isPipReceiverRegistered = false
 
+    @Inject
+    lateinit var appPreferences: AppPreferences
+
     private val pipActionReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             val player = pipPlayer ?: return
@@ -61,7 +70,13 @@ class MainActivity : ComponentActivity(), PipHost {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            EduMindTheme {
+            val themeMode by appPreferences.themeMode.collectAsState(initial = ThemeMode.SYSTEM)
+            val darkTheme = when (themeMode) {
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+            EduMindTheme(darkTheme = darkTheme) {
                 val navController = rememberNavController()
                 DisposableEffect(navController) {
                     val listener = Consumer<Intent> { intent ->

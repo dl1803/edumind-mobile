@@ -27,7 +27,8 @@ private val LightColorScheme = lightColorScheme(
     onError = White,
     outline = Neutral300,
     surfaceVariant = Neutral100,
-    onSurfaceVariant = Neutral700
+    onSurfaceVariant = Neutral700,
+    outlineVariant = Neutral200
 )
 
 private val DarkColorScheme = darkColorScheme(
@@ -43,7 +44,10 @@ private val DarkColorScheme = darkColorScheme(
     onSurface = White,
     error = Error600,
     onError = White,
-    outline = Neutral700
+    outline = Neutral700,
+    surfaceVariant = Neutral800,
+    onSurfaceVariant = Neutral300,
+    outlineVariant = Neutral800
 )
 
 @Composable
@@ -59,7 +63,9 @@ fun EduMindTheme(
         SideEffect {
             val window = (view.context as Activity).window
             window.statusBarColor = colorScheme.background.toArgb()
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
+            val controller = WindowCompat.getInsetsController(window, view)
+            controller.isAppearanceLightStatusBars = !darkTheme
+            controller.isAppearanceLightNavigationBars = !darkTheme
         }
     }
 
@@ -70,4 +76,13 @@ fun EduMindTheme(
             content = content
         )
     }
+}
+
+@Composable
+fun ForceLightTheme(content: @Composable () -> Unit) {
+    MaterialTheme(
+        colorScheme = LightColorScheme,
+        typography = Typography,
+        content = content
+    )
 }
