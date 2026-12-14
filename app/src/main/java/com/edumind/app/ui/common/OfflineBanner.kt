@@ -13,9 +13,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.edumind.app.R
-import com.edumind.app.ui.theme.ForceLightTheme
-import com.edumind.app.ui.theme.Warning100
-import com.edumind.app.ui.theme.Warning600
+import com.edumind.app.ui.theme.eduMindColors
 
 @Composable
 fun OfflineBanner(
@@ -23,6 +21,7 @@ fun OfflineBanner(
     modifier: Modifier = Modifier,
     message: String = "Đang offline"
 ) {
+    val palette = MaterialTheme.eduMindColors
     AnimatedVisibility(
         visible = isOffline,
         enter = slideInVertically { -it } + fadeIn(),
@@ -31,7 +30,7 @@ fun OfflineBanner(
         Row(
             modifier = modifier
                 .fillMaxWidth()
-                .background(Warning100)
+                .background(palette.warning.container)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
@@ -39,17 +38,15 @@ fun OfflineBanner(
             Icon(
                 painter = painterResource(id = R.drawable.ic_wifi_off),
                 contentDescription = null,
-                tint = Warning600,
+                tint = palette.warning.onContainer,
                 modifier = Modifier.size(16.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
-            ForceLightTheme {
-                Text(
-                    text = message,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 14.sp
-                )
-            }
+            Text(
+                text = message,
+                color = palette.warning.onContainer,
+                fontSize = 14.sp
+            )
         }
     }
 }
