@@ -2,11 +2,11 @@ package com.edumind.app.ui.player
 
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.edumind.app.ui.common.LocalShowMessage
 import com.edumind.app.util.findActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -85,7 +85,6 @@ import com.edumind.app.ui.player.subtitle.SubtitleViewModel
 import com.edumind.app.ui.player.subtitle.TranscriptPanel
 import com.edumind.app.ui.theme.EduMindFontFamily
 import com.edumind.app.ui.theme.EduMindTheme
-import com.edumind.app.ui.theme.ForceLightTheme
 import com.edumind.app.ui.theme.NebulaGradient
 import com.edumind.app.ui.theme.Primary600
 import com.edumind.app.ui.theme.Success600
@@ -172,6 +171,7 @@ fun PlayerScreen(
     var wasPlayingBeforeSheet by remember { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
     val context = LocalContext.current
+    val showMessage = LocalShowMessage.current
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val activity = remember(context) { context.findActivity() }
@@ -200,7 +200,7 @@ fun PlayerScreen(
 
     LaunchedEffect(userMessage) {
         userMessage?.let { msg ->
-            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+            showMessage(msg)
             viewModel.clearUserMessage()
         }
     }
@@ -235,7 +235,7 @@ fun PlayerScreen(
     LaunchedEffect(viewModel, quizViewModel) {
         quizViewModel.events.collect { event ->
             viewModel.onQuizClosed(event.quizId, event.answered)
-            event.message?.let { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+            event.message?.let { showMessage(it) }
             if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
                 viewModel.exoPlayer.play()
             }
@@ -432,13 +432,11 @@ fun PlayerScreen(
                     )
                 },
                 exerciseEntryContent = {
-                    ForceLightTheme {
-                        ExerciseEntryCard(
-                            entry = exerciseEntry,
-                            isLocked = isExerciseLocked,
-                            onClick = onExerciseClick
-                        )
-                    }
+                    ExerciseEntryCard(
+                        entry = exerciseEntry,
+                        isLocked = isExerciseLocked,
+                        onClick = onExerciseClick
+                    )
                 },
                 videoSurface = {
                     if (loadState is LessonLoadState.Loading) {
@@ -565,65 +563,61 @@ fun PlayerScreen(
             }
 
             if (isChatVisible && !isInPipMode) {
-                ForceLightTheme {
-                    ChatAIScreen(
-                        state = chatState,
-                        currentPositionMs = state.positionMs,
-                        onInputChange = chatViewModel::onInputChange,
-                        onSend = { chatViewModel.onSend(state.positionMs) },
-                        onRetry = { chatViewModel.onRetry(state.positionMs) },
-                        onSuggestionClick = { suggestion ->
-                            chatViewModel.onSuggestionClick(suggestion, state.positionMs)
-                        },
-                        onFeedback = chatViewModel::onFeedback,
-                        onRetryHistory = { chatViewModel.onOpen(forceReload = true) },
-                        onCitationClick = { targetMs ->
-                            isChatVisible = false
+                ChatAIScreen(
+                    state = chatState,
+                    currentPositionMs = state.positionMs,
+                    onInputChange = chatViewModel::onInputChange,
+                    onSend = { chatViewModel.onSend(state.positionMs) },
+                    onRetry = { chatViewModel.onRetry(state.positionMs) },
+                    onSuggestionClick = { suggestion ->
+                        chatViewModel.onSuggestionClick(suggestion, state.positionMs)
+                    },
+                    onFeedback = chatViewModel::onFeedback,
+                    onRetryHistory = { chatViewModel.onOpen(forceReload = true) },
+                    onCitationClick = { targetMs ->
+                        isChatVisible = false
+                        wasPlayingBeforeSheet = false
+                        viewModel.seekAndPlay(targetMs)
+                    },
+                    onDismiss = {
+                        isChatVisible = false
+                        if (wasPlayingBeforeSheet) {
+                            viewModel.exoPlayer.play()
                             wasPlayingBeforeSheet = false
-                            viewModel.seekAndPlay(targetMs)
-                        },
-                        onDismiss = {
-                            isChatVisible = false
-                            if (wasPlayingBeforeSheet) {
-                                viewModel.exoPlayer.play()
-                                wasPlayingBeforeSheet = false
-                            }
                         }
-                    )
-                }
+                    }
+                )
             }
 
             if (isSummaryVisible && !isInPipMode) {
                 val selectedScope by summaryViewModel.selectedScope.collectAsState()
                 val selectedChapterId by summaryViewModel.selectedChapterId.collectAsState()
-                ForceLightTheme {
-                    SummaryScreen(
-                        state = summaryState,
-                        lessonTitle = state.title,
-                        chapters = if (BuildConfig.USE_FAKE_AI) chapters else emptyList(),
-                        videoDurationMs = effectiveDurationMs,
-                        selectedScope = selectedScope,
-                        selectedChapterId = selectedChapterId,
-                        onSelectScope = summaryViewModel::onSelectScope,
-                        onGenerate = { summaryViewModel.onGenerate() },
-                        onRegenerate = summaryViewModel::onRegenerate,
-                        onRetry = summaryViewModel::onRetry,
-                        onCancel = summaryViewModel::onCancel,
-                        onTimestampClick = { targetMs ->
-                            isSummaryVisible = false
+                SummaryScreen(
+                    state = summaryState,
+                    lessonTitle = state.title,
+                    chapters = if (BuildConfig.USE_FAKE_AI) chapters else emptyList(),
+                    videoDurationMs = effectiveDurationMs,
+                    selectedScope = selectedScope,
+                    selectedChapterId = selectedChapterId,
+                    onSelectScope = summaryViewModel::onSelectScope,
+                    onGenerate = { summaryViewModel.onGenerate() },
+                    onRegenerate = summaryViewModel::onRegenerate,
+                    onRetry = summaryViewModel::onRetry,
+                    onCancel = summaryViewModel::onCancel,
+                    onTimestampClick = { targetMs ->
+                        isSummaryVisible = false
+                        wasPlayingBeforeSheet = false
+                        viewModel.seekAndPlay(targetMs)
+                    },
+                    onSaveToNotes = summaryViewModel::saveSectionsToNotes,
+                    onDismiss = {
+                        isSummaryVisible = false
+                        if (wasPlayingBeforeSheet) {
+                            viewModel.exoPlayer.play()
                             wasPlayingBeforeSheet = false
-                            viewModel.seekAndPlay(targetMs)
-                        },
-                        onSaveToNotes = summaryViewModel::saveSectionsToNotes,
-                        onDismiss = {
-                            isSummaryVisible = false
-                            if (wasPlayingBeforeSheet) {
-                                viewModel.exoPlayer.play()
-                                wasPlayingBeforeSheet = false
-                            }
                         }
-                    )
-                }
+                    }
+                )
             }
         }
     }

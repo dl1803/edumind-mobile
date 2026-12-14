@@ -70,8 +70,9 @@ class MainActivity : ComponentActivity(), PipHost {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            val themeMode by appPreferences.themeMode.collectAsState(initial = ThemeMode.SYSTEM)
+            val themeMode by appPreferences.themeMode.collectAsState(initial = null)
             val darkTheme = when (themeMode) {
+                null -> return@setContent
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true

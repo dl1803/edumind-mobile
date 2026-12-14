@@ -135,12 +135,3 @@ fun EduMindTheme(
         )
     }
 }
-
-@Composable
-fun ForceLightTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = LightColorScheme,
-        typography = Typography,
-        content = content
-    )
-}
