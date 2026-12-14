@@ -31,6 +31,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -49,10 +50,6 @@ import com.edumind.app.ui.theme.NebulaBlue
 import com.edumind.app.ui.theme.NebulaGradient
 import com.edumind.app.ui.theme.NebulaPink
 import com.edumind.app.ui.theme.NebulaPurple
-import com.edumind.app.ui.theme.Neutral400
-import com.edumind.app.ui.theme.Neutral600
-import com.edumind.app.ui.theme.Neutral700
-import com.edumind.app.ui.theme.Neutral900
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -64,6 +61,7 @@ fun PlayerSettingsSheet(
     onSubtitleFontSizeChange: (SubtitleFontSize) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -71,7 +69,7 @@ fun PlayerSettingsSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = Neutral900,
+        containerColor = colors.surface,
         shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
         dragHandle = {
             Box(
@@ -79,7 +77,7 @@ fun PlayerSettingsSheet(
                     .padding(vertical = 10.dp)
                     .size(width = 40.dp, height = 4.dp)
                     .clip(RoundedCornerShape(2.dp))
-                    .background(Neutral600)
+                    .background(colors.outline)
             )
         }
     ) {
@@ -122,14 +120,14 @@ fun PlayerSettingsSheet(
                             fontSize = 16.sp,
                             lineHeight = 22.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            color = colors.onSurface
                         )
                         Text(
                             text = "Tùy chỉnh cỡ chữ và hiển thị lời thoại",
                             fontFamily = EduMindFontFamily,
                             fontSize = 12.sp,
                             lineHeight = 16.sp,
-                            color = Neutral400
+                            color = colors.onSurfaceVariant.copy(alpha = 0.75f)
                         )
                     }
                 }
@@ -141,7 +139,7 @@ fun PlayerSettingsSheet(
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "Đóng",
-                        tint = Neutral400,
+                        tint = colors.onSurfaceVariant.copy(alpha = 0.5f),
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -201,12 +199,13 @@ private fun SubtitleToggleCard(
     isLandscape: Boolean,
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
     if (isLandscape) {
         Column(
             modifier = modifier
                 .clip(RoundedCornerShape(14.dp))
-                .background(Color(0xFF1E293B))
-                .border(1.dp, Neutral700, RoundedCornerShape(14.dp))
+                .background(colors.surfaceVariant)
+                .border(1.dp, colors.outlineVariant, RoundedCornerShape(14.dp))
                 .padding(14.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
@@ -217,7 +216,7 @@ private fun SubtitleToggleCard(
                     fontSize = 14.sp,
                     lineHeight = 20.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color.White
+                    color = colors.onSurface
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
@@ -225,7 +224,7 @@ private fun SubtitleToggleCard(
                     fontFamily = EduMindFontFamily,
                     fontSize = 12.sp,
                     lineHeight = 16.sp,
-                    color = Neutral400
+                    color = colors.onSurfaceVariant.copy(alpha = 0.75f)
                 )
             }
 
@@ -239,9 +238,9 @@ private fun SubtitleToggleCard(
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = Color.White,
                         checkedTrackColor = NebulaPurple,
-                        uncheckedThumbColor = Neutral400,
-                        uncheckedTrackColor = Neutral700,
-                        uncheckedBorderColor = Neutral600
+                        uncheckedThumbColor = colors.surface,
+                        uncheckedTrackColor = colors.outline,
+                        uncheckedBorderColor = colors.outline
                     )
                 )
             }
@@ -250,8 +249,8 @@ private fun SubtitleToggleCard(
         Row(
             modifier = modifier
                 .clip(RoundedCornerShape(14.dp))
-                .background(Color(0xFF1E293B))
-                .border(1.dp, Neutral700, RoundedCornerShape(14.dp))
+                .background(colors.surfaceVariant)
+                .border(1.dp, colors.outlineVariant, RoundedCornerShape(14.dp))
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
@@ -263,14 +262,14 @@ private fun SubtitleToggleCard(
                     fontSize = 14.sp,
                     lineHeight = 20.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color.White
+                    color = colors.onSurface
                 )
                 Text(
                     text = "Tự động hiển thị lời thoại theo tiến độ",
                     fontFamily = EduMindFontFamily,
                     fontSize = 12.sp,
                     lineHeight = 16.sp,
-                    color = Neutral400
+                    color = colors.onSurfaceVariant.copy(alpha = 0.75f)
                 )
             }
             Switch(
@@ -279,9 +278,9 @@ private fun SubtitleToggleCard(
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = Color.White,
                     checkedTrackColor = NebulaPurple,
-                    uncheckedThumbColor = Neutral400,
-                    uncheckedTrackColor = Neutral700,
-                    uncheckedBorderColor = Neutral600
+                    uncheckedThumbColor = colors.surface,
+                    uncheckedTrackColor = colors.outline,
+                    uncheckedBorderColor = colors.outline
                 )
             )
         }
@@ -295,11 +294,12 @@ private fun SubtitleFontSizeSliderCard(
     onSubtitleFontSizeChange: (SubtitleFontSize) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
-            .background(Color(0xFF1E293B))
-            .border(1.dp, Neutral700, RoundedCornerShape(14.dp))
+            .background(colors.surfaceVariant)
+            .border(1.dp, colors.outlineVariant, RoundedCornerShape(14.dp))
             .padding(14.dp),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
@@ -309,7 +309,7 @@ private fun SubtitleFontSizeSliderCard(
             fontSize = 14.sp,
             lineHeight = 20.sp,
             fontWeight = FontWeight.SemiBold,
-            color = Color.White
+            color = colors.onSurface
         )
 
         val currentStep = when (subtitleFontSize) {
@@ -328,7 +328,7 @@ private fun SubtitleFontSizeSliderCard(
                 fontFamily = EduMindFontFamily,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
-                color = if (subtitleFontSize == SubtitleFontSize.SMALL) NebulaBlue else Neutral400
+                color = if (subtitleFontSize == SubtitleFontSize.SMALL) NebulaBlue else colors.onSurfaceVariant.copy(alpha = 0.75f)
             )
 
             Slider(
@@ -361,7 +361,7 @@ private fun SubtitleFontSizeSliderCard(
                             .fillMaxWidth()
                             .height(8.dp)
                             .clip(RoundedCornerShape(4.dp))
-                            .background(Neutral700)
+                            .background(colors.outline)
                     ) {
                         val progressFraction = (currentStep / 2f).coerceIn(0f, 1f)
                         Box(
@@ -381,7 +381,7 @@ private fun SubtitleFontSizeSliderCard(
                 fontFamily = EduMindFontFamily,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = if (subtitleFontSize == SubtitleFontSize.LARGE) NebulaPink else Neutral400
+                color = if (subtitleFontSize == SubtitleFontSize.LARGE) NebulaPink else colors.onSurfaceVariant.copy(alpha = 0.75f)
             )
         }
 
@@ -397,7 +397,7 @@ private fun SubtitleFontSizeSliderCard(
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
                 fontWeight = if (subtitleFontSize == SubtitleFontSize.SMALL) FontWeight.Bold else FontWeight.Normal,
-                color = if (subtitleFontSize == SubtitleFontSize.SMALL) NebulaBlue else Neutral400,
+                color = if (subtitleFontSize == SubtitleFontSize.SMALL) NebulaBlue else colors.onSurfaceVariant.copy(alpha = 0.75f),
                 modifier = Modifier.clickable { onSubtitleFontSizeChange(SubtitleFontSize.SMALL) }
             )
             Text(
@@ -406,7 +406,7 @@ private fun SubtitleFontSizeSliderCard(
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
                 fontWeight = if (subtitleFontSize == SubtitleFontSize.MEDIUM) FontWeight.Bold else FontWeight.Normal,
-                color = if (subtitleFontSize == SubtitleFontSize.MEDIUM) NebulaPurple else Neutral400,
+                color = if (subtitleFontSize == SubtitleFontSize.MEDIUM) NebulaPurple else colors.onSurfaceVariant.copy(alpha = 0.75f),
                 modifier = Modifier.clickable { onSubtitleFontSizeChange(SubtitleFontSize.MEDIUM) }
             )
             Text(
@@ -415,7 +415,7 @@ private fun SubtitleFontSizeSliderCard(
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
                 fontWeight = if (subtitleFontSize == SubtitleFontSize.LARGE) FontWeight.Bold else FontWeight.Normal,
-                color = if (subtitleFontSize == SubtitleFontSize.LARGE) NebulaPink else Neutral400,
+                color = if (subtitleFontSize == SubtitleFontSize.LARGE) NebulaPink else colors.onSurfaceVariant.copy(alpha = 0.75f),
                 modifier = Modifier.clickable { onSubtitleFontSizeChange(SubtitleFontSize.LARGE) }
             )
         }
@@ -429,11 +429,12 @@ private fun SubtitlePreviewCard(
     isLandscape: Boolean,
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
-            .background(Color(0xFF0F172A))
-            .border(1.dp, Neutral700, RoundedCornerShape(14.dp))
+            .background(colors.surfaceVariant)
+            .border(1.dp, colors.outlineVariant, RoundedCornerShape(14.dp))
             .padding(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -443,7 +444,7 @@ private fun SubtitlePreviewCard(
             fontSize = 10.sp,
             lineHeight = 14.sp,
             fontWeight = FontWeight.SemiBold,
-            color = Neutral400,
+            color = colors.onSurfaceVariant.copy(alpha = 0.75f),
             modifier = Modifier.padding(bottom = 8.dp)
         )
 
@@ -452,7 +453,7 @@ private fun SubtitlePreviewCard(
                 .fillMaxWidth()
                 .heightIn(min = if (isLandscape) 38.dp else 44.dp)
                 .clip(RoundedCornerShape(8.dp))
-                .background(Color(0xFF020617))
+                .background(Color.Black)
                 .padding(horizontal = 12.dp, vertical = 6.dp),
             contentAlignment = Alignment.Center
         ) {
@@ -477,7 +478,7 @@ private fun SubtitlePreviewCard(
                     fontFamily = EduMindFontFamily,
                     fontSize = 12.sp,
                     lineHeight = 16.sp,
-                    color = Neutral400,
+                    color = Color.White.copy(alpha = 0.75f),
                     textAlign = TextAlign.Center
                 )
             }

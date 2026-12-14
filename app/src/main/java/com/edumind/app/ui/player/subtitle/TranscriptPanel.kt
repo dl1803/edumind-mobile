@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -55,14 +56,7 @@ import com.edumind.app.ui.player.PocPlayerState
 import com.edumind.app.ui.theme.EduMindFontFamily
 import com.edumind.app.ui.theme.EduMindTheme
 import com.edumind.app.ui.theme.NebulaGradient
-import com.edumind.app.ui.theme.Neutral100
-import com.edumind.app.ui.theme.Neutral200
-import com.edumind.app.ui.theme.Neutral500
-import com.edumind.app.ui.theme.Neutral700
-import com.edumind.app.ui.theme.Primary50
-import com.edumind.app.ui.theme.Primary100
 import com.edumind.app.ui.theme.Primary400
-import com.edumind.app.ui.theme.Primary700
 import kotlinx.coroutines.launch
 
 private const val AUTO_SCROLL_PAUSE_MS = 4_000L
@@ -90,6 +84,7 @@ fun TranscriptPanel(
 
 @Composable
 private fun TranscriptEmpty(modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
@@ -100,7 +95,7 @@ private fun TranscriptEmpty(modifier: Modifier = Modifier) {
             fontSize = 14.sp,
             lineHeight = 20.sp,
             fontWeight = FontWeight.Normal,
-            color = Neutral500
+            color = colors.onSurfaceVariant.copy(alpha = 0.75f)
         )
     }
 }
@@ -252,13 +247,14 @@ private fun TranscriptRow(
     isCurrent: Boolean,
     onClick: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     val timeLabel = PocPlayerState.formatTime(segment.startMs)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(IntrinsicSize.Min)
             .clip(RoundedCornerShape(8.dp))
-            .background(if (isCurrent) Primary50 else Color.Transparent)
+            .background(if (isCurrent) colors.primaryContainer.copy(alpha = 0.5f) else Color.Transparent)
             .clickable(onClickLabel = "Tua đến $timeLabel", onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 5.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -268,7 +264,7 @@ private fun TranscriptRow(
             modifier = Modifier
                 .padding(top = 1.dp)
                 .background(
-                    color = if (isCurrent) Primary100 else Neutral100,
+                    color = if (isCurrent) colors.primaryContainer else colors.surfaceVariant,
                     shape = RoundedCornerShape(6.dp)
                 )
                 .padding(horizontal = 5.dp, vertical = 2.dp),
@@ -280,7 +276,7 @@ private fun TranscriptRow(
                 fontSize = 11.sp,
                 lineHeight = 16.sp,
                 fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Medium,
-                color = if (isCurrent) Primary700 else Neutral500
+                color = if (isCurrent) colors.onPrimaryContainer else colors.onSurfaceVariant.copy(alpha = 0.75f)
             )
         }
 
@@ -290,7 +286,7 @@ private fun TranscriptRow(
                 .padding(vertical = 2.dp)
                 .width(if (isCurrent) 2.dp else 1.dp)
                 .clip(RoundedCornerShape(1.dp))
-                .background(if (isCurrent) Primary400 else Neutral200)
+                .background(if (isCurrent) Primary400 else colors.outlineVariant)
         )
 
         Text(
@@ -299,7 +295,7 @@ private fun TranscriptRow(
             fontSize = 14.sp,
             lineHeight = 20.sp,
             fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
-            color = if (isCurrent) Primary700 else Neutral700,
+            color = if (isCurrent) colors.onPrimaryContainer else colors.onSurfaceVariant,
             modifier = Modifier.weight(1f)
         )
     }

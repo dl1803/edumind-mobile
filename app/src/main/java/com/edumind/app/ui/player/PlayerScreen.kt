@@ -45,6 +45,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -84,23 +85,9 @@ import com.edumind.app.ui.player.subtitle.SubtitleViewModel
 import com.edumind.app.ui.player.subtitle.TranscriptPanel
 import com.edumind.app.ui.theme.EduMindFontFamily
 import com.edumind.app.ui.theme.EduMindTheme
+import com.edumind.app.ui.theme.ForceLightTheme
 import com.edumind.app.ui.theme.NebulaGradient
-import com.edumind.app.ui.theme.Neutral100
-import com.edumind.app.ui.theme.Neutral200
-import com.edumind.app.ui.theme.Neutral300
-import com.edumind.app.ui.theme.Neutral400
-import com.edumind.app.ui.theme.Neutral500
-import com.edumind.app.ui.theme.Neutral600
-import com.edumind.app.ui.theme.Neutral700
-import com.edumind.app.ui.theme.Neutral800
-import com.edumind.app.ui.theme.Neutral900
-import com.edumind.app.ui.theme.Neutral950
-import com.edumind.app.ui.theme.Primary100
-import com.edumind.app.ui.theme.Primary300
-import com.edumind.app.ui.theme.Primary50
 import com.edumind.app.ui.theme.Primary600
-import com.edumind.app.ui.theme.Primary700
-import com.edumind.app.ui.theme.Primary900
 import com.edumind.app.ui.theme.Success600
 import com.edumind.app.ui.ai.ChatAIScreen
 import com.edumind.app.ui.ai.ChatAIViewModel
@@ -445,11 +432,13 @@ fun PlayerScreen(
                     )
                 },
                 exerciseEntryContent = {
-                    ExerciseEntryCard(
-                        entry = exerciseEntry,
-                        isLocked = isExerciseLocked,
-                        onClick = onExerciseClick
-                    )
+                    ForceLightTheme {
+                        ExerciseEntryCard(
+                            entry = exerciseEntry,
+                            isLocked = isExerciseLocked,
+                            onClick = onExerciseClick
+                        )
+                    }
                 },
                 videoSurface = {
                     if (loadState is LessonLoadState.Loading) {
@@ -576,61 +565,65 @@ fun PlayerScreen(
             }
 
             if (isChatVisible && !isInPipMode) {
-                ChatAIScreen(
-                    state = chatState,
-                    currentPositionMs = state.positionMs,
-                    onInputChange = chatViewModel::onInputChange,
-                    onSend = { chatViewModel.onSend(state.positionMs) },
-                    onRetry = { chatViewModel.onRetry(state.positionMs) },
-                    onSuggestionClick = { suggestion ->
-                        chatViewModel.onSuggestionClick(suggestion, state.positionMs)
-                    },
-                    onFeedback = chatViewModel::onFeedback,
-                    onRetryHistory = { chatViewModel.onOpen(forceReload = true) },
-                    onCitationClick = { targetMs ->
-                        isChatVisible = false
-                        wasPlayingBeforeSheet = false
-                        viewModel.seekAndPlay(targetMs)
-                    },
-                    onDismiss = {
-                        isChatVisible = false
-                        if (wasPlayingBeforeSheet) {
-                            viewModel.exoPlayer.play()
+                ForceLightTheme {
+                    ChatAIScreen(
+                        state = chatState,
+                        currentPositionMs = state.positionMs,
+                        onInputChange = chatViewModel::onInputChange,
+                        onSend = { chatViewModel.onSend(state.positionMs) },
+                        onRetry = { chatViewModel.onRetry(state.positionMs) },
+                        onSuggestionClick = { suggestion ->
+                            chatViewModel.onSuggestionClick(suggestion, state.positionMs)
+                        },
+                        onFeedback = chatViewModel::onFeedback,
+                        onRetryHistory = { chatViewModel.onOpen(forceReload = true) },
+                        onCitationClick = { targetMs ->
+                            isChatVisible = false
                             wasPlayingBeforeSheet = false
+                            viewModel.seekAndPlay(targetMs)
+                        },
+                        onDismiss = {
+                            isChatVisible = false
+                            if (wasPlayingBeforeSheet) {
+                                viewModel.exoPlayer.play()
+                                wasPlayingBeforeSheet = false
+                            }
                         }
-                    }
-                )
+                    )
+                }
             }
 
             if (isSummaryVisible && !isInPipMode) {
                 val selectedScope by summaryViewModel.selectedScope.collectAsState()
                 val selectedChapterId by summaryViewModel.selectedChapterId.collectAsState()
-                SummaryScreen(
-                    state = summaryState,
-                    lessonTitle = state.title,
-                    chapters = if (BuildConfig.USE_FAKE_AI) chapters else emptyList(),
-                    videoDurationMs = effectiveDurationMs,
-                    selectedScope = selectedScope,
-                    selectedChapterId = selectedChapterId,
-                    onSelectScope = summaryViewModel::onSelectScope,
-                    onGenerate = { summaryViewModel.onGenerate() },
-                    onRegenerate = summaryViewModel::onRegenerate,
-                    onRetry = summaryViewModel::onRetry,
-                    onCancel = summaryViewModel::onCancel,
-                    onTimestampClick = { targetMs ->
-                        isSummaryVisible = false
-                        wasPlayingBeforeSheet = false
-                        viewModel.seekAndPlay(targetMs)
-                    },
-                    onSaveToNotes = summaryViewModel::saveSectionsToNotes,
-                    onDismiss = {
-                        isSummaryVisible = false
-                        if (wasPlayingBeforeSheet) {
-                            viewModel.exoPlayer.play()
+                ForceLightTheme {
+                    SummaryScreen(
+                        state = summaryState,
+                        lessonTitle = state.title,
+                        chapters = if (BuildConfig.USE_FAKE_AI) chapters else emptyList(),
+                        videoDurationMs = effectiveDurationMs,
+                        selectedScope = selectedScope,
+                        selectedChapterId = selectedChapterId,
+                        onSelectScope = summaryViewModel::onSelectScope,
+                        onGenerate = { summaryViewModel.onGenerate() },
+                        onRegenerate = summaryViewModel::onRegenerate,
+                        onRetry = summaryViewModel::onRetry,
+                        onCancel = summaryViewModel::onCancel,
+                        onTimestampClick = { targetMs ->
+                            isSummaryVisible = false
                             wasPlayingBeforeSheet = false
+                            viewModel.seekAndPlay(targetMs)
+                        },
+                        onSaveToNotes = summaryViewModel::saveSectionsToNotes,
+                        onDismiss = {
+                            isSummaryVisible = false
+                            if (wasPlayingBeforeSheet) {
+                                viewModel.exoPlayer.play()
+                                wasPlayingBeforeSheet = false
+                            }
                         }
-                    }
-                )
+                    )
+                }
             }
         }
     }
@@ -645,10 +638,11 @@ private fun PlayerStateCard(
     secondaryButtonText: String? = null,
     onSecondaryButtonClick: (() -> Unit)? = null
 ) {
+    val colors = MaterialTheme.colorScheme
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Neutral950)
+            .background(colors.background)
             .statusBarsPadding()
             .padding(24.dp),
         contentAlignment = Alignment.Center
@@ -659,7 +653,7 @@ private fun PlayerStateCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(20.dp))
-                .background(Color.White)
+                .background(colors.surface)
                 .padding(24.dp)
         ) {
             Text(
@@ -667,20 +661,20 @@ private fun PlayerStateCard(
                 fontFamily = EduMindFontFamily,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = Neutral900,
+                color = colors.onSurface,
                 textAlign = TextAlign.Center
             )
             Text(
                 text = message,
                 fontFamily = EduMindFontFamily,
                 fontSize = 14.sp,
-                color = Neutral600,
+                color = colors.onSurfaceVariant.copy(alpha = 0.9f),
                 textAlign = TextAlign.Center
             )
             androidx.compose.material3.Button(
                 onClick = onButtonClick,
                 colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                    containerColor = Primary700
+                    containerColor = colors.primary
                 ),
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
@@ -699,7 +693,7 @@ private fun PlayerStateCard(
                 androidx.compose.material3.OutlinedButton(
                     onClick = onSecondaryButtonClick,
                     shape = RoundedCornerShape(12.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, com.edumind.app.ui.theme.Neutral300),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, colors.outline),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(44.dp)
@@ -709,7 +703,7 @@ private fun PlayerStateCard(
                         fontFamily = EduMindFontFamily,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
-                        color = Neutral700
+                        color = colors.onSurfaceVariant
                     )
                 }
             }
@@ -752,6 +746,7 @@ fun PlayerScreenContent(
     quizOverlay: @Composable () -> Unit = {},
     exerciseEntryContent: @Composable () -> Unit = {}
 ) {
+    val colors = MaterialTheme.colorScheme
     var selectedMainTab by remember { mutableIntStateOf(0) }
     var selectedSubTab by remember { mutableIntStateOf(0) }
 
@@ -799,14 +794,14 @@ fun PlayerScreenContent(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFFFAFAFA))
+                .background(colors.background)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(Color.Black)
                     .statusBarsPadding()
-                    .background(Color(0xFFFAFAFA))
+                    .background(colors.background)
             ) {
                 Box(
                     modifier = Modifier
@@ -850,8 +845,8 @@ fun PlayerScreenContent(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color.White)
-                    .border(1.dp, Neutral200)
+                    .background(colors.surface)
+                    .border(1.dp, colors.outlineVariant)
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -861,10 +856,10 @@ fun PlayerScreenContent(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(if (selectedMainTab == 0) Primary100.copy(alpha = 0.7f) else Color.Transparent)
+                        .background(if (selectedMainTab == 0) colors.primaryContainer.copy(alpha = 0.7f) else Color.Transparent)
                         .border(
                             width = 1.dp,
-                            color = if (selectedMainTab == 0) Primary300 else Color.Transparent,
+                            color = if (selectedMainTab == 0) colors.primary.copy(alpha = 0.3f) else Color.Transparent,
                             shape = RoundedCornerShape(12.dp)
                         )
                         .clickable { selectedMainTab = 0 }
@@ -875,7 +870,7 @@ fun PlayerScreenContent(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.MenuBook,
                             contentDescription = null,
-                            tint = if (selectedMainTab == 0) Primary700 else Neutral500,
+                            tint = if (selectedMainTab == 0) colors.onPrimaryContainer else colors.onSurfaceVariant.copy(alpha = 0.75f),
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
@@ -884,7 +879,7 @@ fun PlayerScreenContent(
                             fontFamily = EduMindFontFamily,
                             fontSize = 12.sp,
                             fontWeight = if (selectedMainTab == 0) FontWeight.Bold else FontWeight.SemiBold,
-                            color = if (selectedMainTab == 0) Primary900 else Neutral600
+                            color = if (selectedMainTab == 0) colors.onPrimaryContainer else colors.onSurfaceVariant.copy(alpha = 0.9f)
                         )
                     }
                 }
@@ -894,10 +889,10 @@ fun PlayerScreenContent(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(if (selectedMainTab == 1) Primary100.copy(alpha = 0.7f) else Color.Transparent)
+                        .background(if (selectedMainTab == 1) colors.primaryContainer.copy(alpha = 0.7f) else Color.Transparent)
                         .border(
                             width = 1.dp,
-                            color = if (selectedMainTab == 1) Primary300 else Color.Transparent,
+                            color = if (selectedMainTab == 1) colors.primary.copy(alpha = 0.3f) else Color.Transparent,
                             shape = RoundedCornerShape(12.dp)
                         )
                         .clickable { selectedMainTab = 1 }
@@ -908,7 +903,7 @@ fun PlayerScreenContent(
                         Icon(
                             imageVector = Icons.Default.EditNote,
                             contentDescription = null,
-                            tint = if (selectedMainTab == 1) Primary700 else Neutral500,
+                            tint = if (selectedMainTab == 1) colors.onPrimaryContainer else colors.onSurfaceVariant.copy(alpha = 0.75f),
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
@@ -917,7 +912,7 @@ fun PlayerScreenContent(
                             fontFamily = EduMindFontFamily,
                             fontSize = 12.sp,
                             fontWeight = if (selectedMainTab == 1) FontWeight.Bold else FontWeight.SemiBold,
-                            color = if (selectedMainTab == 1) Primary900 else Neutral600
+                            color = if (selectedMainTab == 1) colors.onPrimaryContainer else colors.onSurfaceVariant.copy(alpha = 0.9f)
                         )
                     }
                 }
@@ -926,8 +921,8 @@ fun PlayerScreenContent(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Primary50)
-                        .border(1.dp, Primary100, RoundedCornerShape(12.dp))
+                        .background(colors.primaryContainer.copy(alpha = 0.5f))
+                        .border(1.dp, colors.primaryContainer, RoundedCornerShape(12.dp))
                         .clickable(onClick = onNavigateToAiSummary)
                         .padding(horizontal = 10.dp, vertical = 8.dp),
                     contentAlignment = Alignment.Center
@@ -945,7 +940,7 @@ fun PlayerScreenContent(
                             fontFamily = EduMindFontFamily,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = Primary700
+                            color = colors.onPrimaryContainer
                         )
                         Spacer(modifier = Modifier.width(2.dp))
                         Text(
@@ -964,7 +959,7 @@ fun PlayerScreenContent(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(Color.White),
+                        .background(colors.surface),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     // Subtab 1: Nội dung (50%)
@@ -972,7 +967,7 @@ fun PlayerScreenContent(
                         modifier = Modifier
                             .weight(1f)
                             .height(44.dp)
-                            .background(if (selectedSubTab == 0) Primary50 else Color.White)
+                            .background(if (selectedSubTab == 0) colors.primaryContainer.copy(alpha = 0.5f) else colors.surface)
                             .clickable { selectedSubTab = 0 },
                         contentAlignment = Alignment.Center
                     ) {
@@ -981,7 +976,7 @@ fun PlayerScreenContent(
                             fontFamily = EduMindFontFamily,
                             fontSize = 12.sp,
                             fontWeight = if (selectedSubTab == 0) FontWeight.Bold else FontWeight.SemiBold,
-                            color = if (selectedSubTab == 0) Primary700 else Neutral500
+                            color = if (selectedSubTab == 0) colors.onPrimaryContainer else colors.onSurfaceVariant.copy(alpha = 0.75f)
                         )
                         // Thanh viền dưới: nếu active thì viền tím 2dp, nếu inactive thì viền xám mờ 1dp sát mép đáy
                         Box(
@@ -989,7 +984,7 @@ fun PlayerScreenContent(
                                 .fillMaxWidth()
                                 .height(if (selectedSubTab == 0) 2.dp else 1.dp)
                                 .align(Alignment.BottomCenter)
-                                .background(if (selectedSubTab == 0) Primary600 else Neutral200)
+                                .background(if (selectedSubTab == 0) Primary600 else colors.outlineVariant)
                         )
                     }
 
@@ -998,7 +993,7 @@ fun PlayerScreenContent(
                         modifier = Modifier
                             .width(1.dp)
                             .height(16.dp)
-                            .background(Neutral200)
+                            .background(colors.outlineVariant)
                     )
 
                     // Subtab 2: Giới thiệu chung (50%)
@@ -1006,7 +1001,7 @@ fun PlayerScreenContent(
                         modifier = Modifier
                             .weight(1f)
                             .height(44.dp)
-                            .background(if (selectedSubTab == 1) Primary50 else Color.White)
+                            .background(if (selectedSubTab == 1) colors.primaryContainer.copy(alpha = 0.5f) else colors.surface)
                             .clickable { selectedSubTab = 1 },
                         contentAlignment = Alignment.Center
                     ) {
@@ -1015,7 +1010,7 @@ fun PlayerScreenContent(
                             fontFamily = EduMindFontFamily,
                             fontSize = 12.sp,
                             fontWeight = if (selectedSubTab == 1) FontWeight.Bold else FontWeight.SemiBold,
-                            color = if (selectedSubTab == 1) Primary700 else Neutral500
+                            color = if (selectedSubTab == 1) colors.onPrimaryContainer else colors.onSurfaceVariant.copy(alpha = 0.75f)
                         )
                         // Thanh viền dưới: nếu active thì viền tím 2dp, nếu inactive thì viền xám mờ 1dp sát mép đáy
                         Box(
@@ -1023,7 +1018,7 @@ fun PlayerScreenContent(
                                 .fillMaxWidth()
                                 .height(if (selectedSubTab == 1) 2.dp else 1.dp)
                                 .align(Alignment.BottomCenter)
-                                .background(if (selectedSubTab == 1) Primary600 else Neutral200)
+                                .background(if (selectedSubTab == 1) Primary600 else colors.outlineVariant)
                         )
                     }
 
@@ -1031,14 +1026,14 @@ fun PlayerScreenContent(
                         modifier = Modifier
                             .width(1.dp)
                             .height(16.dp)
-                            .background(Neutral200)
+                            .background(colors.outlineVariant)
                     )
 
                     Box(
                         modifier = Modifier
                             .weight(1f)
                             .height(44.dp)
-                            .background(if (selectedSubTab == 2) Primary50 else Color.White)
+                            .background(if (selectedSubTab == 2) colors.primaryContainer.copy(alpha = 0.5f) else colors.surface)
                             .clickable { selectedSubTab = 2 },
                         contentAlignment = Alignment.Center
                     ) {
@@ -1047,14 +1042,14 @@ fun PlayerScreenContent(
                             fontFamily = EduMindFontFamily,
                             fontSize = 12.sp,
                             fontWeight = if (selectedSubTab == 2) FontWeight.Bold else FontWeight.SemiBold,
-                            color = if (selectedSubTab == 2) Primary700 else Neutral500
+                            color = if (selectedSubTab == 2) colors.onPrimaryContainer else colors.onSurfaceVariant.copy(alpha = 0.75f)
                         )
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(if (selectedSubTab == 2) 2.dp else 1.dp)
                                 .align(Alignment.BottomCenter)
-                                .background(if (selectedSubTab == 2) Primary600 else Neutral200)
+                                .background(if (selectedSubTab == 2) Primary600 else colors.outlineVariant)
                         )
                     }
                 }
@@ -1063,7 +1058,7 @@ fun PlayerScreenContent(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color(0xFFFAFAFA))
+                        .background(colors.background)
                 ) {
                     when (selectedSubTab) {
                         0 -> LessonContentTab(
@@ -1119,6 +1114,7 @@ private fun LessonContentTab(
     onChapterSelect: (PlayerChapter) -> Unit,
     exerciseEntryContent: @Composable () -> Unit = {}
 ) {
+    val colors = MaterialTheme.colorScheme
     val currentLessonIdx = remember(courseLessons) {
         courseLessons.indexOfFirst { it.isCurrent }
     }
@@ -1148,7 +1144,7 @@ private fun LessonContentTab(
             CurriculumSectionHeader(
                 title = "BÀI HỌC TRƯỚC",
                 trailingText = previousLesson.durationText,
-                accentColor = Neutral500,
+                accentColor = colors.onSurfaceVariant.copy(alpha = 0.75f),
                 leadingIcon = Icons.AutoMirrored.Filled.MenuBook
             )
             CourseLessonCard(
@@ -1163,7 +1159,7 @@ private fun LessonContentTab(
         CurriculumSectionHeader(
             title = "NỘI DUNG BÀI HIỆN TẠI",
             trailingText = currentLesson?.durationText ?: if (chapters.isNotEmpty()) "${chapters.size} phần" else null,
-            accentColor = Primary700,
+            accentColor = colors.primary,
             leadingIcon = Icons.AutoMirrored.Filled.MenuBook
         )
 
@@ -1195,7 +1191,7 @@ private fun LessonContentTab(
             CurriculumSectionHeader(
                 title = "BÀI HỌC TIẾP THEO",
                 trailingText = nextLesson.durationText,
-                accentColor = Neutral500,
+                accentColor = colors.onSurfaceVariant.copy(alpha = 0.75f),
                 leadingIcon = Icons.AutoMirrored.Filled.MenuBook
             )
             CourseLessonCard(
@@ -1267,23 +1263,24 @@ private fun SegmentTimestampCard(
     isPlaying: Boolean,
     onClick: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     val badgeModifier = Modifier.clip(RoundedCornerShape(6.dp))
     val styledBadgeModifier = if (isActive && isPlaying) {
         badgeModifier.background(NebulaGradient)
     } else if (isActive || isPassed) {
-        badgeModifier.background(Primary100)
+        badgeModifier.background(colors.primaryContainer)
     } else {
-        badgeModifier.background(Neutral100)
+        badgeModifier.background(colors.surfaceVariant)
     }
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(if (isActive) Primary50.copy(alpha = 0.8f) else Color.White)
+            .background(if (isActive) colors.primaryContainer.copy(alpha = 0.5f) else colors.surface)
             .border(
                 width = 1.dp,
-                color = if (isActive) Primary300 else Neutral200,
+                color = if (isActive) colors.primary.copy(alpha = 0.3f) else colors.outlineVariant,
                 shape = RoundedCornerShape(12.dp)
             )
             .clickable(onClick = onClick)
@@ -1305,8 +1302,8 @@ private fun SegmentTimestampCard(
                     fontWeight = FontWeight.Bold,
                     color = when {
                         isActive && isPlaying -> Color.White
-                        isActive || isPassed -> Primary700
-                        else -> Neutral600
+                        isActive || isPassed -> colors.onPrimaryContainer
+                        else -> colors.onSurfaceVariant.copy(alpha = 0.9f)
                     }
                 )
             }
@@ -1316,13 +1313,13 @@ private fun SegmentTimestampCard(
                 fontFamily = EduMindFontFamily,
                 fontSize = 12.sp,
                 fontWeight = if (isActive) FontWeight.Bold else FontWeight.SemiBold,
-                color = if (isActive) Primary900 else Neutral800
+                color = if (isActive) colors.onPrimaryContainer else colors.onSurface
             )
         }
         Icon(
             imageVector = if (isActive) Icons.AutoMirrored.Filled.VolumeUp else Icons.Default.PlayArrow,
             contentDescription = if (isActive) "Đang phát" else "Phát mốc giảng",
-            tint = if (isActive) Primary600 else Neutral400,
+            tint = if (isActive) Primary600 else colors.onSurfaceVariant.copy(alpha = 0.5f),
             modifier = Modifier.size(16.dp)
         )
     }
@@ -1333,6 +1330,7 @@ private fun CurrentLessonFallbackCard(
     lesson: PlayerChapter,
     isPlaying: Boolean
 ) {
+    val colors = MaterialTheme.colorScheme
     val badgeModifier = if (isPlaying) {
         Modifier
             .clip(RoundedCornerShape(6.dp))
@@ -1340,15 +1338,15 @@ private fun CurrentLessonFallbackCard(
     } else {
         Modifier
             .clip(RoundedCornerShape(6.dp))
-            .background(Primary100)
+            .background(colors.primaryContainer)
     }
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(Primary50.copy(alpha = 0.8f))
-            .border(1.dp, Primary300, RoundedCornerShape(12.dp))
+            .background(colors.primaryContainer.copy(alpha = 0.5f))
+            .border(1.dp, colors.primary.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
@@ -1365,7 +1363,7 @@ private fun CurrentLessonFallbackCard(
                     fontFamily = FontFamily.Monospace,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (isPlaying) Color.White else Primary700
+                    color = if (isPlaying) Color.White else colors.onPrimaryContainer
                 )
             }
             Spacer(modifier = Modifier.width(10.dp))
@@ -1374,7 +1372,7 @@ private fun CurrentLessonFallbackCard(
                 fontFamily = EduMindFontFamily,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
-                color = Primary900
+                color = colors.onPrimaryContainer
             )
         }
         Icon(
@@ -1393,26 +1391,27 @@ private fun CourseLessonCard(
     isLocked: Boolean,
     onClick: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     val isUnavailable = isLocked
     val isCompleted = isPrevious || lesson.isCompleted
     val iconContainerColor = when {
-        isUnavailable -> Neutral100
+        isUnavailable -> colors.surfaceVariant
         isCompleted -> Success600.copy(alpha = 0.12f)
-        else -> Primary50
+        else -> colors.primaryContainer.copy(alpha = 0.5f)
     }
     val iconTint = when {
-        isUnavailable -> Neutral400
+        isUnavailable -> colors.onSurfaceVariant.copy(alpha = 0.5f)
         isCompleted -> Success600
         else -> Primary600
     }
-    val titleColor = if (isUnavailable) Neutral600 else Neutral800
+    val titleColor = if (isUnavailable) colors.onSurfaceVariant.copy(alpha = 0.9f) else colors.onSurface
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(Color.White)
-            .border(1.dp, Neutral200, RoundedCornerShape(16.dp))
+            .background(colors.surface)
+            .border(1.dp, colors.outlineVariant, RoundedCornerShape(16.dp))
             .clickable(enabled = !isUnavailable, onClick = onClick)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1452,7 +1451,7 @@ private fun CourseLessonCard(
                 isCompleted -> "Xem lại"
                 else -> "Mở bài học"
             },
-            tint = if (isCompleted && !isUnavailable) Success600.copy(alpha = 0.7f) else Neutral400,
+            tint = if (isCompleted && !isUnavailable) Success600.copy(alpha = 0.7f) else colors.onSurfaceVariant.copy(alpha = 0.5f),
             modifier = Modifier.size(16.dp)
         )
     }
@@ -1465,6 +1464,7 @@ private fun CourseLessonCard(
 // -----------------------------------------------------------------------------------------
 @Composable
 private fun LessonOverviewTab() {
+    val colors = MaterialTheme.colorScheme
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -1477,8 +1477,8 @@ private fun LessonOverviewTab() {
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
-                .background(Color.White)
-                .border(1.dp, Neutral200, RoundedCornerShape(16.dp))
+                .background(colors.surface)
+                .border(1.dp, colors.outlineVariant, RoundedCornerShape(16.dp))
                 .padding(16.dp)
         ) {
             Row(
@@ -1489,8 +1489,8 @@ private fun LessonOverviewTab() {
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
-                        .background(Primary50)
-                        .border(1.dp, Primary100, RoundedCornerShape(6.dp))
+                        .background(colors.primaryContainer.copy(alpha = 0.5f))
+                        .border(1.dp, colors.primaryContainer, RoundedCornerShape(6.dp))
                         .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
                     Text(
@@ -1498,14 +1498,14 @@ private fun LessonOverviewTab() {
                         fontFamily = EduMindFontFamily,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Primary700
+                        color = colors.onPrimaryContainer
                     )
                 }
                 Text(
                     text = "15:30",
                     fontFamily = FontFamily.Monospace,
                     fontSize = 11.sp,
-                    color = Neutral500
+                    color = colors.onSurfaceVariant.copy(alpha = 0.75f)
                 )
             }
             Spacer(modifier = Modifier.height(8.dp))
@@ -1514,14 +1514,14 @@ private fun LessonOverviewTab() {
                 fontFamily = EduMindFontFamily,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
-                color = Neutral950
+                color = colors.onSurface
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = "Bài học này cung cấp kiến thức nền tảng về cơ chế cấp phát bộ nhớ, nguyên lý Dynamic Typing trong Python, cách khai báo biến tuân theo chuẩn PEP 8 và 4 kiểu dữ liệu cơ bản: int, float, str, bool.",
                 fontFamily = EduMindFontFamily,
                 fontSize = 12.sp,
-                color = Neutral600,
+                color = colors.onSurfaceVariant.copy(alpha = 0.9f),
                 lineHeight = 18.sp
             )
         }
@@ -1531,8 +1531,8 @@ private fun LessonOverviewTab() {
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
-                .background(Color.White)
-                .border(1.dp, Neutral200, RoundedCornerShape(16.dp))
+                .background(colors.surface)
+                .border(1.dp, colors.outlineVariant, RoundedCornerShape(16.dp))
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -1541,7 +1541,7 @@ private fun LessonOverviewTab() {
                 fontFamily = EduMindFontFamily,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
-                color = Neutral900
+                color = colors.onSurface
             )
 
             val objectives = listOf(
@@ -1565,7 +1565,7 @@ private fun LessonOverviewTab() {
                         text = obj,
                         fontFamily = EduMindFontFamily,
                         fontSize = 12.sp,
-                        color = Neutral700,
+                        color = colors.onSurfaceVariant,
                         lineHeight = 18.sp
                     )
                 }
@@ -1577,8 +1577,8 @@ private fun LessonOverviewTab() {
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
-                .background(Color.White)
-                .border(1.dp, Neutral200, RoundedCornerShape(16.dp))
+                .background(colors.surface)
+                .border(1.dp, colors.outlineVariant, RoundedCornerShape(16.dp))
                 .padding(14.dp)
         ) {
             Text(
@@ -1586,7 +1586,7 @@ private fun LessonOverviewTab() {
                 fontFamily = EduMindFontFamily,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
-                color = Neutral900
+                color = colors.onSurface
             )
             Spacer(modifier = Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1594,14 +1594,14 @@ private fun LessonOverviewTab() {
                     modifier = Modifier
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(Primary100)
-                        .border(1.dp, Primary300, CircleShape),
+                        .background(colors.primaryContainer)
+                        .border(1.dp, colors.primary.copy(alpha = 0.3f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.Person,
                         contentDescription = null,
-                        tint = Primary700,
+                        tint = colors.onPrimaryContainer,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -1612,14 +1612,14 @@ private fun LessonOverviewTab() {
                         fontFamily = EduMindFontFamily,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Neutral900
+                        color = colors.onSurface
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = "Senior Python Engineer - 8+ năm giảng dạy",
                         fontFamily = EduMindFontFamily,
                         fontSize = 10.sp,
-                        color = Neutral500
+                        color = colors.onSurfaceVariant.copy(alpha = 0.75f)
                     )
                 }
             }
@@ -1630,8 +1630,8 @@ private fun LessonOverviewTab() {
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
-                .background(Color.White)
-                .border(1.dp, Neutral200, RoundedCornerShape(16.dp))
+                .background(colors.surface)
+                .border(1.dp, colors.outlineVariant, RoundedCornerShape(16.dp))
                 .padding(14.dp)
         ) {
             Text(
@@ -1639,15 +1639,15 @@ private fun LessonOverviewTab() {
                 fontFamily = EduMindFontFamily,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
-                color = Neutral900
+                color = colors.onSurface
             )
             Spacer(modifier = Modifier.height(10.dp))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Neutral100)
-                    .border(1.dp, Neutral200, RoundedCornerShape(12.dp))
+                    .background(colors.surfaceVariant)
+                    .border(1.dp, colors.outlineVariant, RoundedCornerShape(12.dp))
                     .padding(10.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
@@ -1657,13 +1657,13 @@ private fun LessonOverviewTab() {
                         modifier = Modifier
                             .size(32.dp)
                             .clip(RoundedCornerShape(8.dp))
-                            .background(Primary100),
+                            .background(colors.primaryContainer),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.PictureAsPdf,
                             contentDescription = null,
-                            tint = Primary700,
+                            tint = colors.onPrimaryContainer,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -1674,14 +1674,14 @@ private fun LessonOverviewTab() {
                             fontFamily = EduMindFontFamily,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Neutral800
+                            color = colors.onSurface
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = "2.4 MB • Tài liệu bài giảng",
                             fontFamily = EduMindFontFamily,
                             fontSize = 10.sp,
-                            color = Neutral500
+                            color = colors.onSurfaceVariant.copy(alpha = 0.75f)
                         )
                     }
                 }
@@ -1690,7 +1690,7 @@ private fun LessonOverviewTab() {
                     fontFamily = EduMindFontFamily,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Primary700
+                    color = colors.primary
                 )
             }
         }

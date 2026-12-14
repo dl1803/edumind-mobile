@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,6 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -47,19 +49,12 @@ import com.edumind.app.data.model.response.Note
 import com.edumind.app.ui.theme.EduMindFontFamily
 import com.edumind.app.ui.theme.EduMindTheme
 import com.edumind.app.ui.theme.Error600
-import com.edumind.app.ui.theme.Neutral100
-import com.edumind.app.ui.theme.Neutral200
-import com.edumind.app.ui.theme.Neutral300
-import com.edumind.app.ui.theme.Neutral400
-import com.edumind.app.ui.theme.Neutral500
-import com.edumind.app.ui.theme.Neutral700
-import com.edumind.app.ui.theme.Neutral800
-import com.edumind.app.ui.theme.Primary100
-import com.edumind.app.ui.theme.Primary200
 import com.edumind.app.ui.theme.Primary400
-import com.edumind.app.ui.theme.Primary50
 import com.edumind.app.ui.theme.Primary600
-import com.edumind.app.ui.theme.Primary700
+import com.edumind.app.ui.theme.Info100
+import com.edumind.app.ui.theme.Info600
+import com.edumind.app.ui.theme.Warning100
+import com.edumind.app.ui.theme.Warning600
 import com.edumind.app.ui.theme.Warning700
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -73,6 +68,7 @@ fun NoteItem(
     onDeleteClick: (Note) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
     if (note.isAiSummary) {
         AiSummaryNoteCard(
             note = note,
@@ -90,8 +86,8 @@ fun NoteItem(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(Color.White)
-            .border(1.dp, Neutral200, RoundedCornerShape(16.dp))
+            .background(colors.surface)
+            .border(1.dp, colors.outlineVariant, RoundedCornerShape(16.dp))
             .padding(14.dp)
             .animateContentSize()
     ) {
@@ -114,7 +110,7 @@ fun NoteItem(
                     Icon(
                         imageVector = Icons.Default.Edit,
                         contentDescription = "Sửa ghi chú",
-                        tint = Neutral400,
+                        tint = colors.onSurfaceVariant.copy(alpha = 0.5f),
                         modifier = Modifier.size(17.dp)
                     )
                 }
@@ -140,7 +136,7 @@ fun NoteItem(
             fontFamily = EduMindFontFamily,
             fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
-            color = Neutral800,
+            color = colors.onSurface,
             lineHeight = 19.sp,
             maxLines = if (isExpanded) Int.MAX_VALUE else 3,
             overflow = TextOverflow.Ellipsis
@@ -154,7 +150,7 @@ fun NoteItem(
                 fontFamily = EduMindFontFamily,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Primary700,
+                color = colors.primary,
                 modifier = Modifier
                     .clickable { isExpanded = !isExpanded }
                     .padding(vertical = 2.dp)
@@ -162,7 +158,7 @@ fun NoteItem(
         }
 
         Spacer(modifier = Modifier.height(10.dp))
-        HorizontalDivider(color = Neutral100, thickness = 1.dp)
+        HorizontalDivider(color = colors.surfaceVariant, thickness = 1.dp)
         Spacer(modifier = Modifier.height(8.dp))
 
         // Hàng dưới (Footer chuẩn Frame 3): Nguồn (bên trái) + Mốc thời gian & ngày tạo (bên phải)
@@ -175,7 +171,7 @@ fun NoteItem(
                 Icon(
                     imageVector = Icons.Default.Edit,
                     contentDescription = null,
-                    tint = Neutral400,
+                    tint = colors.onSurfaceVariant.copy(alpha = 0.5f),
                     modifier = Modifier.size(11.dp)
                 )
                 Spacer(modifier = Modifier.width(3.dp))
@@ -183,7 +179,7 @@ fun NoteItem(
                     text = "Viết tay",
                     fontFamily = EduMindFontFamily,
                     fontSize = 10.sp,
-                    color = Neutral500
+                    color = colors.onSurfaceVariant.copy(alpha = 0.75f)
                 )
                 if (!note.isSynced) {
                     Spacer(modifier = Modifier.width(6.dp))
@@ -191,7 +187,7 @@ fun NoteItem(
                         text = "•",
                         fontFamily = EduMindFontFamily,
                         fontSize = 10.sp,
-                        color = Neutral400
+                        color = colors.onSurfaceVariant.copy(alpha = 0.5f)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
@@ -218,21 +214,21 @@ fun NoteItem(
                     fontFamily = EduMindFontFamily,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Primary700
+                    color = colors.primary
                 )
                 Text(
                     text = note.formattedTimestamp,
                     fontFamily = FontFamily.Monospace,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Primary700,
+                    color = colors.primary,
                     modifier = Modifier
                         .padding(bottom = 1.dp)
                         .drawBehind {
                             val strokeWidth = 2.dp.toPx()
                             val y = size.height - strokeWidth / 2
                             drawLine(
-                                color = Primary700,
+                                color = colors.primary,
                                 start = Offset(0f, y),
                                 end = Offset(size.width, y),
                                 strokeWidth = strokeWidth,
@@ -245,7 +241,7 @@ fun NoteItem(
                     text = "- ${formatNoteDate(note.createdAt)}",
                     fontFamily = EduMindFontFamily,
                     fontSize = 10.sp,
-                    color = Neutral400
+                    color = colors.onSurfaceVariant.copy(alpha = 0.5f)
                 )
             }
         }
@@ -260,6 +256,7 @@ private fun AiSummaryNoteCard(
     onDeleteClick: (Note) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
     var isExpanded by rememberSaveable(note.id) { mutableStateOf(false) }
     val parsed = remember(note.cleanContent) { parseAiNoteContent(note.cleanContent) }
     val previewCount = 3
@@ -270,8 +267,8 @@ private fun AiSummaryNoteCard(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(Color.White)
-            .border(1.dp, Primary200, RoundedCornerShape(16.dp))
+            .background(colors.surface)
+            .border(1.dp, colors.primary.copy(alpha = 0.3f), RoundedCornerShape(16.dp))
             .padding(14.dp)
     ) {
         Row(
@@ -288,7 +285,7 @@ private fun AiSummaryNoteCard(
                     Icon(
                         imageVector = Icons.Default.Edit,
                         contentDescription = "Sửa ghi chú",
-                        tint = Neutral400,
+                        tint = colors.onSurfaceVariant.copy(alpha = 0.5f),
                         modifier = Modifier.size(17.dp)
                     )
                 }
@@ -312,7 +309,7 @@ private fun AiSummaryNoteCard(
             visibleBullets.forEachIndexed { index, bullet ->
                 if (index > 0) {
                     HorizontalDivider(
-                        color = Neutral100,
+                        color = colors.surfaceVariant,
                         thickness = 1.dp,
                         modifier = Modifier.padding(vertical = 7.dp)
                     )
@@ -333,7 +330,7 @@ private fun AiSummaryNoteCard(
                         fontFamily = EduMindFontFamily,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
-                        color = Neutral800,
+                        color = colors.onSurface,
                         lineHeight = 19.sp,
                         maxLines = if (isExpanded) Int.MAX_VALUE else 2,
                         overflow = TextOverflow.Ellipsis,
@@ -345,14 +342,14 @@ private fun AiSummaryNoteCard(
 
         if (isExpanded && parsed.timestamps.isNotEmpty()) {
             Spacer(modifier = Modifier.height(10.dp))
-            HorizontalDivider(color = Neutral100, thickness = 1.dp)
+            HorizontalDivider(color = colors.surfaceVariant, thickness = 1.dp)
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = "Mốc thời gian",
                 fontFamily = EduMindFontFamily,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Neutral500
+                color = colors.onSurfaceVariant.copy(alpha = 0.75f)
             )
             Spacer(modifier = Modifier.height(6.dp))
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -369,15 +366,15 @@ private fun AiSummaryNoteCard(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(Primary50)
-                                .border(1.dp, Primary200, RoundedCornerShape(6.dp))
+                                .background(colors.primaryContainer.copy(alpha = 0.5f))
+                                .border(1.dp, colors.primary.copy(alpha = 0.3f), RoundedCornerShape(6.dp))
                                 .padding(horizontal = 7.dp, vertical = 3.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
                                     imageVector = Icons.Default.PlayArrow,
                                     contentDescription = "Tua đến mốc này",
-                                    tint = Primary700,
+                                    tint = colors.onPrimaryContainer,
                                     modifier = Modifier.size(11.dp)
                                 )
                                 Spacer(modifier = Modifier.width(3.dp))
@@ -386,7 +383,7 @@ private fun AiSummaryNoteCard(
                                     fontFamily = FontFamily.Monospace,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = Primary700
+                                    color = colors.onPrimaryContainer
                                 )
                             }
                         }
@@ -395,7 +392,7 @@ private fun AiSummaryNoteCard(
                             fontFamily = EduMindFontFamily,
                             fontSize = 12.sp,
                             lineHeight = 17.sp,
-                            color = Neutral700,
+                            color = colors.onSurfaceVariant,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -410,7 +407,7 @@ private fun AiSummaryNoteCard(
                 fontFamily = EduMindFontFamily,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Primary700,
+                color = colors.primary,
                 modifier = Modifier
                     .clickable { isExpanded = !isExpanded }
                     .padding(vertical = 2.dp)
@@ -418,7 +415,7 @@ private fun AiSummaryNoteCard(
         }
 
         Spacer(modifier = Modifier.height(10.dp))
-        HorizontalDivider(color = Neutral100, thickness = 1.dp)
+        HorizontalDivider(color = colors.surfaceVariant, thickness = 1.dp)
         Spacer(modifier = Modifier.height(8.dp))
 
         Row(
@@ -439,7 +436,7 @@ private fun AiSummaryNoteCard(
                     fontFamily = EduMindFontFamily,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Medium,
-                    color = Neutral500
+                    color = colors.onSurfaceVariant.copy(alpha = 0.75f)
                 )
                 if (!note.isSynced) {
                     Spacer(modifier = Modifier.width(6.dp))
@@ -447,7 +444,7 @@ private fun AiSummaryNoteCard(
                         text = "•",
                         fontFamily = EduMindFontFamily,
                         fontSize = 10.sp,
-                        color = Neutral400
+                        color = colors.onSurfaceVariant.copy(alpha = 0.5f)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
@@ -472,20 +469,20 @@ private fun AiSummaryNoteCard(
                         fontFamily = EduMindFontFamily,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Medium,
-                        color = Neutral500
+                        color = colors.onSurfaceVariant.copy(alpha = 0.75f)
                     )
                     Box(
                         modifier = Modifier
                             .padding(horizontal = 6.dp)
                             .size(width = 1.dp, height = 10.dp)
-                            .background(Neutral300)
+                            .background(colors.outline)
                     )
                 }
                 Text(
                     text = formatNoteDate(note.createdAt),
                     fontFamily = EduMindFontFamily,
                     fontSize = 10.sp,
-                    color = Neutral400
+                    color = colors.onSurfaceVariant.copy(alpha = 0.5f)
                 )
             }
         }
@@ -494,11 +491,12 @@ private fun AiSummaryNoteCard(
 
 @Composable
 private fun AiSummaryNoteBadge() {
+    val colors = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(6.dp))
-            .background(Primary100)
-            .border(1.dp, Primary200, RoundedCornerShape(6.dp))
+            .background(colors.primaryContainer)
+            .border(1.dp, colors.primary.copy(alpha = 0.3f), RoundedCornerShape(6.dp))
             .padding(horizontal = 8.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -506,7 +504,7 @@ private fun AiSummaryNoteBadge() {
         Icon(
             imageVector = Icons.Default.AutoAwesome,
             contentDescription = null,
-            tint = Primary700,
+            tint = colors.onPrimaryContainer,
             modifier = Modifier.size(11.dp)
         )
         Text(
@@ -514,7 +512,7 @@ private fun AiSummaryNoteBadge() {
             fontFamily = EduMindFontFamily,
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
-            color = Primary700
+            color = colors.onPrimaryContainer
         )
     }
 }
@@ -584,11 +582,12 @@ fun ZeroPillTimestamp(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(6.dp))
-            .background(Primary50)
-            .border(1.dp, Primary100, RoundedCornerShape(6.dp))
+            .background(colors.primaryContainer.copy(alpha = 0.5f))
+            .border(1.dp, colors.primaryContainer, RoundedCornerShape(6.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 7.dp, vertical = 3.dp)
     ) {
@@ -596,7 +595,7 @@ fun ZeroPillTimestamp(
             Icon(
                 imageVector = Icons.Default.PlayArrow,
                 contentDescription = "Tua đến mốc này",
-                tint = Primary700,
+                tint = colors.onPrimaryContainer,
                 modifier = Modifier.size(11.dp)
             )
             Spacer(modifier = Modifier.width(3.dp))
@@ -605,19 +604,35 @@ fun ZeroPillTimestamp(
                 fontFamily = FontFamily.Monospace,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
-                color = Primary700
+                color = colors.onPrimaryContainer
             )
         }
     }
 }
 
 @Composable
-fun NoteTagBadge(tag: String) {
-    val (bgColor, borderColor, textColor) = when {
-        tag == "Cú pháp" -> Triple(Color(0xFFF5F3FF), Color(0xFFDDD6FE), Color(0xFF7C3AED))
-        tag == "Lỗi thường gặp" -> Triple(Color(0xFFFFFBEB), Color(0xFFFDE68A), Color(0xFFCA8A04))
-        else -> Triple(Color(0xFFEFF6FF), Color(0xFFBFDBFE), Color(0xFF1D4ED8))
+internal fun noteTagColors(tag: String, selected: Boolean = true): Triple<Color, Color, Color> {
+    val colors = MaterialTheme.colorScheme
+    if (!selected) return Triple(colors.surface, colors.outlineVariant, colors.onSurfaceVariant)
+    val dark = colors.surface.luminance() < colors.onSurface.luminance()
+    return when (tag) {
+        "Cú pháp" -> Triple(colors.primaryContainer, colors.primary, colors.onPrimaryContainer)
+        "Lỗi thường gặp" -> Triple(
+            if (dark) Warning600.copy(alpha = 0.15f) else Warning100,
+            Warning600,
+            if (dark) Warning100 else Warning700
+        )
+        else -> Triple(
+            if (dark) Info600.copy(alpha = 0.15f) else Info100,
+            Info600,
+            if (dark) Info100 else Info600
+        )
     }
+}
+
+@Composable
+fun NoteTagBadge(tag: String) {
+    val (bgColor, borderColor, textColor) = noteTagColors(tag)
 
     Box(
         modifier = Modifier
@@ -652,7 +667,7 @@ private fun NoteItemPreview() {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color(0xFFFAFAFA))
+                .background(MaterialTheme.colorScheme.background)
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {

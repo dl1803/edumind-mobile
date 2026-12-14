@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,14 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.edumind.app.data.model.response.PlayerChapter
 import com.edumind.app.ui.theme.EduMindFontFamily
-import com.edumind.app.ui.theme.Neutral100
-import com.edumind.app.ui.theme.Neutral400
-import com.edumind.app.ui.theme.Neutral500
-import com.edumind.app.ui.theme.Neutral800
-import com.edumind.app.ui.theme.Neutral900
-import com.edumind.app.ui.theme.Primary50
 import com.edumind.app.ui.theme.Primary600
-import com.edumind.app.ui.theme.Primary700
 import com.edumind.app.ui.theme.Success600
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -53,6 +47,7 @@ fun ChapterSheet(
     onChapterClick: (PlayerChapter) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     val listState = rememberLazyListState()
     val sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -65,7 +60,7 @@ fun ChapterSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = Color.White,
+        containerColor = colors.surface,
         shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
         dragHandle = {
             Box(
@@ -73,7 +68,7 @@ fun ChapterSheet(
                     .padding(top = 12.dp, bottom = 8.dp)
                     .size(width = 40.dp, height = 4.dp)
                     .clip(RoundedCornerShape(2.dp))
-                    .background(Color(0xFFE5E7EB))
+                    .background(colors.outlineVariant)
             )
         }
     ) {
@@ -95,13 +90,13 @@ fun ChapterSheet(
                     fontFamily = EduMindFontFamily,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Neutral900
+                    color = colors.onSurface
                 )
                 Text(
                     text = "${chapters.size} mục",
                     fontFamily = EduMindFontFamily,
                     fontSize = 12.sp,
-                    color = Neutral500
+                    color = colors.onSurfaceVariant.copy(alpha = 0.75f)
                 )
             }
 
@@ -116,7 +111,7 @@ fun ChapterSheet(
                         text = "Bài giảng này không có phân đoạn riêng",
                         fontFamily = EduMindFontFamily,
                         fontSize = 14.sp,
-                        color = Neutral500
+                        color = colors.onSurfaceVariant.copy(alpha = 0.75f)
                     )
                 }
             } else {
@@ -147,11 +142,12 @@ private fun ChapterItemRow(
     isCurrent: Boolean,
     onClick: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(if (isCurrent) Primary50.copy(alpha = 0.6f) else Color.Transparent)
+            .background(if (isCurrent) colors.primaryContainer.copy(alpha = 0.5f) else Color.Transparent)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -165,7 +161,7 @@ private fun ChapterItemRow(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(6.dp))
-                    .background(if (isCurrent) Primary50 else Neutral100)
+                    .background(if (isCurrent) colors.primaryContainer else colors.surfaceVariant)
                     .padding(horizontal = 8.dp, vertical = 4.dp)
             ) {
                 Text(
@@ -173,7 +169,7 @@ private fun ChapterItemRow(
                     fontFamily = FontFamily.Monospace,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (isCurrent) Primary700 else Neutral500
+                    color = if (isCurrent) colors.onPrimaryContainer else colors.onSurfaceVariant.copy(alpha = 0.75f)
                 )
             }
 
@@ -185,7 +181,7 @@ private fun ChapterItemRow(
                 fontFamily = EduMindFontFamily,
                 fontSize = 13.sp,
                 fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
-                color = if (isCurrent) Primary700 else Neutral800,
+                color = if (isCurrent) colors.onPrimaryContainer else colors.onSurface,
                 maxLines = 2
             )
         }
@@ -216,7 +212,7 @@ private fun ChapterItemRow(
                     Icon(
                         imageVector = Icons.Filled.Lock,
                         contentDescription = "Bị khóa",
-                        tint = Neutral400,
+                        tint = colors.onSurfaceVariant.copy(alpha = 0.5f),
                         modifier = Modifier.size(16.dp)
                     )
                 }
