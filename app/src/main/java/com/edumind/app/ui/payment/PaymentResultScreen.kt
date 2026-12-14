@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -64,32 +65,10 @@ import com.edumind.app.data.model.response.PaymentStatus
 import com.edumind.app.ui.common.EduMindButton
 import com.edumind.app.ui.common.EduMindButtonStyle
 import com.edumind.app.ui.common.ErrorView
+import com.edumind.app.ui.theme.EduMindColors
 import com.edumind.app.ui.theme.EduMindFontFamily
 import com.edumind.app.ui.theme.EduMindTheme
-import com.edumind.app.ui.theme.Error100
-import com.edumind.app.ui.theme.Error50
-import com.edumind.app.ui.theme.Error600
-import com.edumind.app.ui.theme.NebulaTextBrush
-import com.edumind.app.ui.theme.Neutral100
-import com.edumind.app.ui.theme.Neutral200
-import com.edumind.app.ui.theme.Neutral50
-import com.edumind.app.ui.theme.Neutral500
-import com.edumind.app.ui.theme.Neutral600
-import com.edumind.app.ui.theme.Neutral700
-import com.edumind.app.ui.theme.Neutral900
-import com.edumind.app.ui.theme.Neutral950
-import com.edumind.app.ui.theme.Primary200
-import com.edumind.app.ui.theme.Primary50
-import com.edumind.app.ui.theme.Primary600
-import com.edumind.app.ui.theme.Primary700
-import com.edumind.app.ui.theme.Primary800
-import com.edumind.app.ui.theme.Success100
-import com.edumind.app.ui.theme.Success600
-import com.edumind.app.ui.theme.Success700
-import com.edumind.app.ui.theme.Warning100
-import com.edumind.app.ui.theme.Warning600
-import com.edumind.app.ui.theme.Warning700
-import com.edumind.app.ui.theme.White
+import com.edumind.app.ui.theme.eduMindColors
 import com.edumind.app.util.formatPaymentDateTime
 import com.edumind.app.util.formatVnd
 
@@ -101,6 +80,7 @@ fun PaymentResultScreen(
     onRetryPayment: (String) -> Unit,
     viewModel: PaymentResultViewModel = hiltViewModel()
 ) {
+    val colors = MaterialTheme.colorScheme
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -119,14 +99,14 @@ fun PaymentResultScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(White)
+            .background(colors.background)
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
         when (val state = uiState) {
             PaymentResultUiState.Loading -> {
                 CircularProgressIndicator(
-                    color = Primary700,
+                    color = colors.primary,
                     modifier = Modifier.align(Alignment.Center)
                 )
             }
@@ -163,7 +143,8 @@ private fun PaymentResultLoadedContent(
     onNavigateToHome: () -> Unit,
     onRetryPayment: (String) -> Unit
 ) {
-    val presentation = presentationOf(state.status)
+    val colors = MaterialTheme.colorScheme
+    val presentation = presentationOf(state.status, MaterialTheme.eduMindColors)
 
     Column(
         modifier = Modifier
@@ -183,7 +164,7 @@ private fun PaymentResultLoadedContent(
             fontSize = 22.sp,
             lineHeight = 28.sp,
             fontWeight = FontWeight.SemiBold,
-            color = Neutral950,
+            color = colors.onSurface,
             fontFamily = EduMindFontFamily,
             textAlign = TextAlign.Center
         )
@@ -192,7 +173,7 @@ private fun PaymentResultLoadedContent(
             text = presentation.description,
             fontSize = 12.sp,
             lineHeight = 16.sp,
-            color = Neutral500,
+            color = colors.onSurfaceVariant.copy(alpha = 0.8f),
             fontFamily = EduMindFontFamily,
             textAlign = TextAlign.Center,
             modifier = Modifier.widthIn(max = 290.dp)
@@ -227,6 +208,8 @@ private fun StatusHeroIcon(
     presentation: ResultPresentation,
     showSparkleBadge: Boolean
 ) {
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.eduMindColors
     Box(modifier = Modifier.size(80.dp)) {
         Box(
             modifier = Modifier
@@ -248,13 +231,13 @@ private fun StatusHeroIcon(
                     .align(Alignment.TopEnd)
                     .offset(x = 2.dp, y = (-2).dp)
                     .size(24.dp)
-                    .background(Success600, CircleShape),
+                    .background(palette.success.solid, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Filled.AutoAwesome,
                     contentDescription = null,
-                    tint = White,
+                    tint = colors.onPrimary,
                     modifier = Modifier.size(13.dp)
                 )
             }
@@ -264,6 +247,8 @@ private fun StatusHeroIcon(
 
 @Composable
 private fun OrderSummaryCard(state: PaymentResultUiState.Loaded) {
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.eduMindColors
     val hasOrderCode = !state.orderCode.isNullOrBlank()
     val hasDetails = !state.courseTitle.isNullOrBlank() ||
         state.amount != null ||
@@ -275,8 +260,8 @@ private fun OrderSummaryCard(state: PaymentResultUiState.Loaded) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Neutral50, RoundedCornerShape(16.dp))
-            .border(1.dp, Neutral200, RoundedCornerShape(16.dp))
+            .background(colors.background, RoundedCornerShape(16.dp))
+            .border(1.dp, colors.outlineVariant, RoundedCornerShape(16.dp))
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -289,26 +274,26 @@ private fun OrderSummaryCard(state: PaymentResultUiState.Loaded) {
                 Text(
                     text = "Mã đơn hàng:",
                     fontSize = 12.sp,
-                    color = Neutral500,
+                    color = colors.onSurfaceVariant.copy(alpha = 0.8f),
                     fontFamily = EduMindFontFamily
                 )
                 Text(
                     text = state.orderCode.orEmpty(),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Neutral900,
+                    color = colors.onSurface,
                     fontFamily = FontFamily.Monospace
                 )
             }
             if (hasDetails) {
-                HorizontalDivider(color = Neutral200, thickness = 1.dp)
+                HorizontalDivider(color = colors.outlineVariant, thickness = 1.dp)
             }
         }
         state.courseTitle?.takeIf { it.isNotBlank() }?.let { title ->
             SummaryRow(
                 label = "Khóa học:",
                 value = title,
-                valueColor = Neutral900,
+                valueColor = colors.onSurface,
                 valueWeight = FontWeight.SemiBold
             )
         }
@@ -321,13 +306,13 @@ private fun OrderSummaryCard(state: PaymentResultUiState.Loaded) {
                 Text(
                     text = "Số tiền:",
                     fontSize = 12.sp,
-                    color = Neutral500,
+                    color = colors.onSurfaceVariant.copy(alpha = 0.8f),
                     fontFamily = EduMindFontFamily
                 )
                 Text(
                     text = formatVnd(amount),
                     style = TextStyle(
-                        brush = NebulaTextBrush,
+                        brush = palette.price,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         fontFamily = FontFamily.Monospace
@@ -340,7 +325,7 @@ private fun OrderSummaryCard(state: PaymentResultUiState.Loaded) {
                 SummaryRow(
                     label = "Mã giao dịch đối soát:",
                     value = txnId,
-                    valueColor = Primary700,
+                    valueColor = colors.primary,
                     valueWeight = FontWeight.Bold,
                     valueFontFamily = FontFamily.Monospace
                 )
@@ -349,7 +334,7 @@ private fun OrderSummaryCard(state: PaymentResultUiState.Loaded) {
                 SummaryRow(
                     label = "Thời gian xác nhận:",
                     value = formatPaymentDateTime(paidAt),
-                    valueColor = Neutral600,
+                    valueColor = colors.onSurfaceVariant,
                     valueWeight = FontWeight.Normal,
                     valueFontFamily = FontFamily.Monospace
                 )
@@ -360,7 +345,7 @@ private fun OrderSummaryCard(state: PaymentResultUiState.Loaded) {
                 SummaryRow(
                     label = "Lý do thất bại:",
                     value = reason,
-                    valueColor = Error600,
+                    valueColor = palette.failure.onContainer,
                     valueWeight = FontWeight.SemiBold
                 )
             }
@@ -376,6 +361,7 @@ private fun SummaryRow(
     valueWeight: FontWeight,
     valueFontFamily: FontFamily = EduMindFontFamily
 ) {
+    val colors = MaterialTheme.colorScheme
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -384,7 +370,7 @@ private fun SummaryRow(
         Text(
             text = label,
             fontSize = 12.sp,
-            color = Neutral500,
+            color = colors.onSurfaceVariant.copy(alpha = 0.8f),
             fontFamily = EduMindFontFamily
         )
         Text(
@@ -401,24 +387,26 @@ private fun SummaryRow(
 
 @Composable
 private fun UnlockedFeatureCard() {
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.eduMindColors
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Primary50, RoundedCornerShape(12.dp))
-            .border(1.dp, Primary200, RoundedCornerShape(12.dp))
+            .background(colors.primaryContainer.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+            .border(1.dp, colors.primary.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
             .padding(12.dp),
         verticalAlignment = Alignment.Top
     ) {
         Box(
             modifier = Modifier
                 .size(32.dp)
-                .background(Primary600, RoundedCornerShape(8.dp)),
+                .background(colors.primary, RoundedCornerShape(8.dp)),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Filled.AutoAwesome,
                 contentDescription = null,
-                tint = White,
+                tint = colors.onPrimary,
                 modifier = Modifier.size(16.dp)
             )
         }
@@ -434,7 +422,7 @@ private fun UnlockedFeatureCard() {
                     fontSize = 12.sp,
                     lineHeight = 16.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Primary800,
+                    color = colors.onPrimaryContainer,
                     fontFamily = EduMindFontFamily
                 )
                 Text(
@@ -442,10 +430,10 @@ private fun UnlockedFeatureCard() {
                     fontSize = 10.sp,
                     lineHeight = 14.sp,
                     fontWeight = FontWeight.Medium,
-                    color = Success700,
+                    color = palette.success.onContainer,
                     fontFamily = EduMindFontFamily,
                     modifier = Modifier
-                        .background(Success100, RoundedCornerShape(4.dp))
+                        .background(palette.success.container, RoundedCornerShape(4.dp))
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 )
             }
@@ -453,7 +441,7 @@ private fun UnlockedFeatureCard() {
                 text = "Bạn có thể hỏi đáp ngữ cảnh trực tiếp trong từng video bài giảng và nhận tóm tắt kiến thức tự động.",
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
-                color = Neutral600,
+                color = colors.onSurfaceVariant,
                 fontFamily = EduMindFontFamily
             )
         }
@@ -462,11 +450,13 @@ private fun UnlockedFeatureCard() {
 
 @Composable
 private fun DuplicatePaymentWarningCard() {
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.eduMindColors
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Warning100.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
-            .border(2.dp, Warning600, RoundedCornerShape(16.dp))
+            .background(palette.warning.container.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
+            .border(2.dp, palette.warning.solid, RoundedCornerShape(16.dp))
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -477,7 +467,7 @@ private fun DuplicatePaymentWarningCard() {
             Icon(
                 imageVector = Icons.Filled.Warning,
                 contentDescription = null,
-                tint = Warning700,
+                tint = palette.warning.onContainer,
                 modifier = Modifier.size(18.dp)
             )
             Text(
@@ -485,7 +475,7 @@ private fun DuplicatePaymentWarningCard() {
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
                 fontWeight = FontWeight.Bold,
-                color = Warning700,
+                color = palette.warning.onContainer,
                 fontFamily = EduMindFontFamily
             )
         }
@@ -503,7 +493,7 @@ private fun DuplicatePaymentWarningCard() {
             },
             fontSize = 12.sp,
             lineHeight = 16.sp,
-            color = Neutral900,
+            color = colors.onSurface,
             fontFamily = EduMindFontFamily
         )
     }
@@ -520,6 +510,7 @@ private fun PaymentResultButtons(
     onNavigateToHome: () -> Unit,
     onRetryPayment: (String) -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -535,7 +526,7 @@ private fun PaymentResultButtons(
                         Icon(
                             imageVector = Icons.Filled.PlayArrow,
                             contentDescription = null,
-                            tint = White,
+                            tint = colors.onPrimary,
                             modifier = Modifier.size(18.dp)
                         )
                     },
@@ -556,7 +547,7 @@ private fun PaymentResultButtons(
                         Icon(
                             imageVector = Icons.Filled.Refresh,
                             contentDescription = null,
-                            tint = White,
+                            tint = colors.onPrimary,
                             modifier = Modifier.size(18.dp)
                         )
                     },
@@ -579,7 +570,7 @@ private fun PaymentResultButtons(
                         Icon(
                             imageVector = Icons.Filled.Refresh,
                             contentDescription = null,
-                            tint = White,
+                            tint = colors.onPrimary,
                             modifier = Modifier.size(18.dp)
                         )
                     },
@@ -594,7 +585,7 @@ private fun PaymentResultButtons(
                             Icon(
                                 imageVector = Icons.Filled.QrCode2,
                                 contentDescription = null,
-                                tint = Primary600,
+                                tint = colors.secondary,
                                 modifier = Modifier.size(18.dp)
                             )
                         },
@@ -623,7 +614,7 @@ private fun PaymentResultButtons(
                         Icon(
                             imageVector = if (courseId != null) Icons.Filled.QrCode2 else Icons.Filled.Home,
                             contentDescription = null,
-                            tint = White,
+                            tint = colors.onPrimary,
                             modifier = Modifier.size(18.dp)
                         )
                     },
@@ -647,7 +638,7 @@ private fun PaymentResultButtons(
                         Icon(
                             imageVector = if (courseId != null) Icons.Filled.Refresh else Icons.Filled.Home,
                             contentDescription = null,
-                            tint = White,
+                            tint = colors.onPrimary,
                             modifier = Modifier.size(18.dp)
                         )
                     },
@@ -671,14 +662,15 @@ private fun TertiaryNavigationButton(
     icon: ImageVector,
     onClick: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(12.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(44.dp)
             .clip(shape)
-            .background(Neutral100, shape)
-            .border(1.dp, Neutral200, shape)
+            .background(colors.surfaceVariant, shape)
+            .border(1.dp, colors.outlineVariant, shape)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.Center,
@@ -687,7 +679,7 @@ private fun TertiaryNavigationButton(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = Neutral600,
+            tint = colors.onSurfaceVariant,
             modifier = Modifier.size(16.dp)
         )
         Spacer(modifier = Modifier.width(8.dp))
@@ -696,7 +688,7 @@ private fun TertiaryNavigationButton(
             fontSize = 14.sp,
             lineHeight = 20.sp,
             fontWeight = FontWeight.Medium,
-            color = Neutral700,
+            color = colors.onSurfaceVariant,
             fontFamily = EduMindFontFamily
         )
     }
@@ -712,50 +704,50 @@ private data class ResultPresentation(
     val showDuplicateWarning: Boolean
 )
 
-private fun presentationOf(status: PaymentStatus): ResultPresentation = when (status) {
+private fun presentationOf(status: PaymentStatus, palette: EduMindColors): ResultPresentation = when (status) {
     PaymentStatus.PAID -> ResultPresentation(
         "Thanh toán thành công!",
         "Chúc mừng bạn đã sở hữu khóa học. Khóa học và AI Trợ giảng đã sẵn sàng phục vụ bạn.",
         Icons.Filled.Check,
-        Success600,
-        Success100.copy(alpha = 0.5f),
-        Success100,
+        palette.success.onContainer,
+        palette.success.container.copy(alpha = 0.5f),
+        palette.success.container,
         false
     )
     PaymentStatus.PENDING -> ResultPresentation(
         "Đang chờ xác nhận thanh toán",
         "Hệ thống đang chờ ngân hàng xác nhận. Màn hình sẽ tự cập nhật khi có kết quả.",
         Icons.Filled.Info,
-        Warning600,
-        Warning100.copy(alpha = 0.5f),
-        Warning100,
+        palette.warning.onContainer,
+        palette.warning.container.copy(alpha = 0.5f),
+        palette.warning.container,
         true
     )
     PaymentStatus.EXPIRED -> ResultPresentation(
         "Mã thanh toán đã hết hạn",
         "Giao dịch chưa được xác nhận hoặc đã quá thời gian phản hồi từ ngân hàng phát hành.",
         Icons.Filled.Warning,
-        Warning600,
-        Warning100.copy(alpha = 0.5f),
-        Warning100,
+        palette.warning.onContainer,
+        palette.warning.container.copy(alpha = 0.5f),
+        palette.warning.container,
         true
     )
     PaymentStatus.CANCELLED -> ResultPresentation(
         "Giao dịch đã bị hủy",
         "Đơn hàng đã được hủy.",
         Icons.Filled.Close,
-        Error600,
-        Error50,
-        Error100,
+        palette.failure.onContainer,
+        palette.failure.container,
+        palette.failure.container,
         false
     )
     else -> ResultPresentation(
         "Thanh toán không thành công",
         "Giao dịch chưa được xác nhận hoặc đã bị từ chối.",
         Icons.Filled.Warning,
-        Error600,
-        Error50,
-        Error100,
+        palette.failure.onContainer,
+        palette.failure.container,
+        palette.failure.container,
         false
     )
 }
@@ -763,65 +755,71 @@ private fun presentationOf(status: PaymentStatus): ResultPresentation = when (st
 @Preview(showBackground = true)
 @Composable
 private fun PaymentResultPaidPreview() {
-    EduMindTheme(darkTheme = false) {
-        PaymentResultLoadedContent(
-            state = PaymentResultUiState.Loaded(
-                status = PaymentStatus.PAID,
-                orderCode = "EDU000001",
-                courseTitle = "Nhập môn Lập trình Python",
-                amount = 499_000L,
-                transactionId = "TXN-82914-MB92",
-                paidAt = "2026-12-01T09:30:00Z"
-            ),
-            courseId = "course-1",
-            onCheckNow = {},
-            onNavigateToCourse = {},
-            onNavigateToMyCourses = {},
-            onNavigateToHome = {},
-            onRetryPayment = {}
-        )
+    EduMindTheme {
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            PaymentResultLoadedContent(
+                state = PaymentResultUiState.Loaded(
+                    status = PaymentStatus.PAID,
+                    orderCode = "EDU000001",
+                    courseTitle = "Nhập môn Lập trình Python",
+                    amount = 499_000L,
+                    transactionId = "TXN-82914-MB92",
+                    paidAt = "2026-12-01T09:30:00Z"
+                ),
+                courseId = "course-1",
+                onCheckNow = {},
+                onNavigateToCourse = {},
+                onNavigateToMyCourses = {},
+                onNavigateToHome = {},
+                onRetryPayment = {}
+            )
+        }
     }
 }
 
 @Preview(showBackground = true)
 @Composable
 private fun PaymentResultExpiredPreview() {
-    EduMindTheme(darkTheme = false) {
-        PaymentResultLoadedContent(
-            state = PaymentResultUiState.Loaded(
-                status = PaymentStatus.EXPIRED,
-                orderCode = "EDU000005",
-                courseTitle = "Nhập môn Lập trình Python",
-                amount = 499_000L
-            ),
-            courseId = "course-1",
-            onCheckNow = {},
-            onNavigateToCourse = {},
-            onNavigateToMyCourses = {},
-            onNavigateToHome = {},
-            onRetryPayment = {}
-        )
+    EduMindTheme {
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            PaymentResultLoadedContent(
+                state = PaymentResultUiState.Loaded(
+                    status = PaymentStatus.EXPIRED,
+                    orderCode = "EDU000005",
+                    courseTitle = "Nhập môn Lập trình Python",
+                    amount = 499_000L
+                ),
+                courseId = "course-1",
+                onCheckNow = {},
+                onNavigateToCourse = {},
+                onNavigateToMyCourses = {},
+                onNavigateToHome = {},
+                onRetryPayment = {}
+            )
+        }
     }
 }
 
 @Preview(showBackground = true)
 @Composable
 private fun PaymentResultFailedPreview() {
-    EduMindTheme(darkTheme = false) {
-        PaymentResultLoadedContent(
-            state = PaymentResultUiState.Loaded(
-                status = PaymentStatus.FAILED,
-                orderCode = "EDU000003",
-                courseTitle = "Nhập môn Lập trình Python",
-                amount = 499_000L,
-                failureReason = "Giao dịch bị ngân hàng từ chối."
-            ),
-            courseId = "course-1",
-            onCheckNow = {},
-            onNavigateToCourse = {},
-            onNavigateToMyCourses = {},
-            onNavigateToHome = {},
-            onRetryPayment = {}
-        )
+    EduMindTheme {
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            PaymentResultLoadedContent(
+                state = PaymentResultUiState.Loaded(
+                    status = PaymentStatus.FAILED,
+                    orderCode = "EDU000003",
+                    courseTitle = "Nhập môn Lập trình Python",
+                    amount = 499_000L,
+                    failureReason = "Giao dịch bị ngân hàng từ chối."
+                ),
+                courseId = "course-1",
+                onCheckNow = {},
+                onNavigateToCourse = {},
+                onNavigateToMyCourses = {},
+                onNavigateToHome = {},
+                onRetryPayment = {}
+            )
+        }
     }
 }

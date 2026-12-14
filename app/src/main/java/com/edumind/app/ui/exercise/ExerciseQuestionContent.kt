@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,7 +47,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -61,26 +61,8 @@ import com.edumind.app.ui.common.EduMindButtonStyle
 import com.edumind.app.ui.quiz.QuizOptionItem
 import com.edumind.app.ui.quiz.QuizOptionState
 import com.edumind.app.ui.theme.EduMindFontFamily
-import com.edumind.app.ui.theme.Error600
-import com.edumind.app.ui.theme.Info100
-import com.edumind.app.ui.theme.Info600
 import com.edumind.app.ui.theme.NebulaBrush
-import com.edumind.app.ui.theme.Neutral100
-import com.edumind.app.ui.theme.Neutral200
-import com.edumind.app.ui.theme.Neutral400
-import com.edumind.app.ui.theme.Neutral50
-import com.edumind.app.ui.theme.Neutral500
-import com.edumind.app.ui.theme.Neutral600
-import com.edumind.app.ui.theme.Neutral700
-import com.edumind.app.ui.theme.Neutral800
-import com.edumind.app.ui.theme.Neutral950
-import com.edumind.app.ui.theme.Primary100
-import com.edumind.app.ui.theme.Primary200
-import com.edumind.app.ui.theme.Primary50
-import com.edumind.app.ui.theme.Primary600
-import com.edumind.app.ui.theme.Primary700
-import com.edumind.app.ui.theme.Primary800
-import com.edumind.app.ui.theme.Success600
+import com.edumind.app.ui.theme.eduMindColors
 
 @Composable
 internal fun ExerciseQuestionContent(
@@ -176,6 +158,8 @@ private fun ExerciseProgressHeader(
     isEssay: Boolean,
     onOpenGrid: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.eduMindColors
     val currentText = currentNumber.toString().padStart(2, '0')
     val totalText = total.toString().padStart(2, '0')
     val titleSuffix = if (isEssay) " (Tự luận)" else ""
@@ -186,7 +170,7 @@ private fun ExerciseProgressHeader(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color.White)
+            .background(colors.surface)
             .clickable(onClickLabel = "Mở danh sách câu hỏi", onClick = onOpenGrid)
     ) {
         Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
@@ -200,14 +184,14 @@ private fun ExerciseProgressHeader(
                     fontFamily = FontFamily.Monospace,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Primary700
+                    color = colors.primary
                 )
                 Text(
                     text = "$percent%",
                     fontFamily = FontFamily.Monospace,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (isCompleted) Success600 else Neutral600
+                    color = if (isCompleted) palette.success.onContainer else colors.onSurfaceVariant
                 )
             }
             Spacer(modifier = Modifier.height(8.dp))
@@ -216,7 +200,7 @@ private fun ExerciseProgressHeader(
                     .fillMaxWidth()
                     .height(8.dp)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(Neutral200)
+                    .background(colors.outlineVariant)
             ) {
                 if (progressFraction > 0f) {
                     Box(
@@ -229,7 +213,7 @@ private fun ExerciseProgressHeader(
                 }
             }
         }
-        HorizontalDivider(color = Neutral200)
+        HorizontalDivider(color = colors.outlineVariant)
     }
 }
 
@@ -243,6 +227,8 @@ private fun ExerciseQuestionBody(
     onEssayChange: (String) -> Unit,
     enabled: Boolean = true
 ) {
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.eduMindColors
     val isEssay = question.type == ExerciseQuestionType.ESSAY
 
     Column(
@@ -260,7 +246,7 @@ private fun ExerciseQuestionBody(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
-                    .background(if (isEssay) Info100 else Primary100)
+                    .background(if (isEssay) palette.info.container else colors.primaryContainer)
                     .padding(horizontal = 10.dp, vertical = 4.dp)
             ) {
                 Text(
@@ -269,7 +255,7 @@ private fun ExerciseQuestionBody(
                     fontSize = 12.sp,
                     lineHeight = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (isEssay) Info600 else Primary800
+                    color = if (isEssay) palette.info.onContainer else colors.onPrimaryContainer
                 )
             }
             val isEssayReady = essayText.trim().length >= ESSAY_MIN_LENGTH
@@ -280,9 +266,9 @@ private fun ExerciseQuestionBody(
                 lineHeight = 16.sp,
                 fontWeight = if (isEssay) FontWeight.Medium else FontWeight.Normal,
                 color = if (isEssay) {
-                    if (isEssayReady) Success600 else Error600
+                    if (isEssayReady) palette.success.onContainer else palette.failure.onContainer
                 } else {
-                    Neutral500
+                    colors.onSurfaceVariant.copy(alpha = 0.8f)
                 }
             )
         }
@@ -293,7 +279,7 @@ private fun ExerciseQuestionBody(
             fontSize = 16.sp,
             lineHeight = 24.sp,
             fontWeight = FontWeight.Bold,
-            color = Neutral950
+            color = colors.onSurface
         )
 
         if (isEssay) {
@@ -332,14 +318,16 @@ private fun ExerciseEssayInput(
     onValueChange: (String) -> Unit,
     enabled: Boolean = true
 ) {
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.eduMindColors
     val belowMinimum = value.trim().length < ESSAY_MIN_LENGTH
     val isTooShort = value.isNotEmpty() && belowMinimum
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
     val borderColor = when {
-        isTooShort -> Error600
-        isFocused -> Primary600
-        else -> Primary200
+        isTooShort -> palette.failure.onContainer
+        isFocused -> colors.secondary
+        else -> colors.primary.copy(alpha = 0.35f)
     }
     val shape = RoundedCornerShape(16.dp)
 
@@ -347,13 +335,13 @@ private fun ExerciseEssayInput(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(Color.White)
+            .background(colors.surface)
             .border(1.5.dp, borderColor, shape)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Neutral50)
+                .background(colors.background)
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -361,7 +349,7 @@ private fun ExerciseEssayInput(
             Icon(
                 imageVector = Icons.Filled.EditNote,
                 contentDescription = null,
-                tint = Primary600,
+                tint = colors.secondary,
                 modifier = Modifier.size(18.dp)
             )
             Text(
@@ -370,16 +358,16 @@ private fun ExerciseEssayInput(
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
                 fontWeight = FontWeight.Medium,
-                color = Neutral700
+                color = colors.onSurfaceVariant
             )
         }
-        HorizontalDivider(color = Neutral200)
+        HorizontalDivider(color = colors.outlineVariant)
 
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 190.dp)
-                .background(Color.White)
+                .background(colors.surface)
                 .padding(14.dp)
         ) {
             if (value.isEmpty()) {
@@ -388,7 +376,7 @@ private fun ExerciseEssayInput(
                     fontFamily = EduMindFontFamily,
                     fontSize = 14.sp,
                     lineHeight = 22.sp,
-                    color = Neutral400
+                    color = colors.onSurfaceVariant.copy(alpha = 0.65f)
                 )
             }
             BasicTextField(
@@ -399,21 +387,21 @@ private fun ExerciseEssayInput(
                     .fillMaxWidth()
                     .heightIn(min = 162.dp),
                 interactionSource = interactionSource,
-                cursorBrush = SolidColor(Primary600),
+                cursorBrush = SolidColor(colors.secondary),
                 textStyle = TextStyle(
                     fontFamily = EduMindFontFamily,
                     fontSize = 14.sp,
                     lineHeight = 22.sp,
-                    color = Neutral800
+                    color = colors.onSurface
                 )
             )
         }
 
-        HorizontalDivider(color = Neutral100)
+        HorizontalDivider(color = colors.surfaceVariant)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Neutral50)
+                .background(colors.background)
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically
@@ -424,7 +412,7 @@ private fun ExerciseEssayInput(
                 fontSize = 11.sp,
                 lineHeight = 16.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Primary700
+                color = colors.primary
             )
         }
     }
@@ -440,8 +428,9 @@ private fun ExerciseBottomBar(
     onSubmit: () -> Unit,
     enabled: Boolean = true
 ) {
-    Column(modifier = Modifier.fillMaxWidth().background(Color.White)) {
-        HorizontalDivider(color = Neutral200)
+    val colors = MaterialTheme.colorScheme
+    Column(modifier = Modifier.fillMaxWidth().background(colors.surface)) {
+        HorizontalDivider(color = colors.outlineVariant)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -461,8 +450,8 @@ private fun ExerciseBottomBar(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Primary50)
-                    .border(1.dp, Primary200, RoundedCornerShape(12.dp))
+                    .background(colors.primaryContainer.copy(alpha = 0.5f))
+                    .border(1.dp, colors.primary.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
                     .clickable(
                         enabled = enabled,
                         onClickLabel = "Bảng danh sách câu hỏi",
@@ -474,7 +463,7 @@ private fun ExerciseBottomBar(
                 Icon(
                     imageVector = Icons.Filled.GridView,
                     contentDescription = "Bảng danh sách câu hỏi",
-                    tint = Primary700,
+                    tint = colors.onPrimaryContainer,
                     modifier = Modifier.size(22.dp)
                 )
             }

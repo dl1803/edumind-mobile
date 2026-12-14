@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,18 +30,15 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.edumind.app.ui.theme.Error100
-import com.edumind.app.ui.theme.Error600
-import com.edumind.app.ui.theme.Primary50
-import com.edumind.app.ui.theme.Primary700
-import com.edumind.app.ui.theme.Warning100
-import com.edumind.app.ui.theme.Warning600
+import com.edumind.app.ui.theme.eduMindColors
 
 @Composable
 internal fun ExerciseTimerBadge(
     remainingSeconds: Int,
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.eduMindColors
     val level = exerciseTimerLevel(remainingSeconds)
     val haptic = LocalHapticFeedback.current
     val pulseAlpha = rememberTimerPulseAlpha(active = level == ExerciseTimerLevel.Critical)
@@ -52,14 +50,14 @@ internal fun ExerciseTimerBadge(
     }
 
     val contentColor = when (level) {
-        ExerciseTimerLevel.Normal -> Primary700
-        ExerciseTimerLevel.Warning -> Warning600
-        ExerciseTimerLevel.Critical -> Error600
+        ExerciseTimerLevel.Normal -> colors.onPrimaryContainer
+        ExerciseTimerLevel.Warning -> palette.warning.onContainer
+        ExerciseTimerLevel.Critical -> palette.failure.onContainer
     }
     val containerColor = when (level) {
-        ExerciseTimerLevel.Normal -> Primary50
-        ExerciseTimerLevel.Warning -> Warning100
-        ExerciseTimerLevel.Critical -> Error100
+        ExerciseTimerLevel.Normal -> colors.primaryContainer.copy(alpha = 0.5f)
+        ExerciseTimerLevel.Warning -> palette.warning.container
+        ExerciseTimerLevel.Critical -> palette.failure.container
     }
     val shape = RoundedCornerShape(12.dp)
 

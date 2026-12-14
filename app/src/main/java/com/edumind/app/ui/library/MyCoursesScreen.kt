@@ -1,6 +1,5 @@
 package com.edumind.app.ui.library
 
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,6 +26,7 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material3.Icon
+import com.edumind.app.ui.common.LocalShowMessage
 import com.edumind.app.ui.common.SkeletonBox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -44,7 +44,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -437,7 +436,7 @@ private fun SuccessContent(
     onResumeLearningClick: (courseId: String, lessonId: String) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    val context = LocalContext.current
+    val showMessage = LocalShowMessage.current
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -457,11 +456,7 @@ private fun SuccessContent(
                     QuickResumeCard(
                         item = resumeItem,
                         onResumeClick = {
-                            Toast.makeText(
-                                context,
-                                "Tiếp tục bài học: ${resumeItem.currentLessonTitle}",
-                                Toast.LENGTH_SHORT
-                            ).show()
+                            showMessage("Tiếp tục bài học: ${resumeItem.currentLessonTitle}")
                             onResumeLearningClick(resumeItem.courseId, resumeItem.lessonId)
                         }
                     )
@@ -517,11 +512,7 @@ private fun SuccessContent(
                     course = myCourse,
                     onCourseClick = onCourseClick,
                     onResumeLearningClick = { courseId, lessonId ->
-                        Toast.makeText(
-                            context,
-                            "Tiếp tục bài học: ${myCourse.nextLessonTitle}",
-                            Toast.LENGTH_SHORT
-                        ).show()
+                        showMessage("Tiếp tục bài học: ${myCourse.nextLessonTitle}")
                         onResumeLearningClick(courseId, lessonId)
                     }
                 )

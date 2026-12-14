@@ -1,7 +1,6 @@
 package com.edumind.app.ui.course
 
 import android.content.Intent
-import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -99,6 +98,7 @@ import com.edumind.app.data.model.response.CourseDetail
 import com.edumind.app.data.model.response.CourseSection
 import com.edumind.app.data.model.response.LessonType
 import com.edumind.app.ui.common.ErrorView
+import com.edumind.app.ui.common.LocalShowMessage
 import com.edumind.app.ui.theme.EduMindFontFamily
 import com.edumind.app.ui.theme.NebulaBrush
 import com.edumind.app.ui.theme.Primary600
@@ -119,6 +119,7 @@ fun CourseDetailScreen(
     val colors = MaterialTheme.colorScheme
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
+    val showMessage = LocalShowMessage.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
     DisposableEffect(lifecycleOwner) {
@@ -164,7 +165,7 @@ fun CourseDetailScreen(
         is CourseDetailUiState.Success -> {
             LaunchedEffect(state.userMessage) {
                 state.userMessage?.let {
-                    Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
+                    showMessage(it)
                     viewModel.clearUserMessage()
                 }
             }
@@ -282,7 +283,7 @@ fun CourseDetailScreen(
                         2 -> CourseReviewsTab(
                             course = course,
                             onWriteReviewClick = {
-                                Toast.makeText(context, "Mở giao diện viết đánh giá", Toast.LENGTH_SHORT).show()
+                                showMessage("Mở giao diện viết đánh giá")
                             }
                         )
                     }
@@ -295,7 +296,7 @@ fun CourseDetailScreen(
                     onEnrollFreeClick = {
                         viewModel.onEnrollClick(
                             onPaymentRequired = {
-                                Toast.makeText(context, "Khóa học có phí, vui lòng mua để mở khóa", Toast.LENGTH_SHORT).show()
+                                showMessage("Khóa học có phí, vui lòng mua để mở khóa")
                             }
                         )
                     },

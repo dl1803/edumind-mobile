@@ -32,12 +32,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import android.widget.Toast
-import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.edumind.app.ui.common.EduMindButton
 import com.edumind.app.ui.common.EduMindTextField
+import com.edumind.app.ui.common.LocalShowMessage
 import com.edumind.app.ui.theme.*
 
 @Composable
@@ -46,7 +45,7 @@ fun EditProfileScreen(
     viewModel: EditProfileViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val context = LocalContext.current
+    val showMessage = LocalShowMessage.current
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -56,7 +55,7 @@ fun EditProfileScreen(
 
     LaunchedEffect(uiState.isSaveSuccess) {
         if (uiState.isSaveSuccess) {
-            Toast.makeText(context, "Cập nhật hồ sơ thành công", Toast.LENGTH_SHORT).show()
+            showMessage("Cập nhật hồ sơ thành công")
             viewModel.resetSaveSuccess()
             onBackClick()
         }
@@ -64,7 +63,7 @@ fun EditProfileScreen(
 
     LaunchedEffect(uiState.errorMessage) {
         uiState.errorMessage?.let { msg ->
-            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+            showMessage(msg)
         }
     }
 

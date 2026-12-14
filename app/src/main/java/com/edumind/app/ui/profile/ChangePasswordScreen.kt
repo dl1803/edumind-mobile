@@ -18,9 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import android.widget.Toast
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -30,6 +28,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.edumind.app.ui.common.EduMindButton
 import com.edumind.app.ui.common.EduMindTextField
+import com.edumind.app.ui.common.LocalShowMessage
 import com.edumind.app.ui.theme.*
 
 @Composable
@@ -39,11 +38,11 @@ fun ChangePasswordScreen(
     viewModel: ChangePasswordViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val context = LocalContext.current
+    val showMessage = LocalShowMessage.current
 
     LaunchedEffect(uiState.isSuccess) {
         if (uiState.isSuccess) {
-            Toast.makeText(context, "Đổi mật khẩu thành công", Toast.LENGTH_SHORT).show()
+            showMessage("Đổi mật khẩu thành công")
             viewModel.resetSuccess()
             onBackClick()
         }
@@ -51,7 +50,7 @@ fun ChangePasswordScreen(
 
     LaunchedEffect(uiState.errorMessage) {
         uiState.errorMessage?.let { msg ->
-            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+            showMessage(msg)
         }
     }
 

@@ -1,6 +1,5 @@
 package com.edumind.app.ui.auth.register
 
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
@@ -38,7 +37,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontFamily
@@ -53,6 +51,7 @@ import com.edumind.app.ui.auth.components.AuthTextField
 import com.edumind.app.ui.auth.components.GradientButton
 import com.edumind.app.ui.auth.components.OtpInput
 import com.edumind.app.ui.auth.components.PasswordField
+import com.edumind.app.ui.common.LocalShowMessage
 import com.edumind.app.ui.theme.*
 import kotlinx.coroutines.flow.collectLatest
 
@@ -64,7 +63,9 @@ fun RegisterScreen(
     onNavigateBack: () -> Unit,
     viewModel: RegisterViewModel = hiltViewModel()
 ) {
-    val context = LocalContext.current
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.eduMindColors
+    val showMessage = LocalShowMessage.current
     val uiState by viewModel.uiState.collectAsState()
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -94,10 +95,10 @@ fun RegisterScreen(
                     )
                 }
                 is RegisterUiEvent.ShowToast -> {
-                    Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+                    showMessage(event.message)
                 }
                 is RegisterUiEvent.ShowSnackbar -> {
-                    Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+                    showMessage(event.message)
                 }
                 is RegisterUiEvent.NavigateToHome -> {
                     onRegisterSuccess()
@@ -133,15 +134,15 @@ fun RegisterScreen(
             },
             confirmButton = {
                 TextButton(onClick = { viewModel.confirmExitOtp() }) {
-                    Text(text = "Quay lại", color = Error600, fontWeight = FontWeight.SemiBold)
+                    Text(text = "Quay lại", color = palette.failure.onContainer, fontWeight = FontWeight.SemiBold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { viewModel.dismissExitOtpDialog() }) {
-                    Text(text = "Tiếp tục nhập", color = Primary700, fontWeight = FontWeight.SemiBold)
+                    Text(text = "Tiếp tục nhập", color = colors.primary, fontWeight = FontWeight.SemiBold)
                 }
             },
-            containerColor = Color.White,
+            containerColor = colors.surface,
             shape = RoundedCornerShape(16.dp)
         )
     }
@@ -155,7 +156,7 @@ fun RegisterScreen(
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontSize = 18.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = Neutral950
+                            color = colors.onSurface
                         ),
                         modifier = Modifier.fillMaxWidth(),
                         textAlign = TextAlign.Center
@@ -174,7 +175,7 @@ fun RegisterScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Quay lại",
-                            tint = Neutral950
+                            tint = colors.onSurface
                         )
                     }
                 },
@@ -182,10 +183,10 @@ fun RegisterScreen(
                     // Cân đối khoảng trống phía bên phải TopAppBar
                     Spacer(modifier = Modifier.width(48.dp))
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.surface)
             )
         },
-        containerColor = Color.White
+        containerColor = colors.surface
     ) { paddingValues ->
         Box(
             modifier = Modifier
@@ -258,6 +259,7 @@ private fun RegisterFormContent(
     onSubmit: () -> Unit,
     onNavigateToLogin: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -284,7 +286,7 @@ private fun RegisterFormContent(
                     imeAction = ImeAction.Next
                 ),
                 leadingIcon = {
-                    Icon(imageVector = Icons.Outlined.Person, contentDescription = null, tint = Neutral400)
+                    Icon(imageVector = Icons.Outlined.Person, contentDescription = null, tint = colors.onSurfaceVariant.copy(alpha = 0.65f))
                 }
             )
 
@@ -304,7 +306,7 @@ private fun RegisterFormContent(
                     imeAction = ImeAction.Next
                 ),
                 leadingIcon = {
-                    Icon(imageVector = Icons.Outlined.Email, contentDescription = null, tint = Neutral400)
+                    Icon(imageVector = Icons.Outlined.Email, contentDescription = null, tint = colors.onSurfaceVariant.copy(alpha = 0.65f))
                 }
             )
 
@@ -363,7 +365,7 @@ private fun RegisterFormContent(
         ) {
             Text(
                 text = "Đã có tài khoản?",
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, color = Neutral700)
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, color = colors.onSurfaceVariant)
             )
             Spacer(modifier = Modifier.width(4.dp))
             Text(
@@ -371,7 +373,7 @@ private fun RegisterFormContent(
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Primary700
+                    color = colors.primary
                 ),
                 modifier = Modifier.clickable(onClick = onNavigateToLogin)
             )
@@ -399,6 +401,8 @@ private fun PasswordCriteriaChecklist(uiState: RegisterUiState) {
 
 @Composable
 private fun CriteriaItem(text: String, isMet: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.eduMindColors
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -406,7 +410,7 @@ private fun CriteriaItem(text: String, isMet: Boolean) {
         Icon(
             imageVector = if (isMet) Icons.Default.Check else Icons.Default.Close,
             contentDescription = null,
-            tint = if (isMet) Success600 else Neutral400,
+            tint = if (isMet) palette.success.onContainer else colors.onSurfaceVariant.copy(alpha = 0.65f),
             modifier = Modifier.size(13.dp)
         )
         Text(
@@ -414,7 +418,7 @@ private fun CriteriaItem(text: String, isMet: Boolean) {
             style = MaterialTheme.typography.bodySmall.copy(
                 fontSize = 12.sp,
                 fontWeight = if (isMet) FontWeight.Medium else FontWeight.Normal,
-                color = if (isMet) Success700 else Neutral500
+                color = if (isMet) palette.success.onContainer else colors.onSurfaceVariant.copy(alpha = 0.8f)
             )
         )
     }
@@ -431,6 +435,8 @@ private fun RegisterOtpContent(
     onVerify: () -> Unit,
     onResendOtp: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.eduMindColors
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -458,7 +464,7 @@ private fun RegisterOtpContent(
                 style = MaterialTheme.typography.headlineMedium.copy(
                     fontSize = 22.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Neutral950
+                    color = colors.onSurface
                 ),
                 textAlign = TextAlign.Center
             )
@@ -469,7 +475,7 @@ private fun RegisterOtpContent(
                 text = "Mã xác thực 6 số đã được gửi đến",
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontSize = 14.sp,
-                    color = Neutral600
+                    color = colors.onSurfaceVariant
                 ),
                 textAlign = TextAlign.Center
             )
@@ -481,7 +487,7 @@ private fun RegisterOtpContent(
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Neutral950
+                    color = colors.onSurface
                 ),
                 textAlign = TextAlign.Center
             )
@@ -505,7 +511,7 @@ private fun RegisterOtpContent(
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
-                        color = Error600
+                        color = palette.failure.onContainer
                     ),
                     textAlign = TextAlign.Center
                 )
@@ -521,7 +527,7 @@ private fun RegisterOtpContent(
                         fontFamily = FontFamily.Monospace,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = Warning600
+                        color = palette.warning.onContainer
                     ),
                     textAlign = TextAlign.Center
                 )
@@ -535,7 +541,7 @@ private fun RegisterOtpContent(
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = if (uiState.isResendEnabled && !uiState.isLoading && !uiState.isOtpLocked) Primary700 else Neutral400
+                    color = if (uiState.isResendEnabled && !uiState.isLoading && !uiState.isOtpLocked) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.65f)
                 ),
                 modifier = Modifier.clickable(
                     enabled = uiState.isResendEnabled && !uiState.isLoading && !uiState.isOtpLocked,
@@ -562,6 +568,7 @@ private fun RegisterOtpContent(
 
 @Composable
 private fun SecurityShieldGraphic(modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
     val haloTransition = rememberInfiniteTransition(label = "shieldHaloTransition")
     val haloScale by haloTransition.animateFloat(
         initialValue = 1.0f,
@@ -593,10 +600,10 @@ private fun SecurityShieldGraphic(modifier: Modifier = Modifier) {
             drawCircle(
                 brush = Brush.radialGradient(
                     colorStops = arrayOf(
-                        0.00f to Color(0x358B5CF6).copy(alpha = 0.30f * haloAlpha),
-                        0.35f to Color(0x288B5CF6).copy(alpha = 0.22f * haloAlpha),
-                        0.60f to Color(0x20EC4899).copy(alpha = 0.16f * haloAlpha),
-                        0.82f to Color(0x153B82F6).copy(alpha = 0.10f * haloAlpha),
+                        0.00f to NebulaPurple.copy(alpha = 0.30f * haloAlpha),
+                        0.35f to NebulaPurple.copy(alpha = 0.22f * haloAlpha),
+                        0.60f to NebulaPink.copy(alpha = 0.16f * haloAlpha),
+                        0.82f to NebulaBlue.copy(alpha = 0.10f * haloAlpha),
                         1.00f to Color.Transparent
                     ),
                     center = centerPoint,
@@ -610,9 +617,9 @@ private fun SecurityShieldGraphic(modifier: Modifier = Modifier) {
             drawCircle(
                 brush = Brush.radialGradient(
                     colorStops = arrayOf(
-                        0.00f to Color(0x458B5CF6).copy(alpha = 0.38f * haloAlpha),
-                        0.45f to Color(0x327C3AED).copy(alpha = 0.26f * haloAlpha),
-                        0.75f to Color(0x1AEC4899).copy(alpha = 0.14f * haloAlpha),
+                        0.00f to NebulaPurple.copy(alpha = 0.38f * haloAlpha),
+                        0.45f to Primary700.copy(alpha = 0.26f * haloAlpha),
+                        0.75f to NebulaPink.copy(alpha = 0.14f * haloAlpha),
                         1.00f to Color.Transparent
                     ),
                     center = centerPoint,
@@ -641,10 +648,10 @@ private fun SecurityShieldGraphic(modifier: Modifier = Modifier) {
 
             val shieldBrush = Brush.linearGradient(
                 colors = listOf(
-                    Color(0xFF1E3A8A),
-                    Color(0xFF2563EB),
-                    Color(0xFF6D28D9),
-                    Color(0xFF8B5CF6)
+                    ShieldBlue,
+                    Info600,
+                    Primary700,
+                    NebulaPurple
                 ),
                 start = Offset(0f, 0f),
                 end = Offset(w, h)
@@ -653,9 +660,9 @@ private fun SecurityShieldGraphic(modifier: Modifier = Modifier) {
 
             val borderBrush = Brush.linearGradient(
                 colors = listOf(
-                    Color(0xFF93C5FD),
-                    Color(0xFFC4B5FD),
-                    Color(0xFFDDD6FE)
+                    ShieldHighlight,
+                    Primary300,
+                    Primary200
                 )
             )
             drawPath(path = outerShield, brush = borderBrush, style = Stroke(width = 5f))
@@ -669,7 +676,7 @@ private fun SecurityShieldGraphic(modifier: Modifier = Modifier) {
                 lineTo(w * 0.84f, h * 0.24f)
                 close()
             }
-            drawPath(path = innerShield, color = Color.White.copy(alpha = 0.35f), style = Stroke(width = 3f))
+            drawPath(path = innerShield, color = colors.onPrimary.copy(alpha = 0.35f), style = Stroke(width = 3f))
 
             val lightSheen = Path().apply {
                 moveTo(w * 0.5f, h * 0.09f)
@@ -678,7 +685,7 @@ private fun SecurityShieldGraphic(modifier: Modifier = Modifier) {
                 cubicTo(w * 0.15f, h * 0.68f, w * 0.30f, h * 0.83f, w * 0.5f, h * 0.90f)
                 close()
             }
-            drawPath(path = lightSheen, color = Color.White.copy(alpha = 0.14f))
+            drawPath(path = lightSheen, color = colors.onPrimary.copy(alpha = 0.14f))
         }
     }
 }

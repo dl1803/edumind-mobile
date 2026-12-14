@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -31,7 +32,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
@@ -41,20 +41,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.edumind.app.data.model.response.ExerciseQuestionType
 import com.edumind.app.ui.theme.EduMindFontFamily
-import com.edumind.app.ui.theme.Info600
 import com.edumind.app.ui.theme.NebulaBrush
-import com.edumind.app.ui.theme.Neutral100
-import com.edumind.app.ui.theme.Neutral200
-import com.edumind.app.ui.theme.Neutral300
-import com.edumind.app.ui.theme.Neutral50
-import com.edumind.app.ui.theme.Neutral600
-import com.edumind.app.ui.theme.Neutral700
-import com.edumind.app.ui.theme.Neutral950
-import com.edumind.app.ui.theme.Primary100
-import com.edumind.app.ui.theme.Primary50
-import com.edumind.app.ui.theme.Primary600
-import com.edumind.app.ui.theme.Primary900
-import com.edumind.app.ui.theme.Success600
+import com.edumind.app.ui.theme.eduMindColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,13 +52,14 @@ internal fun ExerciseQuestionGridSheet(
     onDismiss: () -> Unit,
     onSubmit: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = Color.White,
+        containerColor = colors.surface,
         dragHandle = null
     ) {
         ExerciseQuestionGridBody(
@@ -89,6 +78,8 @@ internal fun ExerciseQuestionGridBody(
     onSubmit: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.eduMindColors
     val total = state.questions.size
     val answered = state.answeredCount
     val unanswered = (total - answered).coerceAtLeast(0)
@@ -108,7 +99,7 @@ internal fun ExerciseQuestionGridBody(
                 modifier = Modifier
                     .size(width = 36.dp, height = 4.dp)
                     .clip(RoundedCornerShape(2.dp))
-                    .background(Neutral300)
+                    .background(colors.outline)
             )
         }
         Box(
@@ -123,10 +114,10 @@ internal fun ExerciseQuestionGridBody(
                 fontSize = 18.sp,
                 lineHeight = 24.sp,
                 fontWeight = FontWeight.Bold,
-                color = Neutral950
+                color = colors.onSurface
             )
         }
-        HorizontalDivider(color = Neutral100)
+        HorizontalDivider(color = colors.surfaceVariant)
 
         Column(
             modifier = Modifier
@@ -139,7 +130,7 @@ internal fun ExerciseQuestionGridBody(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Neutral50)
+                    .background(colors.background)
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.SpaceAround,
                 verticalAlignment = Alignment.CenterVertically
@@ -151,12 +142,12 @@ internal fun ExerciseQuestionGridBody(
                 )
                 LegendItem(
                     label = "Đang làm (1)",
-                    fill = SolidColor(Primary50),
+                    fill = SolidColor(colors.primaryContainer.copy(alpha = 0.5f)),
                     ring = true
                 )
                 LegendItem(
                     label = "Chưa làm ($unanswered)",
-                    fill = SolidColor(Neutral200),
+                    fill = SolidColor(colors.outlineVariant),
                     ring = false
                 )
             }
@@ -176,12 +167,12 @@ internal fun ExerciseQuestionGridBody(
 
                     val backgroundModifier = when {
                         isCurrent -> Modifier
-                            .background(Primary100)
-                            .border(2.dp, Primary600, itemShape)
+                            .background(colors.primaryContainer)
+                            .border(2.dp, colors.secondary, itemShape)
                         isAnswered -> Modifier.background(NebulaBrush)
                         else -> Modifier
-                            .background(Neutral100)
-                            .border(1.dp, Neutral300, itemShape)
+                            .background(colors.surfaceVariant)
+                            .border(1.dp, colors.outline, itemShape)
                     }
 
                     Box(
@@ -206,16 +197,16 @@ internal fun ExerciseQuestionGridBody(
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = when {
-                                    isCurrent -> Primary900
-                                    isAnswered -> Color.White
-                                    else -> Neutral700
+                                    isCurrent -> colors.onPrimaryContainer
+                                    isAnswered -> colors.onPrimary
+                                    else -> colors.onSurfaceVariant
                                 }
                             )
                             when {
                                 isAnswered && !isCurrent -> Icon(
                                     imageVector = Icons.Filled.Check,
                                     contentDescription = null,
-                                    tint = Color.White,
+                                    tint = colors.onPrimary,
                                     modifier = Modifier.size(12.dp)
                                 )
                                 else -> Text(
@@ -225,9 +216,9 @@ internal fun ExerciseQuestionGridBody(
                                     lineHeight = 10.sp,
                                     fontWeight = if (isCurrent || question.type == ExerciseQuestionType.ESSAY) FontWeight.Bold else FontWeight.Medium,
                                     color = when {
-                                        isCurrent -> Primary900
-                                        question.type == ExerciseQuestionType.ESSAY -> Info600
-                                        else -> Neutral600
+                                        isCurrent -> colors.onPrimaryContainer
+                                        question.type == ExerciseQuestionType.ESSAY -> palette.info.onContainer
+                                        else -> colors.onSurfaceVariant
                                     },
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -239,7 +230,7 @@ internal fun ExerciseQuestionGridBody(
             }
         }
 
-        HorizontalDivider(color = Neutral100)
+        HorizontalDivider(color = colors.surfaceVariant)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -250,7 +241,7 @@ internal fun ExerciseQuestionGridBody(
                     .fillMaxWidth()
                     .height(48.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Success600)
+                    .background(palette.success.solid)
                     .clickable(
                         onClickLabel = "Nộp bài ngay",
                         role = Role.Button,
@@ -263,7 +254,7 @@ internal fun ExerciseQuestionGridBody(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.Send,
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = colors.onPrimary,
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.size(8.dp))
@@ -272,7 +263,7 @@ internal fun ExerciseQuestionGridBody(
                     fontFamily = EduMindFontFamily,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    color = colors.onPrimary
                 )
             }
         }
@@ -281,6 +272,7 @@ internal fun ExerciseQuestionGridBody(
 
 @Composable
 private fun LegendItem(label: String, fill: Brush, ring: Boolean) {
+    val colors = MaterialTheme.colorScheme
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -292,7 +284,7 @@ private fun LegendItem(label: String, fill: Brush, ring: Boolean) {
                 .background(fill)
                 .then(
                     if (ring) {
-                        Modifier.border(2.dp, Primary600, RoundedCornerShape(4.dp))
+                        Modifier.border(2.dp, colors.secondary, RoundedCornerShape(4.dp))
                     } else {
                         Modifier
                     }
@@ -304,7 +296,7 @@ private fun LegendItem(label: String, fill: Brush, ring: Boolean) {
             fontSize = 11.sp,
             lineHeight = 16.sp,
             fontWeight = FontWeight.Medium,
-            color = Neutral600
+            color = colors.onSurfaceVariant
         )
     }
 }

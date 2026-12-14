@@ -45,7 +45,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -81,6 +80,7 @@ import com.edumind.app.data.model.response.QuizOptionDto
 import com.edumind.app.data.model.response.QuizQuestionDto
 import com.edumind.app.data.model.response.QuizQuestionType
 import com.edumind.app.ui.common.EduMindButton
+import com.edumind.app.ui.common.EduMindSnackbar
 import com.edumind.app.ui.theme.BgOverlay
 import com.edumind.app.ui.theme.Error100
 import com.edumind.app.ui.theme.Error600
@@ -106,7 +106,6 @@ fun QuizOverlay(
     staticConfettiProgress: Float? = null,
     modifier: Modifier = Modifier
 ) {
-    val colors = MaterialTheme.colorScheme
     if (state == QuizUiState.Hidden) return
 
     BackHandler(onBack = onBack)
@@ -177,13 +176,7 @@ fun QuizOverlay(
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 8.dp)
         ) { data ->
-            Snackbar(
-                snackbarData = data,
-                shape = RoundedCornerShape(8.dp),
-                containerColor = colors.inverseSurface,
-                contentColor = colors.inverseOnSurface,
-                actionColor = colors.inversePrimary
-            )
+            EduMindSnackbar(data)
         }
     }
 }

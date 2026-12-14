@@ -17,11 +17,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -31,22 +34,15 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.edumind.app.ui.theme.Error500
-import com.edumind.app.ui.theme.Neutral200
-import com.edumind.app.ui.theme.Neutral300
-import com.edumind.app.ui.theme.Neutral950
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.TextFieldValue
-import com.edumind.app.ui.theme.Primary500
 
 @Composable
 fun OtpInput(
@@ -58,6 +54,7 @@ fun OtpInput(
     enabled: Boolean = true,
     onOtpComplete: ((String) -> Unit)? = null
 ) {
+    val colors = MaterialTheme.colorScheme
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
 
@@ -130,10 +127,10 @@ fun OtpInput(
                     val isFocusedCell = value.length == index && enabled
 
                     val cellBorderColor = when {
-                        isError -> Error500
-                        isFocusedCell -> Primary500
-                        digit != null -> Primary500
-                        else -> Neutral200
+                        isError -> colors.error
+                        isFocusedCell -> colors.primary
+                        digit != null -> colors.primary
+                        else -> colors.outline
                     }
 
                     val cellBorderWidth = if (isFocusedCell || isError) 1.5.dp else 1.dp
@@ -143,7 +140,7 @@ fun OtpInput(
                             .width(48.dp)
                             .height(56.dp)
                             .clip(RoundedCornerShape(8.dp))
-                            .background(Color.White)
+                            .background(colors.surface)
                             .border(
                                 width = cellBorderWidth,
                                 color = cellBorderColor,
@@ -159,7 +156,7 @@ fun OtpInput(
                                         fontFamily = FontFamily.Monospace,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 20.sp,
-                                        color = Neutral950,
+                                        color = colors.onSurface,
                                         textAlign = TextAlign.Center
                                     )
                                 )
@@ -170,7 +167,7 @@ fun OtpInput(
                                         .width(2.dp)
                                         .height(24.dp)
                                         .alpha(cursorAlpha)
-                                        .background(Primary500)
+                                        .background(colors.primary)
                                 )
                             }
                             else -> {
@@ -180,7 +177,7 @@ fun OtpInput(
                                         fontFamily = FontFamily.Monospace,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 20.sp,
-                                        color = Neutral300,
+                                        color = colors.outline,
                                         textAlign = TextAlign.Center
                                     )
                                 )

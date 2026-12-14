@@ -28,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -50,6 +49,8 @@ fun ForgotPasswordScreen(
     modifier: Modifier = Modifier,
     viewModel: ForgotPasswordViewModel = hiltViewModel()
 ) {
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.eduMindColors
     val uiState by viewModel.uiState.collectAsState()
 
     BackHandler {
@@ -58,7 +59,7 @@ fun ForgotPasswordScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = Color.White,
+        containerColor = colors.surface,
         topBar = {
             ForgotPasswordTopBar(
                 title = when (uiState.currentStep) {
@@ -85,7 +86,7 @@ fun ForgotPasswordScreen(
 
             uiState.generalError?.let { errorMsg ->
                 Surface(
-                    color = Error100,
+                    color = palette.failure.container,
                     shape = RoundedCornerShape(8.dp),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -93,7 +94,7 @@ fun ForgotPasswordScreen(
                 ) {
                     Text(
                         text = errorMsg,
-                        color = Error600,
+                        color = palette.failure.onContainer,
                         fontSize = 13.sp,
                         modifier = Modifier.padding(12.dp)
                     )
@@ -161,12 +162,13 @@ fun ForgotPasswordScreen(
 
     if (uiState.isCancelDialogOpen) {
         AlertDialog(
+            containerColor = colors.surface,
             onDismissRequest = viewModel::dismissCancelDialog,
             title = { Text("Hủy xác thực?", fontWeight = FontWeight.Bold) },
             text = { Text("Quay lại sẽ hủy phiên xác thực mã OTP hiện tại. Bạn có chắc chắn muốn quay lại bước nhập Email?") },
             confirmButton = {
                 TextButton(onClick = viewModel::confirmCancelOtp) {
-                    Text("Đồng ý", color = Error600, fontWeight = FontWeight.SemiBold)
+                    Text("Đồng ý", color = palette.failure.onContainer, fontWeight = FontWeight.SemiBold)
                 }
             },
             dismissButton = {
@@ -179,19 +181,20 @@ fun ForgotPasswordScreen(
 
     if (uiState.isSuccessDialogOpen) {
         AlertDialog(
+            containerColor = colors.surface,
             onDismissRequest = {},
             icon = {
                 Box(
                     modifier = Modifier
                         .size(56.dp)
                         .clip(CircleShape)
-                        .background(Success100),
+                        .background(palette.success.container),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.Check,
                         contentDescription = null,
-                        tint = Success600,
+                        tint = palette.success.onContainer,
                         modifier = Modifier.size(28.dp)
                     )
                 }
@@ -227,13 +230,14 @@ private fun ForgotPasswordTopBar(
     title: String,
     onBackClick: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     TopAppBar(
         title = {
             Text(
                 text = title,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Neutral950
+                color = colors.onSurface
             )
         },
         navigationIcon = {
@@ -244,18 +248,19 @@ private fun ForgotPasswordTopBar(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "Quay lại",
-                    tint = Neutral900
+                    tint = colors.onSurface
                 )
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = Color.White
+            containerColor = colors.surface
         )
     )
 }
 
 @Composable
 private fun StepIndicator(currentStep: ForgotPasswordStep) {
+    val colors = MaterialTheme.colorScheme
     val steps = listOf(
         Pair(1, "Email"),
         Pair(2, "OTP"),
@@ -281,7 +286,7 @@ private fun StepIndicator(currentStep: ForgotPasswordStep) {
                     .height(2.dp)
                     .background(
                         if (currentStep.stepIndex >= 2) NebulaBrush135
-                        else Brush.linearGradient(listOf(Neutral200, Neutral200))
+                        else Brush.linearGradient(listOf(colors.outlineVariant, colors.outlineVariant))
                     )
             )
 
@@ -291,7 +296,7 @@ private fun StepIndicator(currentStep: ForgotPasswordStep) {
                     .height(2.dp)
                     .background(
                         if (currentStep.stepIndex >= 3) NebulaBrush135
-                        else Brush.linearGradient(listOf(Neutral200, Neutral200))
+                        else Brush.linearGradient(listOf(colors.outlineVariant, colors.outlineVariant))
                     )
             )
         }
@@ -327,7 +332,7 @@ private fun StepIndicator(currentStep: ForgotPasswordStep) {
                             )
                             .background(NebulaBrush135, CircleShape)
                         else -> Modifier
-                            .background(Neutral200, CircleShape)
+                            .background(colors.outlineVariant, CircleShape)
                     }
 
                     Box(
@@ -340,13 +345,13 @@ private fun StepIndicator(currentStep: ForgotPasswordStep) {
                             Icon(
                                 imageVector = Icons.Default.Check,
                                 contentDescription = null,
-                                tint = Color.White,
+                                tint = colors.onPrimary,
                                 modifier = Modifier.size(16.dp)
                             )
                         } else {
                             Text(
                                 text = "$index",
-                                color = if (isCurrent) Color.White else Neutral500,
+                                color = if (isCurrent) colors.onPrimary else colors.onSurfaceVariant.copy(alpha = 0.8f),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -360,9 +365,9 @@ private fun StepIndicator(currentStep: ForgotPasswordStep) {
                         fontSize = 12.sp,
                         fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Medium,
                         color = when {
-                            isCurrent -> Primary700
-                            isCompleted -> Primary600
-                            else -> Neutral400
+                            isCurrent -> colors.primary
+                            isCompleted -> colors.secondary
+                            else -> colors.onSurfaceVariant.copy(alpha = 0.65f)
                         },
                         textAlign = TextAlign.Center
                     )
@@ -381,6 +386,7 @@ private fun StepEmailContent(
     onSubmit: () -> Unit,
     onNavigateToLogin: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val minHeight = maxHeight
         Column(
@@ -402,14 +408,14 @@ private fun StepEmailContent(
                     modifier = Modifier
                         .size(120.dp)
                         .clip(CircleShape)
-                        .background(Primary50)
-                        .border(1.dp, Primary100, CircleShape),
+                        .background(colors.primaryContainer.copy(alpha = 0.5f))
+                        .border(1.dp, colors.primaryContainer, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Lock,
                         contentDescription = null,
-                        tint = Primary700,
+                        tint = colors.onPrimaryContainer,
                         modifier = Modifier.size(60.dp)
                     )
                 }
@@ -419,7 +425,7 @@ private fun StepEmailContent(
                 Text(
                     text = "Nhập email đã đăng ký để nhận mã xác nhận đặt lại mật khẩu.",
                     fontSize = 14.sp,
-                    color = Neutral600,
+                    color = colors.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     lineHeight = 20.sp,
                     modifier = Modifier.padding(horizontal = 16.dp)
@@ -470,14 +476,14 @@ private fun StepEmailContent(
                     Text(
                         text = "Đã nhớ mật khẩu?",
                         fontSize = 14.sp,
-                        color = Neutral700
+                        color = colors.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = "Đăng nhập",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = Primary700,
+                        color = colors.primary,
                         modifier = Modifier.clickable { onNavigateToLogin() }
                     )
                 }
@@ -500,6 +506,8 @@ private fun StepOtpContent(
     onResendClick: () -> Unit,
     onVerifyClick: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.eduMindColors
     val offsetX = remember { Animatable(0f) }
     LaunchedEffect(shakeTrigger) {
         if (shakeTrigger > 0L) {
@@ -544,7 +552,7 @@ private fun StepOtpContent(
                 Text(
                     text = "Mã xác thực 6 số đã được gửi đến",
                     fontSize = 14.sp,
-                    color = Neutral600,
+                    color = colors.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
                 Spacer(modifier = Modifier.height(4.dp))
@@ -552,7 +560,7 @@ private fun StepOtpContent(
                     text = email,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Neutral950,
+                    color = colors.onSurface,
                     textAlign = TextAlign.Center
                 )
 
@@ -572,7 +580,7 @@ private fun StepOtpContent(
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
                         text = otpError,
-                        color = Error600,
+                        color = palette.failure.onContainer,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                         textAlign = TextAlign.Center
@@ -588,14 +596,14 @@ private fun StepOtpContent(
                     Text(
                         text = "Mã hết hạn sau ",
                         fontSize = 14.sp,
-                        color = Neutral600
+                        color = colors.onSurfaceVariant
                     )
                     Text(
                         text = timeFormatted,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
                         fontFamily = FontFamily.Monospace,
-                        color = Warning600
+                        color = palette.warning.onContainer
                     )
                 }
 
@@ -608,7 +616,7 @@ private fun StepOtpContent(
                     Text(
                         text = "Chưa nhận được mã? ",
                         fontSize = 14.sp,
-                        color = Neutral600
+                        color = colors.onSurfaceVariant
                     )
                     val resendText = if (resendCooldownSeconds > 0) {
                         "Gửi lại mã (${resendCooldownSeconds}s)"
@@ -619,7 +627,7 @@ private fun StepOtpContent(
                         text = resendText,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = if (isResendEnabled) Primary700 else Neutral400,
+                        color = if (isResendEnabled) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.65f),
                         modifier = if (isResendEnabled) Modifier.clickable { onResendClick() } else Modifier
                     )
                 }
@@ -653,6 +661,8 @@ private fun StepNewPasswordContent(
     onConfirmPasswordChange: (String) -> Unit,
     onSubmit: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.eduMindColors
     val isPasswordMatch = password.isNotEmpty() && password == confirmPassword
     val hasMinLength = Validators.hasMinLength(password)
     val hasUpperAndLower = Validators.hasUppercase(password) && Validators.hasLowercase(password)
@@ -681,14 +691,14 @@ private fun StepNewPasswordContent(
                     modifier = Modifier
                         .size(120.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFFECFDF5))
-                        .border(1.dp, Color(0xFFD1FAE5), CircleShape),
+                        .background(palette.success.container)
+                        .border(1.dp, palette.success.solid, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.GppGood,
                         contentDescription = null,
-                        tint = Color(0xFF059669),
+                        tint = palette.success.onContainer,
                         modifier = Modifier.size(60.dp)
                     )
                 }
@@ -698,7 +708,7 @@ private fun StepNewPasswordContent(
                 Text(
                     text = "Tạo mật khẩu mới cho tài khoản của bạn.",
                     fontSize = 14.sp,
-                    color = Neutral600,
+                    color = colors.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
 
@@ -746,7 +756,7 @@ private fun StepNewPasswordContent(
                         Icon(
                             imageVector = Icons.Default.CheckCircle,
                             contentDescription = null,
-                            tint = Success600,
+                            tint = palette.success.onContainer,
                             modifier = Modifier.size(14.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
@@ -754,7 +764,7 @@ private fun StepNewPasswordContent(
                             text = "Mật khẩu khớp",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
-                            color = Success600
+                            color = palette.success.onContainer
                         )
                     }
                 }
@@ -799,6 +809,8 @@ private fun PasswordCriteriaChecklist(
 
 @Composable
 private fun CriteriaItem(text: String, isMet: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    val palette = MaterialTheme.eduMindColors
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -806,7 +818,7 @@ private fun CriteriaItem(text: String, isMet: Boolean) {
         Icon(
             imageVector = if (isMet) Icons.Default.Check else Icons.Default.Close,
             contentDescription = null,
-            tint = if (isMet) Success600 else Neutral400,
+            tint = if (isMet) palette.success.onContainer else colors.onSurfaceVariant.copy(alpha = 0.65f),
             modifier = Modifier.size(13.dp)
         )
         Text(
@@ -814,7 +826,7 @@ private fun CriteriaItem(text: String, isMet: Boolean) {
             style = MaterialTheme.typography.bodySmall.copy(
                 fontSize = 12.sp,
                 fontWeight = if (isMet) FontWeight.Medium else FontWeight.Normal,
-                color = if (isMet) Success700 else Neutral500
+                color = if (isMet) palette.success.onContainer else colors.onSurfaceVariant.copy(alpha = 0.8f)
             )
         )
     }

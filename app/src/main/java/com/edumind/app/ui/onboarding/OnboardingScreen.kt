@@ -25,6 +25,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,9 +47,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.edumind.app.ui.theme.EduMindFontFamily
-import com.edumind.app.ui.theme.Primary50
-import com.edumind.app.ui.theme.Primary700
-import com.edumind.app.ui.theme.Primary800
+import com.edumind.app.ui.theme.EduMindTheme
+import com.edumind.app.ui.theme.NebulaBlue
+import com.edumind.app.ui.theme.NebulaGradient
+import com.edumind.app.ui.theme.NebulaGradientHover
+import com.edumind.app.ui.theme.NebulaPink
+import com.edumind.app.ui.theme.NebulaPurple
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
@@ -112,10 +116,11 @@ fun OnboardingScreenContent(
     onNextClick: () -> Unit,
     pagerContent: @Composable ColumnScope.() -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.White)
+            .background(colors.surface)
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
@@ -137,13 +142,13 @@ fun OnboardingScreenContent(
 
                 Text(
                     text = "Bỏ qua",
-                    color = if (isSkipPressed) Primary800 else Primary700,
+                    color = if (isSkipPressed) colors.onPrimaryContainer else colors.primary,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium,
                     fontFamily = EduMindFontFamily,
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
-                        .background(if (isSkipPressed) Primary50 else Color.Transparent)
+                        .background(if (isSkipPressed) colors.primaryContainer.copy(alpha = 0.5f) else Color.Transparent)
                         .clickable(
                             interactionSource = skipInteraction,
                             indication = null,
@@ -179,13 +184,7 @@ fun OnboardingScreenContent(
                                 .size(width = 24.dp, height = 8.dp)
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(
-                                    Brush.linearGradient(
-                                        colors = listOf(
-                                            Color(0xFF3B82F6),
-                                            Color(0xFF8B5CF6),
-                                            Color(0xFFEC4899)
-                                        )
-                                    )
+                                    NebulaGradient
                                 )
                         )
                     } else {
@@ -193,7 +192,7 @@ fun OnboardingScreenContent(
                             modifier = Modifier
                                 .size(8.dp)
                                 .clip(CircleShape)
-                                .background(Color(0xFFD4D4D4))
+                                .background(colors.outline)
                         )
                     }
                 }
@@ -211,26 +210,14 @@ fun OnboardingScreenContent(
                         elevation = if (isBtnPressed) 4.dp else 10.dp,
                         shape = RoundedCornerShape(12.dp),
                         clip = false,
-                        ambientColor = Color(0x608B5CF6),
-                        spotColor = Color(0x808B5CF6)
+                        ambientColor = NebulaPurple.copy(alpha = 0.376f),
+                        spotColor = NebulaPurple.copy(alpha = 0.502f)
                     )
                     .background(
                         brush = if (isBtnPressed) {
-                            Brush.linearGradient(
-                                colors = listOf(
-                                    Color(0xFF2563EB),
-                                    Color(0xFF7C3AED),
-                                    Color(0xFFDB2777)
-                                )
-                            )
+                            NebulaGradientHover
                         } else {
-                            Brush.linearGradient(
-                                colors = listOf(
-                                    Color(0xFF3B82F6),
-                                    Color(0xFF8B5CF6),
-                                    Color(0xFFEC4899)
-                                )
-                            )
+                            NebulaGradient
                         },
                         shape = RoundedCornerShape(12.dp)
                     )
@@ -243,7 +230,7 @@ fun OnboardingScreenContent(
             ) {
                 Text(
                     text = if (isLastPage) "Bắt đầu" else "Tiếp theo",
-                    color = Color.White,
+                    color = colors.onPrimary,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     fontFamily = EduMindFontFamily
@@ -262,6 +249,7 @@ fun OnboardingSlideItem(
     pageIndex: Int,
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
     Column(
         modifier = modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -270,14 +258,14 @@ fun OnboardingSlideItem(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(420.dp)
-                .background(Color(0xFFF8FAFC))
+                .background(colors.background)
                 .background(
                     Brush.linearGradient(
                         colorStops = arrayOf(
-                            0.00f to Color(0x283B82F6),
-                            0.38f to Color(0x328B5CF6),
-                            0.72f to Color(0x2BEC4899),
-                            1.00f to Color(0x208B5CF6)
+                            0.00f to NebulaBlue.copy(alpha = 0.157f),
+                            0.38f to NebulaPurple.copy(alpha = 0.196f),
+                            0.72f to NebulaPink.copy(alpha = 0.169f),
+                            1.00f to NebulaPurple.copy(alpha = 0.125f)
                         )
                     )
                 )
@@ -287,9 +275,9 @@ fun OnboardingSlideItem(
                     drawCircle(
                         brush = Brush.radialGradient(
                             colorStops = arrayOf(
-                                0.00f to Color(0x458B5CF6),
-                                0.40f to Color(0x28EC4899),
-                                0.72f to Color(0x123B82F6),
+                                0.00f to NebulaPurple.copy(alpha = 0.271f),
+                                0.40f to NebulaPink.copy(alpha = 0.157f),
+                                0.72f to NebulaBlue.copy(alpha = 0.071f),
                                 1.00f to Color.Transparent
                             ),
                             center = centerOffset,
@@ -315,7 +303,7 @@ fun OnboardingSlideItem(
                     .align(Alignment.TopCenter)
                     .background(
                         Brush.verticalGradient(
-                            colors = listOf(Color.White, Color.Transparent)
+                            colors = listOf(colors.surface, Color.Transparent)
                         )
                     )
             )
@@ -327,7 +315,7 @@ fun OnboardingSlideItem(
                     .align(Alignment.BottomCenter)
                     .background(
                         Brush.verticalGradient(
-                            colors = listOf(Color.Transparent, Color.White)
+                            colors = listOf(Color.Transparent, colors.surface)
                         )
                     )
             )
@@ -344,7 +332,7 @@ fun OnboardingSlideItem(
                 text = page.title,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Color(0xFF0A0A0A),
+                color = colors.onSurface,
                 textAlign = TextAlign.Center,
                 lineHeight = 28.sp,
                 fontFamily = EduMindFontFamily
@@ -356,7 +344,7 @@ fun OnboardingSlideItem(
                 text = page.description,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Normal,
-                color = Color(0xFF525252),
+                color = colors.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 lineHeight = 21.sp,
                 fontFamily = EduMindFontFamily
@@ -368,35 +356,39 @@ fun OnboardingSlideItem(
 @Preview(showBackground = true, widthDp = 412, heightDp = 917)
 @Composable
 private fun OnboardingSlide1Preview() {
-    OnboardingScreenContent(
-        pages = onboardingPages,
-        currentPage = 0,
-        isLastPage = false,
-        onSkipClick = {},
-        onNextClick = {},
-        pagerContent = {
-            OnboardingSlideItem(
-                page = onboardingPages[0],
-                pageIndex = 0
-            )
-        }
-    )
+    EduMindTheme {
+        OnboardingScreenContent(
+            pages = onboardingPages,
+            currentPage = 0,
+            isLastPage = false,
+            onSkipClick = {},
+            onNextClick = {},
+            pagerContent = {
+                OnboardingSlideItem(
+                    page = onboardingPages[0],
+                    pageIndex = 0
+                )
+            }
+        )
+    }
 }
 
 @Preview(showBackground = true, widthDp = 412, heightDp = 917)
 @Composable
 private fun OnboardingSlide4Preview() {
-    OnboardingScreenContent(
-        pages = onboardingPages,
-        currentPage = 3,
-        isLastPage = true,
-        onSkipClick = {},
-        onNextClick = {},
-        pagerContent = {
-            OnboardingSlideItem(
-                page = onboardingPages[3],
-                pageIndex = 3
-            )
-        }
-    )
+    EduMindTheme {
+        OnboardingScreenContent(
+            pages = onboardingPages,
+            currentPage = 3,
+            isLastPage = true,
+            onSkipClick = {},
+            onNextClick = {},
+            pagerContent = {
+                OnboardingSlideItem(
+                    page = onboardingPages[3],
+                    pageIndex = 3
+                )
+            }
+        )
+    }
 }

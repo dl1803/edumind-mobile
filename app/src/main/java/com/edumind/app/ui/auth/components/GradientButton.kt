@@ -13,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -28,6 +27,7 @@ fun GradientButton(
     enabled: Boolean = true,
     loading: Boolean = false
 ) {
+    val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(8.dp)
 
     Box(
@@ -59,13 +59,13 @@ fun GradientButton(
         if (loading) {
             CircularProgressIndicator(
                 modifier = Modifier.size(22.dp),
-                color = Color.White,
+                color = colors.onPrimary,
                 strokeWidth = 2.5.dp
             )
         } else {
             Text(
                 text = text,
-                color = Color.White,
+                color = colors.onPrimary,
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold
