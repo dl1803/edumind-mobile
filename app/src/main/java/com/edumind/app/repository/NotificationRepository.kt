@@ -8,5 +8,4 @@ interface NotificationRepository {
     suspend fun refreshUnreadCount(): Result<Int>
     suspend fun getNotifications(page: Int, pageSize: Int): Result<NotificationPage>
     suspend fun markRead(id: String): Result<Unit>
-    suspend fun markAllRead(): Result<Unit>
 }

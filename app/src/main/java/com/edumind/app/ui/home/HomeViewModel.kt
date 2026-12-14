@@ -52,6 +52,10 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    fun refreshUnreadCount() {
+        viewModelScope.launch { notificationRepository.refreshUnreadCount() }
+    }
+
     fun loadHomeData() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }

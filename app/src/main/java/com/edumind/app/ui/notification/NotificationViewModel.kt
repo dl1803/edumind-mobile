@@ -67,19 +67,6 @@ class NotificationViewModel @Inject constructor(
         }
     }
 
-    fun markAllRead() {
-        val snapshot = _uiState.value.items.associate { it.id to it.isRead }
-        if (snapshot.values.all { it } && _uiState.value.unreadCount == 0) return
-        _uiState.update { state -> state.copy(items = state.items.map { it.copy(isRead = true) }) }
-        viewModelScope.launch {
-            repository.markAllRead().onFailure {
-                _uiState.update { state ->
-                    state.copy(items = state.items.map { it.copy(isRead = snapshot[it.id] ?: it.isRead) })
-                }
-            }
-        }
-    }
-
     private fun observeUnreadCount() {
         viewModelScope.launch {
             repository.unreadCount.collect { count ->
