@@ -49,6 +49,7 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.RemoveRedEye
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -79,6 +80,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
@@ -99,22 +101,7 @@ import com.edumind.app.data.model.response.LessonType
 import com.edumind.app.ui.common.ErrorView
 import com.edumind.app.ui.theme.EduMindFontFamily
 import com.edumind.app.ui.theme.NebulaBrush
-import com.edumind.app.ui.theme.Neutral100
-import com.edumind.app.ui.theme.Neutral200
-import com.edumind.app.ui.theme.Neutral300
-import com.edumind.app.ui.theme.Neutral400
-import com.edumind.app.ui.theme.Neutral50
-import com.edumind.app.ui.theme.Neutral500
-import com.edumind.app.ui.theme.Neutral600
-import com.edumind.app.ui.theme.Neutral700
-import com.edumind.app.ui.theme.Neutral800
-import com.edumind.app.ui.theme.Neutral900
-import com.edumind.app.ui.theme.Neutral950
-import com.edumind.app.ui.theme.Primary100
-import com.edumind.app.ui.theme.Primary200
-import com.edumind.app.ui.theme.Primary50
 import com.edumind.app.ui.theme.Primary600
-import com.edumind.app.ui.theme.Primary700
 import com.edumind.app.ui.theme.Success100
 import com.edumind.app.ui.theme.Success600
 import com.edumind.app.ui.theme.Success700
@@ -129,6 +116,7 @@ fun CourseDetailScreen(
     modifier: Modifier = Modifier,
     viewModel: CourseDetailViewModel = hiltViewModel()
 ) {
+    val colors = MaterialTheme.colorScheme
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -150,10 +138,10 @@ fun CourseDetailScreen(
             Box(
                 modifier = modifier
                     .fillMaxSize()
-                    .background(Color.White),
+                    .background(colors.surface),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator(color = Primary700)
+                CircularProgressIndicator(color = colors.primary)
             }
         }
 
@@ -161,7 +149,7 @@ fun CourseDetailScreen(
             Box(
                 modifier = modifier
                     .fillMaxSize()
-                    .background(Color.White),
+                    .background(colors.surface),
                 contentAlignment = Alignment.Center
             ) {
                 ErrorView(
@@ -187,7 +175,7 @@ fun CourseDetailScreen(
             Box(
                 modifier = modifier
                     .fillMaxSize()
-                    .background(Neutral50)
+                    .background(colors.surfaceVariant)
             ) {
                 Column(
                     modifier = Modifier
@@ -217,8 +205,8 @@ fun CourseDetailScreen(
 
                     TabRow(
                         selectedTabIndex = state.selectedTab,
-                        containerColor = Color.White,
-                        contentColor = Primary700,
+                        containerColor = colors.surface,
+                        contentColor = colors.primary,
                         indicator = { tabPositions ->
                             TabRowDefaults.SecondaryIndicator(
                                 Modifier.tabIndicatorOffset(tabPositions[state.selectedTab]),
@@ -235,7 +223,7 @@ fun CourseDetailScreen(
                                     fontFamily = EduMindFontFamily,
                                     fontWeight = if (state.selectedTab == 0) FontWeight.Bold else FontWeight.Medium,
                                     fontSize = 14.sp,
-                                    color = if (state.selectedTab == 0) Primary700 else Neutral500
+                                    color = if (state.selectedTab == 0) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.75f)
                                 )
                             }
                         )
@@ -248,7 +236,7 @@ fun CourseDetailScreen(
                                     fontFamily = EduMindFontFamily,
                                     fontWeight = if (state.selectedTab == 1) FontWeight.Bold else FontWeight.Medium,
                                     fontSize = 14.sp,
-                                    color = if (state.selectedTab == 1) Primary700 else Neutral500
+                                    color = if (state.selectedTab == 1) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.75f)
                                 )
                             }
                         )
@@ -261,7 +249,7 @@ fun CourseDetailScreen(
                                     fontFamily = EduMindFontFamily,
                                     fontWeight = if (state.selectedTab == 2) FontWeight.Bold else FontWeight.Medium,
                                     fontSize = 14.sp,
-                                    color = if (state.selectedTab == 2) Primary700 else Neutral500
+                                    color = if (state.selectedTab == 2) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.75f)
                                 )
                             }
                         )
@@ -493,17 +481,18 @@ private fun CourseHeaderMedia(
 
 @Composable
 private fun CourseInfoSection(course: CourseDetail) {
+    val colors = MaterialTheme.colorScheme
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color.White)
+            .background(colors.surface)
             .padding(16.dp)
     ) {
         Box(
             modifier = Modifier
                 .clip(RoundedCornerShape(6.dp))
-                .background(Color(0xFFEFF6FF))
-                .border(1.dp, Color(0xFFBFDBFE), RoundedCornerShape(6.dp))
+                .background(colors.primaryContainer)
+                .border(1.dp, colors.primary.copy(alpha = 0.3f), RoundedCornerShape(6.dp))
                 .padding(horizontal = 10.dp, vertical = 2.dp)
         ) {
             Text(
@@ -511,7 +500,7 @@ private fun CourseInfoSection(course: CourseDetail) {
                 fontFamily = EduMindFontFamily,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Color(0xFF1D4ED8)
+                color = colors.onPrimaryContainer
             )
         }
 
@@ -522,7 +511,7 @@ private fun CourseInfoSection(course: CourseDetail) {
             fontFamily = EduMindFontFamily,
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
-            color = Neutral950,
+            color = colors.onSurface,
             lineHeight = 22.sp
         )
 
@@ -546,14 +535,14 @@ private fun CourseInfoSection(course: CourseDetail) {
                     fontFamily = EduMindFontFamily,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Neutral900
+                    color = colors.onSurface
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
                     text = "(${course.reviewCount} đánh giá)",
                     fontFamily = EduMindFontFamily,
                     fontSize = 12.sp,
-                    color = Neutral500
+                    color = colors.onSurfaceVariant.copy(alpha = 0.75f)
                 )
             }
 
@@ -561,7 +550,7 @@ private fun CourseInfoSection(course: CourseDetail) {
                 Icon(
                     imageVector = Icons.Default.People,
                     contentDescription = null,
-                    tint = Neutral400,
+                    tint = colors.onSurfaceVariant.copy(alpha = 0.5f),
                     modifier = Modifier.size(15.dp)
                 )
                 Spacer(modifier = Modifier.width(4.dp))
@@ -569,7 +558,7 @@ private fun CourseInfoSection(course: CourseDetail) {
                     text = "${course.studentCount} học viên",
                     fontFamily = EduMindFontFamily,
                     fontSize = 12.sp,
-                    color = Neutral600
+                    color = colors.onSurfaceVariant.copy(alpha = 0.9f)
                 )
             }
         }
@@ -588,7 +577,7 @@ private fun CourseInfoSection(course: CourseDetail) {
                 Icon(
                     imageVector = Icons.Default.Person,
                     contentDescription = null,
-                    tint = Neutral400,
+                    tint = colors.onSurfaceVariant.copy(alpha = 0.5f),
                     modifier = Modifier.size(15.dp)
                 )
                 Spacer(modifier = Modifier.width(4.dp))
@@ -596,14 +585,14 @@ private fun CourseInfoSection(course: CourseDetail) {
                     text = "Giảng viên: ",
                     fontFamily = EduMindFontFamily,
                     fontSize = 12.sp,
-                    color = Neutral600
+                    color = colors.onSurfaceVariant.copy(alpha = 0.9f)
                 )
                 Text(
                     text = course.instructor.name,
                     fontFamily = EduMindFontFamily,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = Neutral800,
+                    color = colors.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -613,7 +602,7 @@ private fun CourseInfoSection(course: CourseDetail) {
                 Icon(
                     imageVector = Icons.Default.AccessTime,
                     contentDescription = null,
-                    tint = Neutral400,
+                    tint = colors.onSurfaceVariant.copy(alpha = 0.5f),
                     modifier = Modifier.size(15.dp)
                 )
                 Spacer(modifier = Modifier.width(4.dp))
@@ -621,7 +610,7 @@ private fun CourseInfoSection(course: CourseDetail) {
                     text = "${course.totalHours} giờ học",
                     fontFamily = EduMindFontFamily,
                     fontSize = 12.sp,
-                    color = Neutral600
+                    color = colors.onSurfaceVariant.copy(alpha = 0.9f)
                 )
             }
         }
@@ -633,6 +622,9 @@ private fun CourseIntroTab(
     course: CourseDetail,
     onContinueLearning: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
+    val darkSurface = colors.surface.luminance() < colors.onSurface.luminance()
+    val completedColor = if (darkSurface) Success100 else Success700
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -644,8 +636,8 @@ private fun CourseIntroTab(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
-                    .background(Color.White)
-                    .border(1.dp, Neutral200.copy(alpha = 0.8f), RoundedCornerShape(16.dp))
+                    .background(colors.surface)
+                    .border(1.dp, colors.outlineVariant.copy(alpha = 0.8f), RoundedCornerShape(16.dp))
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -659,7 +651,7 @@ private fun CourseIntroTab(
                             modifier = Modifier
                                 .size(28.dp)
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(Color(0xFFEFF6FF)),
+                                .background(colors.primaryContainer),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -675,7 +667,7 @@ private fun CourseIntroTab(
                             fontFamily = EduMindFontFamily,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Neutral900
+                            color = colors.onSurface
                         )
                     }
 
@@ -685,7 +677,7 @@ private fun CourseIntroTab(
                         fontFamily = EduMindFontFamily,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (isCompleted) Success700 else Primary700
+                        color = if (isCompleted) completedColor else colors.primary
                     )
                 }
 
@@ -695,7 +687,7 @@ private fun CourseIntroTab(
                         .fillMaxWidth()
                         .height(8.dp)
                         .clip(RoundedCornerShape(4.dp))
-                        .background(if (isCompleted) Success100 else Neutral100)
+                        .background(if (isCompleted) Success100 else colors.surfaceVariant)
                 ) {
                     if (course.progressPercent > 0) {
                         Box(
@@ -719,7 +711,7 @@ private fun CourseIntroTab(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Success100.copy(alpha = 0.5f))
+                            .background(if (darkSurface) Success600.copy(alpha = 0.1f) else Success100.copy(alpha = 0.5f))
                             .border(1.dp, Success600.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
                             .clickable(onClick = onContinueLearning)
                             .padding(12.dp),
@@ -751,14 +743,14 @@ private fun CourseIntroTab(
                                     fontFamily = EduMindFontFamily,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = Success700
+                                    color = completedColor
                                 )
                                 Text(
                                     text = "Nhấn để ôn tập lại từ bài học đầu tiên",
                                     fontFamily = EduMindFontFamily,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = Neutral900,
+                                    color = colors.onSurface,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -768,7 +760,7 @@ private fun CourseIntroTab(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                             contentDescription = null,
-                            tint = Success700,
+                            tint = completedColor,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -777,8 +769,8 @@ private fun CourseIntroTab(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Primary50.copy(alpha = 0.6f))
-                            .border(1.dp, Primary100, RoundedCornerShape(12.dp))
+                            .background(colors.primaryContainer.copy(alpha = 0.5f))
+                            .border(1.dp, colors.primaryContainer, RoundedCornerShape(12.dp))
                             .clickable(onClick = onContinueLearning)
                             .padding(12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -808,14 +800,14 @@ private fun CourseIntroTab(
                                     text = "Đang học dở:",
                                     fontFamily = EduMindFontFamily,
                                     fontSize = 10.sp,
-                                    color = Neutral400
+                                    color = colors.onPrimaryContainer
                                 )
                                 Text(
                                     text = course.lastLessonTitle ?: "Bài 5: Vòng lặp For và While",
                                     fontFamily = EduMindFontFamily,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = Neutral900,
+                                    color = colors.onSurface,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -825,7 +817,7 @@ private fun CourseIntroTab(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                             contentDescription = null,
-                            tint = Primary700,
+                            tint = colors.primary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -836,8 +828,8 @@ private fun CourseIntroTab(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
-                    .background(Color.White)
-                    .border(1.dp, Neutral200.copy(alpha = 0.8f), RoundedCornerShape(16.dp))
+                    .background(colors.surface)
+                    .border(1.dp, colors.outlineVariant.copy(alpha = 0.8f), RoundedCornerShape(16.dp))
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -846,7 +838,7 @@ private fun CourseIntroTab(
                         modifier = Modifier
                             .size(28.dp)
                             .clip(RoundedCornerShape(8.dp))
-                            .background(Primary50),
+                            .background(colors.primaryContainer.copy(alpha = 0.5f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -862,14 +854,14 @@ private fun CourseIntroTab(
                         fontFamily = EduMindFontFamily,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Neutral900
+                        color = colors.onSurface
                     )
                 }
                 Text(
                     text = "Học viên được hỗ trợ bởi AI Trợ giảng tương tác theo ngữ cảnh bài giảng (hạn mức 50 câu hỏi/ngày và 10 lượt tóm tắt/ngày).",
                     fontFamily = EduMindFontFamily,
                     fontSize = 12.sp,
-                    color = Neutral600,
+                    color = colors.onSurfaceVariant.copy(alpha = 0.9f),
                     lineHeight = 18.sp
                 )
             }
@@ -879,8 +871,8 @@ private fun CourseIntroTab(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
-                .background(Color.White)
-                .border(1.dp, Neutral200.copy(alpha = 0.8f), RoundedCornerShape(16.dp))
+                .background(colors.surface)
+                .border(1.dp, colors.outlineVariant.copy(alpha = 0.8f), RoundedCornerShape(16.dp))
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -889,7 +881,7 @@ private fun CourseIntroTab(
                     modifier = Modifier
                         .size(28.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xFFEFF6FF)),
+                        .background(colors.primaryContainer),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -905,7 +897,7 @@ private fun CourseIntroTab(
                     fontFamily = EduMindFontFamily,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Neutral900
+                    color = colors.onSurface
                 )
             }
 
@@ -913,7 +905,7 @@ private fun CourseIntroTab(
                 text = course.description,
                 fontFamily = EduMindFontFamily,
                 fontSize = 12.sp,
-                color = Neutral600,
+                color = colors.onSurfaceVariant.copy(alpha = 0.9f),
                 lineHeight = 18.sp
             )
 
@@ -939,7 +931,7 @@ private fun CourseIntroTab(
                             text = "${course.totalHours} giờ video HD",
                             fontFamily = EduMindFontFamily,
                             fontSize = 11.sp,
-                            color = Neutral700
+                            color = colors.onSurfaceVariant
                         )
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -954,7 +946,7 @@ private fun CourseIntroTab(
                             text = "AI Trợ giảng 24/7",
                             fontFamily = EduMindFontFamily,
                             fontSize = 11.sp,
-                            color = Neutral700
+                            color = colors.onSurfaceVariant
                         )
                     }
                 }
@@ -975,7 +967,7 @@ private fun CourseIntroTab(
                             text = "24 bài giảng (4 chương)",
                             fontFamily = EduMindFontFamily,
                             fontSize = 11.sp,
-                            color = Neutral700
+                            color = colors.onSurfaceVariant
                         )
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -990,7 +982,7 @@ private fun CourseIntroTab(
                             text = "Dự án & Thực hành",
                             fontFamily = EduMindFontFamily,
                             fontSize = 11.sp,
-                            color = Neutral700
+                            color = colors.onSurfaceVariant
                         )
                     }
                 }
@@ -1000,7 +992,7 @@ private fun CourseIntroTab(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(1.dp)
-                    .background(Neutral100)
+                    .background(colors.surfaceVariant)
             )
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1009,7 +1001,7 @@ private fun CourseIntroTab(
                     fontFamily = EduMindFontFamily,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Neutral800
+                    color = colors.onSurface
                 )
                 course.learningObjectives.forEach { item ->
                     Row(
@@ -1029,7 +1021,7 @@ private fun CourseIntroTab(
                             text = item,
                             fontFamily = EduMindFontFamily,
                             fontSize = 12.sp,
-                            color = Neutral600,
+                            color = colors.onSurfaceVariant.copy(alpha = 0.9f),
                             lineHeight = 18.sp
                         )
                     }
@@ -1040,7 +1032,7 @@ private fun CourseIntroTab(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(1.dp)
-                    .background(Neutral100)
+                    .background(colors.surfaceVariant)
             )
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1049,7 +1041,7 @@ private fun CourseIntroTab(
                     fontFamily = EduMindFontFamily,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Neutral800
+                    color = colors.onSurface
                 )
                 course.requirements.forEach { item ->
                     Row(
@@ -1061,14 +1053,14 @@ private fun CourseIntroTab(
                                 .padding(top = 6.dp)
                                 .size(6.dp)
                                 .clip(CircleShape)
-                                .background(Neutral400)
+                                .background(colors.onSurfaceVariant.copy(alpha = 0.5f))
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
                             text = item,
                             fontFamily = EduMindFontFamily,
                             fontSize = 12.sp,
-                            color = Neutral600,
+                            color = colors.onSurfaceVariant.copy(alpha = 0.9f),
                             lineHeight = 18.sp
                         )
                     }
@@ -1080,8 +1072,8 @@ private fun CourseIntroTab(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
-                .background(Color.White)
-                .border(1.dp, Neutral200.copy(alpha = 0.8f), RoundedCornerShape(16.dp))
+                .background(colors.surface)
+                .border(1.dp, colors.outlineVariant.copy(alpha = 0.8f), RoundedCornerShape(16.dp))
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -1090,7 +1082,7 @@ private fun CourseIntroTab(
                     modifier = Modifier
                         .size(28.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(Primary50),
+                        .background(colors.primaryContainer.copy(alpha = 0.5f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -1106,7 +1098,7 @@ private fun CourseIntroTab(
                     fontFamily = EduMindFontFamily,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Neutral900
+                    color = colors.onSurface
                 )
             }
 
@@ -1122,7 +1114,7 @@ private fun CourseIntroTab(
                         modifier = Modifier
                             .fillMaxSize()
                             .clip(CircleShape)
-                            .background(Color.White),
+                            .background(colors.surface),
                         contentAlignment = Alignment.Center
                     ) {
                         val initials = remember(course.instructor.name) {
@@ -1135,7 +1127,7 @@ private fun CourseIntroTab(
                             fontFamily = EduMindFontFamily,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = Primary700
+                            color = colors.primary
                         )
                     }
                 }
@@ -1148,13 +1140,13 @@ private fun CourseIntroTab(
                         fontFamily = EduMindFontFamily,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Neutral900
+                        color = colors.onSurface
                     )
                     Text(
                         text = course.instructor.title.ifBlank { "Giảng viên chuyên môn" },
                         fontFamily = EduMindFontFamily,
                         fontSize = 11.sp,
-                        color = Neutral500
+                        color = colors.onSurfaceVariant.copy(alpha = 0.75f)
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
@@ -1171,7 +1163,7 @@ private fun CourseIntroTab(
                         },
                         fontFamily = EduMindFontFamily,
                         fontSize = 10.sp,
-                        color = Neutral400
+                        color = colors.onSurfaceVariant.copy(alpha = 0.5f)
                     )
                 }
             }
@@ -1181,7 +1173,7 @@ private fun CourseIntroTab(
                 var isExpanded by rememberSaveable { mutableStateOf(false) }
 
                 HorizontalDivider(
-                    color = Neutral200.copy(alpha = 0.6f),
+                    color = colors.outlineVariant.copy(alpha = 0.6f),
                     thickness = 1.dp
                 )
 
@@ -1196,7 +1188,7 @@ private fun CourseIntroTab(
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Normal,
                         lineHeight = 19.sp,
-                        color = Neutral600,
+                        color = colors.onSurfaceVariant.copy(alpha = 0.9f),
                         maxLines = if (isExpanded) Int.MAX_VALUE else 3,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1208,7 +1200,7 @@ private fun CourseIntroTab(
                             fontFamily = EduMindFontFamily,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = Primary700,
+                            color = colors.primary,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(4.dp))
                                 .clickable { isExpanded = !isExpanded }
@@ -1231,6 +1223,8 @@ private fun CourseSyllabusTab(
     onToggleExpandAll: () -> Unit,
     onLessonClick: (String, Boolean) -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
+    val darkSurface = colors.surface.luminance() < colors.onSurface.luminance()
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -1252,11 +1246,12 @@ private fun CourseSyllabusTab(
                                 Color(0xFFFAF5FF).copy(alpha = 0.85f),
                                 Color(0xFFFDF2F8).copy(alpha = 0.65f)
                             )
-                        )
+                        ),
+                        alpha = if (darkSurface) 0.1f else 1f
                     )
                     .border(
                         width = 1.dp,
-                        color = Primary200.copy(alpha = 0.8f),
+                        color = colors.primary.copy(alpha = 0.3f),
                         shape = RoundedCornerShape(16.dp)
                     )
                     .clickable {
@@ -1294,7 +1289,7 @@ private fun CourseSyllabusTab(
                                 fontFamily = EduMindFontFamily,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Neutral900,
+                                color = colors.onSurface,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -1303,7 +1298,7 @@ private fun CourseSyllabusTab(
                                 text = "Trải nghiệm chất lượng video & Trợ giảng AI",
                                 fontFamily = EduMindFontFamily,
                                 fontSize = 10.sp,
-                                color = Neutral500,
+                                color = colors.onSurfaceVariant.copy(alpha = 0.75f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -1313,8 +1308,8 @@ private fun CourseSyllabusTab(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
-                            .background(Color.White)
-                            .border(1.dp, Primary200, RoundedCornerShape(8.dp))
+                            .background(colors.surface)
+                            .border(1.dp, colors.primary.copy(alpha = 0.3f), RoundedCornerShape(8.dp))
                             .padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
                         Text(
@@ -1322,7 +1317,7 @@ private fun CourseSyllabusTab(
                             fontFamily = EduMindFontFamily,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Primary700
+                            color = colors.primary
                         )
                     }
                 }
@@ -1344,7 +1339,7 @@ private fun CourseSyllabusTab(
                 text = "$totalSections Chương • $totalLessons Bài giảng • $hoursText",
                 fontFamily = EduMindFontFamily,
                 fontSize = 12.sp,
-                color = Neutral500
+                color = colors.onSurfaceVariant.copy(alpha = 0.75f)
             )
 
             Text(
@@ -1352,7 +1347,7 @@ private fun CourseSyllabusTab(
                 fontFamily = EduMindFontFamily,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Primary700,
+                color = colors.primary,
                 modifier = Modifier.clickable(onClick = onToggleExpandAll)
             )
         }
@@ -1368,10 +1363,10 @@ private fun CourseSyllabusTab(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
-                    .background(Color.White)
+                    .background(colors.surface)
                     .border(
                         width = if (isCurrentChapter) 1.5.dp else 1.dp,
-                        color = if (isCurrentChapter) Primary200 else Neutral200,
+                        color = if (isCurrentChapter) colors.primary.copy(alpha = 0.3f) else colors.outlineVariant,
                         shape = RoundedCornerShape(16.dp)
                     )
             ) {
@@ -1379,7 +1374,7 @@ private fun CourseSyllabusTab(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(
-                            if (isCurrentChapter) Primary50.copy(alpha = 0.7f) else Neutral50
+                            if (isCurrentChapter) colors.primaryContainer.copy(alpha = 0.5f) else colors.surfaceVariant
                         )
                         .clickable {
                             if (isLockedChapter) {
@@ -1402,9 +1397,9 @@ private fun CourseSyllabusTab(
                                 .clip(CircleShape)
                                 .background(
                                     when {
-                                        isLockedChapter -> Neutral100
-                                        isCurrentChapter -> Primary100
-                                        else -> Neutral100
+                                        isLockedChapter -> colors.surfaceVariant
+                                        isCurrentChapter -> colors.primaryContainer
+                                        else -> colors.surfaceVariant
                                     }
                                 ),
                             contentAlignment = Alignment.Center
@@ -1413,9 +1408,9 @@ private fun CourseSyllabusTab(
                                 imageVector = if (isLockedChapter) Icons.Default.Lock else Icons.Default.VideoLibrary,
                                 contentDescription = null,
                                 tint = when {
-                                    isLockedChapter -> Neutral400
-                                    isCurrentChapter -> Primary700
-                                    else -> Neutral600
+                                    isLockedChapter -> colors.onSurfaceVariant.copy(alpha = 0.5f)
+                                    isCurrentChapter -> colors.onPrimaryContainer
+                                    else -> colors.onSurfaceVariant.copy(alpha = 0.9f)
                                 },
                                 modifier = Modifier.size(13.dp)
                             )
@@ -1428,7 +1423,7 @@ private fun CourseSyllabusTab(
                                 fontFamily = EduMindFontFamily,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (isCurrentChapter) Primary700 else Neutral900
+                                color = if (isCurrentChapter) colors.onPrimaryContainer else colors.onSurface
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
@@ -1442,9 +1437,9 @@ private fun CourseSyllabusTab(
                                 fontSize = 10.sp,
                                 fontWeight = if (isCompletedChapter || isCurrentChapter) FontWeight.Medium else FontWeight.Normal,
                                 color = when {
-                                    isCompletedChapter -> Success700
-                                    isCurrentChapter -> Primary700
-                                    else -> Neutral500
+                                    isCompletedChapter -> if (darkSurface) Success100 else Success700
+                                    isCurrentChapter -> colors.onPrimaryContainer
+                                    else -> colors.onSurfaceVariant.copy(alpha = 0.75f)
                                 }
                             )
                         }
@@ -1454,7 +1449,7 @@ private fun CourseSyllabusTab(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(4.dp))
-                                .background(Neutral100)
+                                .background(colors.surfaceVariant)
                                 .padding(horizontal = 8.dp, vertical = 3.dp)
                         ) {
                             Text(
@@ -1462,14 +1457,14 @@ private fun CourseSyllabusTab(
                                 fontFamily = EduMindFontFamily,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = Neutral400
+                                color = colors.onSurfaceVariant.copy(alpha = 0.5f)
                             )
                         }
                     } else {
                         Icon(
                             imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
                             contentDescription = null,
-                            tint = if (isCurrentChapter) Primary700 else Neutral500,
+                            tint = if (isCurrentChapter) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.75f),
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -1479,7 +1474,7 @@ private fun CourseSyllabusTab(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(Color.White)
+                            .background(colors.surface)
                     ) {
                         section.lessons.forEachIndexed { lessonIndex, lesson ->
                             val isCompleted = lesson.isCompleted
@@ -1492,9 +1487,9 @@ private fun CourseSyllabusTab(
                                     .fillMaxWidth()
                                     .background(
                                         when {
-                                            isFreeTrial -> Primary50.copy(alpha = 0.5f)
-                                            isCurrent -> Primary50.copy(alpha = 0.7f)
-                                            else -> Color.White
+                                            isFreeTrial -> colors.primaryContainer.copy(alpha = 0.5f)
+                                            isCurrent -> colors.primaryContainer.copy(alpha = 0.5f)
+                                            else -> colors.surface
                                         }
                                     )
                                     .then(
@@ -1590,13 +1585,13 @@ private fun CourseSyllabusTab(
                                                     modifier = Modifier
                                                         .size(24.dp)
                                                         .clip(CircleShape)
-                                                        .background(Neutral100),
+                                                        .background(colors.surfaceVariant),
                                                     contentAlignment = Alignment.Center
                                                 ) {
                                                     Icon(
                                                         imageVector = Icons.Default.PlayArrow,
                                                         contentDescription = null,
-                                                        tint = Neutral500,
+                                                        tint = colors.onSurfaceVariant.copy(alpha = 0.75f),
                                                         modifier = Modifier.size(11.dp)
                                                     )
                                                 }
@@ -1611,13 +1606,13 @@ private fun CourseSyllabusTab(
                                                     modifier = Modifier
                                                         .size(24.dp)
                                                         .clip(CircleShape)
-                                                        .background(Neutral100),
+                                                        .background(colors.surfaceVariant),
                                                     contentAlignment = Alignment.Center
                                                 ) {
                                                     Icon(
                                                         imageVector = Icons.Default.Lock,
                                                         contentDescription = null,
-                                                        tint = Neutral400,
+                                                        tint = colors.onSurfaceVariant.copy(alpha = 0.5f),
                                                         modifier = Modifier.size(12.dp)
                                                     )
                                                 }
@@ -1634,10 +1629,10 @@ private fun CourseSyllabusTab(
                                             fontSize = 12.sp,
                                             fontWeight = if (isFreeTrial || isCurrent) FontWeight.Bold else FontWeight.Medium,
                                             color = when {
-                                                isCurrent -> Color(0xFF2E1065)
-                                                isFreeTrial -> Neutral900
-                                                isUnlocked -> Neutral900
-                                                else -> Neutral500
+                                                isCurrent -> colors.onPrimaryContainer
+                                                isFreeTrial -> colors.onSurface
+                                                isUnlocked -> colors.onSurface
+                                                else -> colors.onSurfaceVariant.copy(alpha = 0.75f)
                                             },
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
@@ -1652,14 +1647,14 @@ private fun CourseSyllabusTab(
                                                 fontFamily = EduMindFontFamily,
                                                 fontSize = 10.sp,
                                                 fontWeight = if (isCurrent) FontWeight.Medium else FontWeight.Normal,
-                                                color = if (isCurrent) Primary700 else Neutral400
+                                                color = if (isCurrent || isFreeTrial) colors.onPrimaryContainer else colors.onSurfaceVariant.copy(alpha = 0.5f)
                                             )
                                             if (isFreeTrial) {
                                                 Spacer(modifier = Modifier.width(6.dp))
                                                 Box(
                                                     modifier = Modifier
                                                         .clip(RoundedCornerShape(4.dp))
-                                                        .background(Color(0xFFEDE9FE))
+                                                        .background(colors.primaryContainer)
                                                         .padding(horizontal = 6.dp, vertical = 2.dp)
                                                 ) {
                                                     Text(
@@ -1667,7 +1662,7 @@ private fun CourseSyllabusTab(
                                                         fontFamily = EduMindFontFamily,
                                                         fontSize = 9.sp,
                                                         fontWeight = FontWeight.Bold,
-                                                        color = Color(0xFF6D28D9)
+                                                        color = colors.onPrimaryContainer
                                                     )
                                                 }
                                             }
@@ -1729,7 +1724,7 @@ private fun CourseSyllabusTab(
                                             Icon(
                                                 imageVector = if (lesson.type == LessonType.QUIZ) Icons.Outlined.CheckCircle else Icons.Outlined.Lock,
                                                 contentDescription = null,
-                                                tint = if (lesson.type == LessonType.QUIZ) Neutral400 else Neutral300,
+                                                tint = if (lesson.type == LessonType.QUIZ) colors.onSurfaceVariant.copy(alpha = 0.5f) else colors.outline,
                                                 modifier = Modifier.size(20.dp)
                                             )
                                         }
@@ -1742,7 +1737,7 @@ private fun CourseSyllabusTab(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(1.dp)
-                                        .background(Neutral100)
+                                        .background(colors.surfaceVariant)
                                 )
                             }
                         }
@@ -1758,6 +1753,8 @@ private fun CourseReviewsTab(
     course: CourseDetail,
     onWriteReviewClick: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
+    val darkSurface = colors.surface.luminance() < colors.onSurface.luminance()
     var selectedFilterTag by remember { mutableStateOf("Tất cả (${course.reviewCount})") }
 
     Column(
@@ -1770,8 +1767,8 @@ private fun CourseReviewsTab(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
-                .background(Color.White)
-                .border(1.dp, Neutral200.copy(alpha = 0.8f), RoundedCornerShape(16.dp))
+                .background(colors.surface)
+                .border(1.dp, colors.outlineVariant.copy(alpha = 0.8f), RoundedCornerShape(16.dp))
                 .padding(16.dp)
         ) {
             Row(
@@ -1787,7 +1784,7 @@ private fun CourseReviewsTab(
                         fontFamily = FontFamily.Monospace,
                         fontSize = 36.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = Neutral950
+                        color = colors.onSurface
                     )
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -1806,7 +1803,7 @@ private fun CourseReviewsTab(
                         text = "${course.reviewCount} đánh giá",
                         fontFamily = EduMindFontFamily,
                         fontSize = 10.sp,
-                        color = Neutral500
+                        color = colors.onSurfaceVariant.copy(alpha = 0.75f)
                     )
                 }
 
@@ -1814,7 +1811,7 @@ private fun CourseReviewsTab(
                     modifier = Modifier
                         .width(1.dp)
                         .height(72.dp)
-                        .background(Neutral200)
+                        .background(colors.outlineVariant)
                 )
 
                 Spacer(modifier = Modifier.width(16.dp))
@@ -1840,9 +1837,10 @@ private fun CourseReviewsTab(
                     .background(
                         Brush.horizontalGradient(
                             listOf(Color(0xFFEFF6FF), Color(0xFFFAF5FF), Color(0xFFFDF2F8))
-                        )
+                        ),
+                        alpha = if (darkSurface) 0.1f else 1f
                     )
-                    .border(1.dp, Primary200.copy(alpha = 0.8f), RoundedCornerShape(16.dp))
+                    .border(1.dp, colors.primary.copy(alpha = 0.3f), RoundedCornerShape(16.dp))
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -1876,7 +1874,7 @@ private fun CourseReviewsTab(
                                 fontFamily = EduMindFontFamily,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Neutral950
+                                color = colors.onSurface
                             )
                             Row(
                                 modifier = Modifier
@@ -1907,7 +1905,7 @@ private fun CourseReviewsTab(
                             text = "Đủ điều kiện gửi nhận xét (≥20% tiến độ)",
                             fontFamily = EduMindFontFamily,
                             fontSize = 10.sp,
-                            color = Neutral500
+                            color = colors.onSurfaceVariant.copy(alpha = 0.75f)
                         )
                     }
                 }
@@ -1947,15 +1945,15 @@ private fun CourseReviewsTab(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
-                    .background(Neutral100)
-                    .border(1.dp, Neutral200, RoundedCornerShape(16.dp))
+                    .background(colors.surfaceVariant)
+                    .border(1.dp, colors.outlineVariant, RoundedCornerShape(16.dp))
                     .padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
                     imageVector = Icons.Default.Lock,
                     contentDescription = null,
-                    tint = Neutral400,
+                    tint = colors.onSurfaceVariant.copy(alpha = 0.5f),
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
@@ -1963,7 +1961,7 @@ private fun CourseReviewsTab(
                     text = "Chỉ học viên đã mua khóa học và hoàn thành từ 20% bài giảng mới có thể gửi nhận xét.",
                     fontFamily = EduMindFontFamily,
                     fontSize = 11.sp,
-                    color = Neutral600,
+                    color = colors.onSurfaceVariant.copy(alpha = 0.9f),
                     lineHeight = 16.sp
                 )
             }
@@ -1986,10 +1984,10 @@ private fun CourseReviewsTab(
                                 Modifier.background(NebulaBrush)
                             } else {
                                 Modifier
-                                    .background(Color.White)
+                                    .background(colors.surface)
                                     .border(
                                         width = 1.dp,
-                                        color = Neutral200,
+                                        color = colors.outlineVariant,
                                         shape = RoundedCornerShape(16.dp)
                                     )
                             }
@@ -2002,7 +2000,7 @@ private fun CourseReviewsTab(
                         fontFamily = EduMindFontFamily,
                         fontSize = 12.sp,
                         fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                        color = if (isSelected) Color.White else Neutral600
+                        color = if (isSelected) Color.White else colors.onSurfaceVariant.copy(alpha = 0.9f)
                     )
                 }
             }
@@ -2040,6 +2038,7 @@ private fun RatingDistributionBar(
     percent: Int,
     percentText: String
 ) {
+    val colors = MaterialTheme.colorScheme
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
@@ -2048,7 +2047,7 @@ private fun RatingDistributionBar(
             text = star,
             fontFamily = EduMindFontFamily,
             fontSize = 10.sp,
-            color = Neutral500,
+            color = colors.onSurfaceVariant.copy(alpha = 0.75f),
             modifier = Modifier.width(12.dp)
         )
         Spacer(modifier = Modifier.width(6.dp))
@@ -2057,7 +2056,7 @@ private fun RatingDistributionBar(
                 .weight(1f)
                 .height(6.dp)
                 .clip(RoundedCornerShape(3.dp))
-                .background(Neutral200)
+                .background(colors.outlineVariant)
         ) {
             Box(
                 modifier = Modifier
@@ -2072,7 +2071,7 @@ private fun RatingDistributionBar(
             text = percentText,
             fontFamily = EduMindFontFamily,
             fontSize = 10.sp,
-            color = Neutral400,
+            color = colors.onSurfaceVariant.copy(alpha = 0.5f),
             modifier = Modifier.width(28.dp),
             textAlign = TextAlign.End
         )
@@ -2087,12 +2086,13 @@ private fun ReviewCardItem(
     rating: Int,
     content: String
 ) {
+    val colors = MaterialTheme.colorScheme
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(Color.White)
-            .border(1.dp, Neutral200.copy(alpha = 0.8f), RoundedCornerShape(16.dp))
+            .background(colors.surface)
+            .border(1.dp, colors.outlineVariant.copy(alpha = 0.8f), RoundedCornerShape(16.dp))
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -2106,7 +2106,7 @@ private fun ReviewCardItem(
                     modifier = Modifier
                         .size(32.dp)
                         .clip(CircleShape)
-                        .background(Primary100),
+                        .background(colors.primaryContainer),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -2114,7 +2114,7 @@ private fun ReviewCardItem(
                         fontFamily = EduMindFontFamily,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Primary700
+                        color = colors.onPrimaryContainer
                     )
                 }
                 Spacer(modifier = Modifier.width(10.dp))
@@ -2124,13 +2124,13 @@ private fun ReviewCardItem(
                         fontFamily = EduMindFontFamily,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = Neutral900
+                        color = colors.onSurface
                     )
                     Text(
                         text = time,
                         fontFamily = EduMindFontFamily,
                         fontSize = 10.sp,
-                        color = Neutral400
+                        color = colors.onSurfaceVariant.copy(alpha = 0.5f)
                     )
                 }
             }
@@ -2151,7 +2151,7 @@ private fun ReviewCardItem(
             text = content,
             fontFamily = EduMindFontFamily,
             fontSize = 12.sp,
-            color = Neutral700,
+            color = colors.onSurfaceVariant,
             lineHeight = 18.sp
         )
     }
@@ -2166,6 +2166,7 @@ private fun CourseStickyCtaBar(
     onContinueClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
     if (course.isEnrolled) {
         val isCompleted = course.progressPercent >= 100
         val lessonShortName = remember(course.lastLessonTitle) {
@@ -2177,8 +2178,8 @@ private fun CourseStickyCtaBar(
         Box(
             modifier = modifier
                 .fillMaxWidth()
-                .background(Color.White)
-                .border(width = 1.dp, color = Neutral200)
+                .background(colors.surface)
+                .border(width = 1.dp, color = colors.outlineVariant)
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
@@ -2223,8 +2224,8 @@ private fun CourseStickyCtaBar(
         Row(
             modifier = modifier
                 .fillMaxWidth()
-                .background(Color.White)
-                .border(width = 1.dp, color = Neutral200)
+                .background(colors.surface)
+                .border(width = 1.dp, color = colors.outlineVariant)
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.SpaceBetween,

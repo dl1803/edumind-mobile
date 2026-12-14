@@ -29,6 +29,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -65,16 +66,6 @@ import com.edumind.app.ui.common.SkeletonBox
 import com.edumind.app.ui.theme.EduMindFontFamily
 import com.edumind.app.ui.theme.EduMindTheme
 import com.edumind.app.ui.theme.Error500
-import com.edumind.app.ui.theme.Neutral100
-import com.edumind.app.ui.theme.Neutral200
-import com.edumind.app.ui.theme.Neutral50
-import com.edumind.app.ui.theme.Neutral500
-import com.edumind.app.ui.theme.Neutral600
-import com.edumind.app.ui.theme.Neutral700
-import com.edumind.app.ui.theme.Neutral900
-import com.edumind.app.ui.theme.Primary100
-import com.edumind.app.ui.theme.Primary200
-import com.edumind.app.ui.theme.Primary700
 import com.edumind.app.ui.theme.Success600
 import com.edumind.app.util.NotificationDayGroup
 import com.edumind.app.util.NotificationTimeFormatter
@@ -117,17 +108,18 @@ fun NotificationContent(
     onLoadMore: () -> Unit = {},
     onItemClick: (AppNotification) -> Unit = {}
 ) {
+    val colors = MaterialTheme.colorScheme
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.White)
+            .background(colors.surface)
             .navigationBarsPadding()
     ) {
         NotificationTopBar(
             unreadCount = state.unreadCount,
             onBackClick = onBackClick
         )
-        HorizontalDivider(thickness = 1.dp, color = Neutral100)
+        HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant)
 
         Box(
             modifier = Modifier
@@ -161,6 +153,7 @@ private fun NotificationTopBar(
     unreadCount: Int,
     onBackClick: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -173,7 +166,7 @@ private fun NotificationTopBar(
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                 contentDescription = "Quay lại",
-                tint = Neutral700
+                tint = colors.onSurfaceVariant
             )
         }
         Text(
@@ -182,7 +175,7 @@ private fun NotificationTopBar(
             fontWeight = FontWeight.SemiBold,
             fontSize = 18.sp,
             lineHeight = 24.sp,
-            color = Neutral900
+            color = colors.onSurface
         )
         if (unreadCount > 0) {
             Spacer(modifier = Modifier.width(8.dp))
@@ -213,6 +206,7 @@ private fun NotificationEmptyState(
     modifier: Modifier = Modifier,
     actionLabel: String = "Quay lại Trang chủ"
 ) {
+    val colors = MaterialTheme.colorScheme
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -225,14 +219,14 @@ private fun NotificationEmptyState(
                 modifier = Modifier
                     .fillMaxSize()
                     .clip(CircleShape)
-                    .background(Primary100.copy(alpha = 0.7f))
-                    .border(1.dp, Primary200, CircleShape),
+                    .background(colors.primaryContainer.copy(alpha = 0.7f))
+                    .border(1.dp, colors.primary.copy(alpha = 0.3f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Notifications,
                     contentDescription = null,
-                    tint = Primary700,
+                    tint = colors.primary,
                     modifier = Modifier.size(60.dp)
                 )
             }
@@ -242,7 +236,7 @@ private fun NotificationEmptyState(
                     .size(32.dp)
                     .clip(CircleShape)
                     .background(Success600)
-                    .border(2.dp, Color.White, CircleShape),
+                    .border(2.dp, colors.surface, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -260,7 +254,7 @@ private fun NotificationEmptyState(
             fontSize = 16.sp,
             lineHeight = 22.sp,
             fontWeight = FontWeight.Bold,
-            color = Neutral900,
+            color = colors.onSurface,
             textAlign = TextAlign.Center
         )
         Spacer(modifier = Modifier.height(8.dp))
@@ -269,7 +263,7 @@ private fun NotificationEmptyState(
             fontFamily = EduMindFontFamily,
             fontSize = 12.sp,
             lineHeight = 16.sp,
-            color = Neutral500,
+            color = colors.onSurfaceVariant.copy(alpha = 0.75f),
             textAlign = TextAlign.Center,
             modifier = Modifier.widthIn(max = 280.dp)
         )
@@ -280,7 +274,7 @@ private fun NotificationEmptyState(
                 .widthIn(max = 280.dp)
                 .height(44.dp)
                 .clip(RoundedCornerShape(12.dp))
-                .background(Primary700)
+                .background(colors.primary)
                 .clickable(role = Role.Button, onClick = onBackClick),
             contentAlignment = Alignment.Center
         ) {
@@ -315,6 +309,7 @@ private fun NotificationList(
     onLoadMore: () -> Unit,
     onItemClick: (AppNotification) -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     val listState = rememberLazyListState()
     val pullRefreshState = rememberPullToRefreshState()
     val nowMillis = remember(state.items) { System.currentTimeMillis() }
@@ -367,7 +362,7 @@ private fun NotificationList(
                             nowMillis = nowMillis,
                             onClick = { onItemClick(notification) }
                         )
-                        HorizontalDivider(thickness = 1.dp, color = Neutral100)
+                        HorizontalDivider(thickness = 1.dp, color = colors.outlineVariant)
                     }
                 }
             }
@@ -381,7 +376,7 @@ private fun NotificationList(
                     ) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(24.dp),
-                            color = Primary700,
+                            color = colors.primary,
                             strokeWidth = 2.dp
                         )
                     }
@@ -400,17 +395,18 @@ private fun NotificationList(
 
 @Composable
 private fun NotificationGroupHeader(label: String) {
+    val colors = MaterialTheme.colorScheme
     Text(
         text = label,
         modifier = Modifier
             .fillMaxWidth()
-            .background(Neutral50)
+            .background(colors.surfaceVariant)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         fontFamily = EduMindFontFamily,
         fontSize = 12.sp,
         lineHeight = 16.sp,
         fontWeight = FontWeight.SemiBold,
-        color = Neutral500
+        color = colors.onSurfaceVariant.copy(alpha = 0.75f)
     )
 }
 

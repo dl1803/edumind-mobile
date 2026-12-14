@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -61,6 +62,7 @@ fun ProfileScreen(
     onLogoutSuccess: () -> Unit = {},
     viewModel: ProfileViewModel = hiltViewModel()
 ) {
+    val colors = MaterialTheme.colorScheme
     val uiState by viewModel.uiState.collectAsState()
     var showLogoutDialog by remember { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -86,7 +88,7 @@ fun ProfileScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(BgCanvasMobile)
+            .background(colors.background)
     ) {
         Crossfade(
             targetState = uiState,
@@ -128,7 +130,7 @@ fun ProfileScreen(
             ) {
                 Card(
                     shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    colors = CardDefaults.cardColors(containerColor = colors.surface),
                     elevation = CardDefaults.cardElevation(defaultElevation = 10.dp),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -164,7 +166,7 @@ fun ProfileScreen(
                             fontFamily = EduMindFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp,
-                            color = Neutral950,
+                            color = colors.onSurface,
                             textAlign = TextAlign.Center
                         )
 
@@ -176,7 +178,7 @@ fun ProfileScreen(
                             fontFamily = EduMindFontFamily,
                             fontSize = 13.sp,
                             lineHeight = 19.sp,
-                            color = Neutral500,
+                            color = colors.onSurfaceVariant.copy(alpha = 0.75f),
                             textAlign = TextAlign.Center,
                             modifier = Modifier.padding(horizontal = 8.dp)
                         )
@@ -231,8 +233,8 @@ fun ProfileScreen(
                                     .height(48.dp),
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = Neutral100,
-                                    contentColor = Neutral700
+                                    containerColor = colors.surfaceVariant,
+                                    contentColor = colors.onSurfaceVariant
                                 ),
                                 elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
                             ) {
@@ -262,10 +264,11 @@ private fun ProfileContent(
     onSettingsClick: () -> Unit,
     onLogoutClick: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.White)
+            .background(colors.surface)
             .verticalScroll(rememberScrollState())
     ) {
         // Lớp nền tím chủ đạo loang mờ ảo lan từ đỉnh xuống gần giữa bảng menu chức năng (~480dp)
@@ -279,9 +282,10 @@ private fun ProfileContent(
                             0.0f to Color(0xFFEDE9FE),       // Tím pastel thương hiệu (#EDE9FE) ở đỉnh
                             0.28f to Color(0xFFF3E8FF),      // Lan tỏa quanh avatar
                             0.60f to Color(0xFFFAF5FF),      // Loang mờ xuống nửa trên bảng menu chức năng
-                            1.0f to Color.White              // Hòa tan hoàn toàn ở gần giữa bảng menu
+                            1.0f to colors.surface              // Hòa tan hoàn toàn ở gần giữa bảng menu
                         )
-                    )
+                    ),
+                    alpha = if (colors.surface.luminance() < colors.onSurface.luminance()) 0.1f else 1f
                 )
         )
 
@@ -371,7 +375,7 @@ private fun ProfileContent(
                         .background(NebulaBrush, shape = CircleShape)
                         .padding(3.dp)
                         .clip(CircleShape)
-                        .background(Color.White),
+                        .background(colors.surface),
                     contentAlignment = Alignment.Center
                 ) {
                     if (!user.avatarUrl.isNullOrBlank()) {
@@ -389,7 +393,7 @@ private fun ProfileContent(
                             fontFamily = EduMindFontFamily,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 28.sp,
-                            color = Primary700
+                            color = colors.primary
                         )
                     }
                 }
@@ -402,7 +406,7 @@ private fun ProfileContent(
                     fontFamily = EduMindFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
-                    color = Neutral900
+                    color = colors.onSurface
                 )
 
                 // Email
@@ -410,7 +414,7 @@ private fun ProfileContent(
                     text = user.email,
                     fontFamily = EduMindFontFamily,
                     fontSize = 12.sp,
-                    color = Neutral500
+                    color = colors.onSurfaceVariant.copy(alpha = 0.75f)
                 )
 
                 // Role badge & Join date
@@ -422,8 +426,8 @@ private fun ProfileContent(
                 ) {
                     Box(
                         modifier = Modifier
-                            .background(Color(0xFFEDE9FE), RoundedCornerShape(12.dp))
-                            .border(1.dp, Color(0xFFDDD6FE), RoundedCornerShape(12.dp))
+                            .background(colors.primaryContainer, RoundedCornerShape(12.dp))
+                            .border(1.dp, colors.primary.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
                             .padding(horizontal = 8.dp, vertical = 2.dp)
                     ) {
                         Text(
@@ -431,15 +435,15 @@ private fun ProfileContent(
                             fontFamily = EduMindFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 11.sp,
-                            color = Primary700
+                            color = colors.onPrimaryContainer
                         )
                     }
 
                     joinDateText?.let { text ->
                         Box(
                             modifier = Modifier
-                                .background(Color.White, RoundedCornerShape(12.dp))
-                                .border(1.dp, Color(0xFFE5E5E5), RoundedCornerShape(12.dp))
+                                .background(colors.surface, RoundedCornerShape(12.dp))
+                                .border(1.dp, colors.outlineVariant, RoundedCornerShape(12.dp))
                                 .padding(horizontal = 8.dp, vertical = 2.dp)
                         ) {
                             Text(
@@ -447,7 +451,7 @@ private fun ProfileContent(
                                 fontFamily = EduMindFontFamily,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 11.sp,
-                                color = Neutral600
+                                color = colors.onSurfaceVariant.copy(alpha = 0.9f)
                             )
                         }
                     }
@@ -462,7 +466,7 @@ private fun ProfileContent(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp),
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
+                colors = CardDefaults.cardColors(containerColor = colors.surface),
                 border = CardDefaults.outlinedCardBorder()
             ) {
                 Column {
@@ -470,12 +474,12 @@ private fun ProfileContent(
                         title = "Chỉnh sửa hồ sơ",
                         subtitle = "Họ và tên, ảnh đại diện",
                         icon = Icons.Outlined.Edit,
-                        iconBg = Color(0xFFFAF5FF),
-                        iconTint = Primary700,
+                        iconBg = colors.primaryContainer.copy(alpha = 0.5f),
+                        iconTint = colors.primary,
                         onClick = onEditProfileClick
                     )
 
-                    HorizontalDivider(color = Color(0xFFF5F5F5))
+                    HorizontalDivider(color = colors.surfaceVariant)
 
                     ProfileMenuItem(
                         title = "Đổi mật khẩu",
@@ -486,7 +490,7 @@ private fun ProfileContent(
                         onClick = onChangePasswordClick
                     )
 
-                    HorizontalDivider(color = Color(0xFFF5F5F5))
+                    HorizontalDivider(color = colors.surfaceVariant)
 
                     ProfileMenuItem(
                         title = "Lịch sử thanh toán",
@@ -497,7 +501,7 @@ private fun ProfileContent(
                         onClick = onPaymentHistoryClick
                     )
 
-                    HorizontalDivider(color = Color(0xFFF5F5F5))
+                    HorizontalDivider(color = colors.surfaceVariant)
 
                     ProfileMenuItem(
                         title = "Thông báo",
@@ -509,18 +513,18 @@ private fun ProfileContent(
                         onClick = onNotificationsClick
                     )
 
-                    HorizontalDivider(color = Color(0xFFF5F5F5))
+                    HorizontalDivider(color = colors.surfaceVariant)
 
                     ProfileMenuItem(
                         title = "Cài đặt",
                         subtitle = "Chế độ tối, chất lượng video, lưu trữ",
                         icon = Icons.Outlined.Settings,
-                        iconBg = Color(0xFFF5F5F5),
-                        iconTint = Neutral700,
+                        iconBg = colors.surfaceVariant,
+                        iconTint = colors.onSurfaceVariant,
                         onClick = onSettingsClick
                     )
 
-                    HorizontalDivider(color = Color(0xFFF5F5F5))
+                    HorizontalDivider(color = colors.surfaceVariant)
 
                     ProfileMenuItem(
                         title = "Đăng xuất",
@@ -541,7 +545,7 @@ private fun ProfileContent(
                 text = "EduMind v1.0.0",
                 fontFamily = EduMindFontFamily,
                 fontSize = 11.sp,
-                color = Neutral400,
+                color = colors.onSurfaceVariant.copy(alpha = 0.5f),
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -558,10 +562,11 @@ private fun ProfileMenuItem(
     icon: ImageVector,
     iconBg: Color,
     iconTint: Color,
-    titleColor: Color = Neutral900,
+    titleColor: Color = MaterialTheme.colorScheme.onSurface,
     badgeText: String? = null,
     onClick: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -602,7 +607,7 @@ private fun ProfileMenuItem(
                     text = subtitle,
                     fontFamily = EduMindFontFamily,
                     fontSize = 11.sp,
-                    color = Neutral400
+                    color = colors.onSurfaceVariant.copy(alpha = 0.75f)
                 )
             }
         }
@@ -630,7 +635,7 @@ private fun ProfileMenuItem(
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
                 contentDescription = null,
-                tint = Neutral400,
+                tint = colors.onSurfaceVariant.copy(alpha = 0.5f),
                 modifier = Modifier.size(12.dp)
             )
         }
@@ -639,10 +644,11 @@ private fun ProfileMenuItem(
 
 @Composable
 private fun ProfileLoadingSkeleton() {
+    val colors = MaterialTheme.colorScheme
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.White)
+            .background(colors.surface)
     ) {
         // Lớp nền tím pastel chuyển sắc đồng bộ màn hình thật
         Box(
@@ -655,9 +661,10 @@ private fun ProfileLoadingSkeleton() {
                             0.0f to Color(0xFFEDE9FE),
                             0.28f to Color(0xFFF3E8FF),
                             0.60f to Color(0xFFFAF5FF),
-                            1.0f to Color.White
+                            1.0f to colors.surface
                         )
-                    )
+                    ),
+                    alpha = if (colors.surface.luminance() < colors.onSurface.luminance()) 0.1f else 1f
                 )
         )
 
@@ -707,7 +714,7 @@ private fun ProfileLoadingSkeleton() {
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp),
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
+                colors = CardDefaults.cardColors(containerColor = colors.surface),
                 border = CardDefaults.outlinedCardBorder()
             ) {
                 Column(
@@ -738,7 +745,7 @@ private fun ProfileLoadingSkeleton() {
                             SkeletonBox(modifier = Modifier.size(12.dp), shape = RoundedCornerShape(2.dp))
                         }
                         if (index < 5) {
-                            HorizontalDivider(color = Color(0xFFF5F5F5))
+                            HorizontalDivider(color = colors.surfaceVariant)
                         }
                     }
                 }

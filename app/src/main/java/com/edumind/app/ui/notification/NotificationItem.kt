@@ -18,6 +18,7 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.School
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,14 +39,8 @@ import com.edumind.app.data.model.response.NotificationType
 import com.edumind.app.ui.theme.EduMindFontFamily
 import com.edumind.app.ui.theme.Info100
 import com.edumind.app.ui.theme.Info600
-import com.edumind.app.ui.theme.Neutral500
-import com.edumind.app.ui.theme.Neutral600
-import com.edumind.app.ui.theme.Neutral700
-import com.edumind.app.ui.theme.Neutral950
 import com.edumind.app.ui.theme.Primary100
-import com.edumind.app.ui.theme.Primary50
 import com.edumind.app.ui.theme.Primary500
-import com.edumind.app.ui.theme.Primary700
 import com.edumind.app.ui.theme.Success100
 import com.edumind.app.ui.theme.Success600
 import com.edumind.app.ui.theme.Warning100
@@ -72,13 +67,14 @@ fun NotificationItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = MaterialTheme.colorScheme
     val style = notification.type.toIconStyle()
     val isUnread = !notification.isRead
 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(if (isUnread) Primary50 else Color.White)
+            .background(if (isUnread) colors.primaryContainer.copy(alpha = 0.5f) else colors.surface)
             .semantics(mergeDescendants = true) {
                 stateDescription = if (isUnread) "Chưa đọc" else "Đã đọc"
             }
@@ -117,7 +113,7 @@ fun NotificationItem(
                     fontSize = 14.sp,
                     lineHeight = 20.sp,
                     fontWeight = if (isUnread) FontWeight.Bold else FontWeight.Medium,
-                    color = if (isUnread) Neutral950 else Neutral700,
+                    color = if (isUnread) colors.onSurface else colors.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -127,7 +123,7 @@ fun NotificationItem(
                             .padding(top = 4.dp)
                             .size(8.dp)
                             .clip(CircleShape)
-                            .background(Primary700)
+                            .background(colors.primary)
                     )
                 }
             }
@@ -136,7 +132,7 @@ fun NotificationItem(
                 fontFamily = EduMindFontFamily,
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
-                color = if (isUnread) Neutral600 else Neutral500,
+                color = if (isUnread) colors.onSurfaceVariant.copy(alpha = 0.9f) else colors.onSurfaceVariant.copy(alpha = 0.75f),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
@@ -146,7 +142,7 @@ fun NotificationItem(
                 fontFamily = EduMindFontFamily,
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
-                color = Neutral500
+                color = colors.onSurfaceVariant.copy(alpha = 0.75f)
             )
         }
     }
