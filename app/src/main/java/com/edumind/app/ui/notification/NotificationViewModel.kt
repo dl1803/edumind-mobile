@@ -2,6 +2,7 @@ package com.edumind.app.ui.notification
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.edumind.app.data.model.response.AppNotification
 import com.edumind.app.repository.NotificationRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -29,17 +30,23 @@ class NotificationViewModel @Inject constructor(
 
     init {
         observeUnreadCount()
-        loadFirstPage(isRefresh = false)
+        loadPages(isRefresh = false)
     }
 
-    fun retry() = loadFirstPage(isRefresh = false)
+    fun retry() = loadPages(isRefresh = false)
 
-    fun refresh() = loadFirstPage(isRefresh = true)
+    fun refresh() = loadPages(isRefresh = true)
+
+    fun onForeground() {
+        val state = _uiState.value
+        if (state.isLoading || state.isRefreshing) return
+        loadPages(isRefresh = state.items.isNotEmpty(), throughPage = maxOf(FIRST_PAGE, nextPage - 1))
+    }
 
     fun loadMore() {
         val state = _uiState.value
         if (state.isLoading || state.isRefreshing || state.isLoadingMore || !state.hasMore) return
-        _uiState.update { it.copy(isLoadingMore = true) }
+        _uiState.update { it.copy(isLoadingMore = true, loadMoreFailed = false) }
         loadJob = viewModelScope.launch {
             repository.getNotifications(page = nextPage, pageSize = PAGE_SIZE).fold(
                 onSuccess = { page ->
@@ -53,7 +60,7 @@ class NotificationViewModel @Inject constructor(
                         )
                     }
                 },
-                onFailure = { _uiState.update { it.copy(isLoadingMore = false) } }
+                onFailure = { _uiState.update { it.copy(isLoadingMore = false, loadMoreFailed = true) } }
             )
         }
     }
@@ -75,40 +82,44 @@ class NotificationViewModel @Inject constructor(
         }
     }
 
-    private fun loadFirstPage(isRefresh: Boolean) {
+    private fun loadPages(isRefresh: Boolean, throughPage: Int = FIRST_PAGE) {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             _uiState.update {
-                if (isRefresh) it.copy(isRefreshing = true, errorMessage = null)
-                else it.copy(isLoading = true, errorMessage = null)
+                it.copy(
+                    isLoading = !isRefresh,
+                    isRefreshing = isRefresh,
+                    isLoadingMore = false,
+                    errorMessage = null
+                )
             }
-            val result = repository.getNotifications(page = FIRST_PAGE, pageSize = PAGE_SIZE)
-            result.fold(
-                onSuccess = { page ->
-                    nextPage = page.page + 1
+            val refreshed = mutableListOf<AppNotification>()
+            for (number in FIRST_PAGE..throughPage) {
+                val page = repository.getNotifications(number, PAGE_SIZE).getOrElse { error ->
                     _uiState.update {
                         it.copy(
                             isLoading = false,
                             isRefreshing = false,
-                            isLoadingMore = false,
-                            items = page.items,
-                            hasMore = page.hasMore,
-                            errorMessage = null
-                        )
-                    }
-                },
-                onFailure = { error ->
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            isRefreshing = false,
-                            isLoadingMore = false,
                             errorMessage = if (it.items.isEmpty()) error.localizedMessage ?: LOAD_ERROR_MESSAGE else null
                         )
                     }
+                    return@launch
                 }
-            )
-            if (result.isSuccess) repository.refreshUnreadCount()
+                refreshed.addAll(page.items)
+                if (page.hasMore && number < throughPage) continue
+                nextPage = page.page + 1
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        isRefreshing = false,
+                        loadMoreFailed = false,
+                        items = refreshed.distinctBy { item -> item.id },
+                        hasMore = page.hasMore
+                    )
+                }
+                break
+            }
+            repository.refreshUnreadCount()
         }
     }
 

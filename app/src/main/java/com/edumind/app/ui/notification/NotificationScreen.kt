@@ -36,9 +36,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshContainer
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -49,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
@@ -58,6 +61,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.edumind.app.data.model.response.AppNotification
 import com.edumind.app.data.model.response.NotificationTargetType
 import com.edumind.app.data.model.response.NotificationType
@@ -80,6 +85,19 @@ fun NotificationScreen(
     viewModel: NotificationViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, viewModel) {
+        var wasStopped = false
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) wasStopped = true
+            if (event == Lifecycle.Event.ON_RESUME && wasStopped) {
+                wasStopped = false
+                viewModel.onForeground()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     NotificationContent(
         state = uiState,
@@ -328,13 +346,15 @@ private fun NotificationList(
         }
     }
 
-    val shouldLoadMore by remember {
+    val contentCount = state.items.size + grouped.size
+    val nearEnd by remember(listState, contentCount) {
         derivedStateOf {
-            val info = listState.layoutInfo
-            val lastVisible = info.visibleItemsInfo.lastOrNull()?.index ?: 0
-            info.totalItemsCount > 0 && lastVisible >= info.totalItemsCount - LOAD_MORE_THRESHOLD
+            val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index
+            lastVisible != null && lastVisible >= contentCount - LOAD_MORE_THRESHOLD
         }
     }
+    val shouldLoadMore = nearEnd && state.hasMore && !state.isRefreshing &&
+        !state.isLoadingMore && !state.loadMoreFailed
     LaunchedEffect(shouldLoadMore, state.items.size) {
         if (shouldLoadMore) onLoadMore()
     }
@@ -379,6 +399,31 @@ private fun NotificationList(
                             color = colors.primary,
                             strokeWidth = 2.dp
                         )
+                    }
+                }
+            } else if (state.loadMoreFailed) {
+                item(key = "load_more_error") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "Không thể tải thêm thông báo.",
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant
+                        )
+                        TextButton(
+                            onClick = onLoadMore,
+                            enabled = !state.isRefreshing,
+                            modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                        ) {
+                            Text("Thử lại", style = MaterialTheme.typography.bodyLarge)
+                        }
                     }
                 }
             }
