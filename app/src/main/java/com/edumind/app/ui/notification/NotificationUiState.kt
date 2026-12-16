@@ -10,6 +10,8 @@ data class NotificationUiState(
     val items: List<AppNotification> = emptyList(),
     val hasMore: Boolean = false,
     val unreadCount: Int = 0,
+    val retryAfterSeconds: Int = 0,
+    val feedback: String? = null,
     val errorMessage: String? = null
 ) {
     val isEmpty: Boolean

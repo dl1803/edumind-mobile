@@ -3,9 +3,12 @@ package com.edumind.app.ui.notification
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.edumind.app.data.model.response.AppNotification
+import com.edumind.app.repository.NotificationRateLimit
 import com.edumind.app.repository.NotificationRepository
+import com.edumind.app.util.AppException
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -45,7 +48,7 @@ class NotificationViewModel @Inject constructor(
 
     fun loadMore() {
         val state = _uiState.value
-        if (state.isLoading || state.isRefreshing || state.isLoadingMore || !state.hasMore) return
+        if (state.isLoading || state.isRefreshing || state.isLoadingMore || !state.hasMore || state.retryAfterSeconds > 0) return
         _uiState.update { it.copy(isLoadingMore = true, loadMoreFailed = false) }
         loadJob = viewModelScope.launch {
             repository.getNotifications(page = nextPage, pageSize = PAGE_SIZE).fold(
@@ -60,7 +63,10 @@ class NotificationViewModel @Inject constructor(
                         )
                     }
                 },
-                onFailure = { _uiState.update { it.copy(isLoadingMore = false, loadMoreFailed = true) } }
+                onFailure = { error ->
+                    _uiState.update { it.copy(isLoadingMore = false, loadMoreFailed = true) }
+                    waitForRetry(error)
+                }
             )
         }
     }
@@ -70,7 +76,29 @@ class NotificationViewModel @Inject constructor(
         if (target.isRead) return
         setItemRead(id, isRead = true)
         viewModelScope.launch {
-            repository.markRead(id).onFailure { setItemRead(id, isRead = false) }
+            repository.markRead(id).onFailure { error ->
+                setItemRead(id, isRead = false)
+                val message = when ((error as? AppException)?.httpCode) {
+                    401 -> return@onFailure
+                    403 -> "Bạn không có quyền đánh dấu thông báo này là đã đọc."
+                    else -> "Không thể đánh dấu đã đọc. Vui lòng thử lại."
+                }
+                _uiState.update { it.copy(feedback = message) }
+            }
+        }
+    }
+
+    fun clearFeedback() {
+        _uiState.update { it.copy(feedback = null) }
+    }
+
+    private suspend fun waitForRetry(error: Throwable) {
+        if (error !is NotificationRateLimit) return
+        while (true) {
+            val seconds = error.remainingSeconds
+            _uiState.update { it.copy(retryAfterSeconds = seconds) }
+            if (seconds == 0) return
+            delay(1_000)
         }
     }
 
@@ -83,6 +111,7 @@ class NotificationViewModel @Inject constructor(
     }
 
     private fun loadPages(isRefresh: Boolean, throughPage: Int = FIRST_PAGE) {
+        if (_uiState.value.retryAfterSeconds > 0) return
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             _uiState.update {
@@ -103,6 +132,7 @@ class NotificationViewModel @Inject constructor(
                             errorMessage = if (it.items.isEmpty()) error.localizedMessage ?: LOAD_ERROR_MESSAGE else null
                         )
                     }
+                    waitForRetry(error)
                     return@launch
                 }
                 refreshed.addAll(page.items)
