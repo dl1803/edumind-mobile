@@ -9,11 +9,15 @@ import com.edumind.app.data.model.response.UnreadCountDto
 import com.edumind.app.data.model.response.UnreadCountResponse
 import com.edumind.app.data.model.response.toAppNotification
 import com.edumind.app.data.remote.api.NotificationApiService
+import com.edumind.app.util.AppException
 import com.edumind.app.util.NetworkException
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.Protocol
+import okhttp3.Request
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -22,6 +26,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import retrofit2.Response
 import java.io.IOException
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TestTimeSource
 
 class NotificationRepositoryTest {
 
@@ -71,6 +77,44 @@ class NotificationRepositoryTest {
         assertEquals(1, first.page)
         assertFalse(second.hasMore)
         assertEquals(2, second.page)
+    }
+
+    @Test
+    fun getNotifications_rateLimited_blocksOtherPagesButNotUnreadCount() = runTest {
+        val raw = okhttp3.Response.Builder()
+            .request(Request.Builder().url("https://example.test/notifications").build())
+            .protocol(Protocol.HTTP_1_1)
+            .code(429)
+            .message("Too Many Requests")
+            .header("Retry-After", "30")
+            .build()
+        coEvery { api.getNotifications(1, 2) } returns Response.error("{}".toResponseBody(), raw)
+
+        val limit = repository.getNotifications(1, 2).exceptionOrNull() as NotificationRateLimit
+        assertEquals(30, limit.remainingSeconds)
+        assertEquals(limit, repository.getNotifications(2, 2).exceptionOrNull())
+        coVerify(exactly = 1) { api.getNotifications(any(), any()) }
+        seedUnread(2)
+        assertEquals(2, repository.unreadCount.value)
+    }
+
+    @Test
+    fun retryAfter_waitsUntilLastMillisecond() {
+        val clock = TestTimeSource()
+        val limit = NotificationRateLimit(30, clock)
+        clock += 29_999.milliseconds
+        assertEquals(1, limit.remainingSeconds)
+        clock += 1.milliseconds
+        assertEquals(0, limit.remainingSeconds)
+    }
+
+    @Test
+    fun markRead_forbidden_restoresCountAndPreservesStatus() = runTest {
+        seedUnread(2)
+        coEvery { api.markRead("n1") } returns Response.error(403, "{}".toResponseBody())
+        val error = repository.markRead("n1").exceptionOrNull() as AppException
+        assertEquals(403, error.httpCode)
+        assertEquals(2, repository.unreadCount.value)
     }
 
     @Test
