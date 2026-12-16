@@ -30,6 +30,7 @@ import com.edumind.app.ui.navigation.Screen
 import com.edumind.app.ui.player.pip.PipHost
 import com.edumind.app.ui.player.pip.PipPlayerController
 import com.edumind.app.ui.theme.EduMindTheme
+import com.edumind.app.util.SessionEventBus
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -55,6 +56,9 @@ class MainActivity : ComponentActivity(), PipHost {
 
     @Inject
     lateinit var appPreferences: AppPreferences
+
+    @Inject
+    lateinit var sessionEventBus: SessionEventBus
 
     private val pipActionReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -96,7 +100,7 @@ class MainActivity : ComponentActivity(), PipHost {
                     addOnNewIntentListener(listener)
                     onDispose { removeOnNewIntentListener(listener) }
                 }
-                AppNavGraph(navController = navController)
+                AppNavGraph(navController = navController, sessionEvents = sessionEventBus.events)
             }
         }
     }

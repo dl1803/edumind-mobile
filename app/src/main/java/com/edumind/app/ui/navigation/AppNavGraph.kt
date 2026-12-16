@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -20,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.edumind.app.ui.common.AppMessageHost
+import com.edumind.app.ui.common.LocalShowMessage
 import com.edumind.app.ui.theme.EduMindFontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -53,10 +55,13 @@ import com.edumind.app.ui.progress.ProgressScreen
 import com.edumind.app.ui.settings.SettingsScreen
 import com.edumind.app.ui.splash.SplashDestination
 import com.edumind.app.ui.splash.SplashScreen
+import com.edumind.app.util.SessionEvent
+import kotlinx.coroutines.flow.Flow
 
 @Composable
 fun AppNavGraph(
     navController: NavHostController,
+    sessionEvents: Flow<SessionEvent>,
     modifier: Modifier = Modifier
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -79,6 +84,21 @@ fun AppNavGraph(
     }
 
     AppMessageHost(modifier, bottomBarVisible = shouldShowBottomBar) {
+        val showMessage = LocalShowMessage.current
+        LaunchedEffect(navController, sessionEvents) {
+            sessionEvents.collect { event ->
+                if (event != SessionEvent.Expired) return@collect
+                when (navController.currentDestination?.route) {
+                    null, Screen.Splash.route, Screen.Onboarding.route, Screen.Login.route,
+                    Screen.Register.route, Screen.ForgotPassword.route -> return@collect
+                }
+                navController.navigate(Screen.Login.route) {
+                    popUpTo(0) { inclusive = true }
+                    launchSingleTop = true
+                }
+                showMessage("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.")
+            }
+        }
         NavHost(
             navController = navController,
             startDestination = Screen.Splash.route,

@@ -15,6 +15,16 @@ import retrofit2.Response
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.TimeSource
+
+internal class NotificationRateLimit(
+    private val seconds: Int,
+    clock: TimeSource = TimeSource.Monotonic
+) : Exception("Bạn đã gửi quá nhiều yêu cầu.") {
+    private val start = clock.markNow()
+    val remainingSeconds: Int
+        get() = (seconds - start.elapsedNow().inWholeSeconds).coerceAtLeast(0).toInt()
+}
 
 @Singleton
 class RemoteNotificationRepository @Inject constructor(
@@ -24,6 +34,9 @@ class RemoteNotificationRepository @Inject constructor(
     private val _unreadCount = MutableStateFlow(0)
     override val unreadCount: StateFlow<Int> = _unreadCount.asStateFlow()
 
+    @Volatile
+    private var listLimit: NotificationRateLimit? = null
+
     override suspend fun refreshUnreadCount(): Result<Int> {
         return execute { notificationApiService.getUnreadCount() }
             .map { it.resolvedCount() }
@@ -31,8 +44,21 @@ class RemoteNotificationRepository @Inject constructor(
     }
 
     override suspend fun getNotifications(page: Int, pageSize: Int): Result<NotificationPage> {
+        listLimit?.let { if (it.remainingSeconds > 0) return Result.failure(it) }
         val safePage = page.coerceAtLeast(1)
-        return execute { notificationApiService.getNotifications(safePage, pageSize) }
+        return execute {
+            val response = notificationApiService.getNotifications(safePage, pageSize)
+            if (response.code() == 429) {
+                val seconds = response.headers()["Retry-After"]?.toIntOrNull()
+                if (seconds != null && seconds > 0) {
+                    response.errorBody()?.close()
+                    val limit = NotificationRateLimit(seconds)
+                    listLimit = limit
+                    throw limit
+                }
+            }
+            response
+        }
             .mapCatching { body ->
                 NotificationPage(
                     items = body.data.map { it.toAppNotification() },
