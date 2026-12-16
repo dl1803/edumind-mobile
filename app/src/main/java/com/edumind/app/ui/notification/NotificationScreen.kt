@@ -67,6 +67,7 @@ import com.edumind.app.data.model.response.AppNotification
 import com.edumind.app.data.model.response.NotificationTargetType
 import com.edumind.app.data.model.response.NotificationType
 import com.edumind.app.ui.common.ErrorView
+import com.edumind.app.ui.common.LocalShowMessage
 import com.edumind.app.ui.common.SkeletonBox
 import com.edumind.app.ui.theme.EduMindFontFamily
 import com.edumind.app.ui.theme.EduMindTheme
@@ -85,6 +86,13 @@ fun NotificationScreen(
     viewModel: NotificationViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val showMessage = LocalShowMessage.current
+    LaunchedEffect(uiState.feedback) {
+        uiState.feedback?.let {
+            showMessage(it)
+            viewModel.clearFeedback()
+        }
+    }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, viewModel) {
         var wasStopped = false
@@ -147,9 +155,11 @@ fun NotificationContent(
             when {
                 state.isLoading && state.items.isEmpty() -> NotificationSkeletonList()
                 state.errorMessage != null && state.items.isEmpty() -> ErrorView(
-                    message = state.errorMessage.orEmpty(),
+                    message = if (state.retryAfterSeconds > 0) {
+                        "Bạn có thể thử lại sau ${state.retryAfterSeconds} giây."
+                    } else state.errorMessage,
                     modifier = Modifier.align(Alignment.Center),
-                    onRetry = onRetry
+                    onRetry = if (state.retryAfterSeconds > 0) null else onRetry
                 )
                 state.isEmpty -> NotificationEmptyState(
                     onBackClick = onBackClick,
@@ -330,14 +340,21 @@ private fun NotificationList(
     val colors = MaterialTheme.colorScheme
     val listState = rememberLazyListState()
     val pullRefreshState = rememberPullToRefreshState()
+    val showMessage = LocalShowMessage.current
+    val waiting = state.retryAfterSeconds > 0
     val nowMillis = remember(state.items) { System.currentTimeMillis() }
     val grouped = remember(state.items, nowMillis) {
         state.items.groupBy { NotificationTimeFormatter.dayGroup(it.createdAtMillis, nowMillis) }
     }
 
-    if (pullRefreshState.isRefreshing) {
-        LaunchedEffect(true) {
-            onRefresh()
+    LaunchedEffect(pullRefreshState.isRefreshing, waiting) {
+        if (pullRefreshState.isRefreshing) {
+            if (waiting) {
+                pullRefreshState.endRefresh()
+                showMessage("Bạn có thể thử lại sau ${state.retryAfterSeconds} giây.")
+            } else {
+                onRefresh()
+            }
         }
     }
     LaunchedEffect(state.isRefreshing) {
@@ -354,7 +371,7 @@ private fun NotificationList(
         }
     }
     val shouldLoadMore = nearEnd && state.hasMore && !state.isRefreshing &&
-        !state.isLoadingMore && !state.loadMoreFailed
+        !state.isLoadingMore && !state.loadMoreFailed && !waiting
     LaunchedEffect(shouldLoadMore, state.items.size) {
         if (shouldLoadMore) onLoadMore()
     }
@@ -411,14 +428,15 @@ private fun NotificationList(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Không thể tải thêm thông báo.",
+                            text = if (waiting) "Thử lại sau ${state.retryAfterSeconds} giây."
+                                else "Không thể tải thêm thông báo.",
                             modifier = Modifier.weight(1f),
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.onSurfaceVariant
                         )
                         TextButton(
                             onClick = onLoadMore,
-                            enabled = !state.isRefreshing,
+                            enabled = !state.isRefreshing && !waiting,
                             modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
                         ) {
