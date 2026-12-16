@@ -326,6 +326,15 @@ fun PlayerScreen(
         }
         LessonLoadState.Loading,
         is LessonLoadState.Ready -> {
+            val openAiChat: () -> Unit = {
+                if (!isChatVisible && !isSummaryVisible) {
+                    wasPlayingBeforeSheet = state.isPlaying
+                }
+                isSummaryVisible = false
+                viewModel.pause()
+                isChatVisible = true
+            }
+
             PlayerScreenContent(
                 state = state,
                 onBackClick = {
@@ -343,14 +352,7 @@ fun PlayerScreen(
                     viewModel.pause()
                     isSummaryVisible = true
                 },
-                onNavigateToAiChat = {
-                    if (!isChatVisible && !isSummaryVisible) {
-                        wasPlayingBeforeSheet = state.isPlaying
-                    }
-                    if (isSummaryVisible) isSummaryVisible = false
-                    viewModel.pause()
-                    isChatVisible = true
-                },
+                onNavigateToAiChat = openAiChat,
                 onTogglePlayPause = { viewModel.togglePlayPause() },
                 onSeek = { targetMs -> viewModel.seekTo(targetMs) },
                 onSeekRelative = { offsetMs -> viewModel.seekRelative(offsetMs) },
@@ -610,6 +612,7 @@ fun PlayerScreen(
                         viewModel.seekAndPlay(targetMs)
                     },
                     onSaveToNotes = summaryViewModel::saveSectionsToNotes,
+                    onAskEduAI = openAiChat,
                     onDismiss = {
                         isSummaryVisible = false
                         if (wasPlayingBeforeSheet) {
