@@ -179,6 +179,7 @@ private fun PaymentButton(
 fun PaymentScreen(
     onBackClick: () -> Unit,
     onAlreadyOwned: (String) -> Unit,
+    onOpenResult: (String, String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: PaymentViewModel = hiltViewModel()
 ) {
@@ -189,7 +190,7 @@ fun PaymentScreen(
     val view = LocalView.current
     val pending = uiState as? PaymentUiState.AwaitingPayment
     val pendingId = pending?.order?.orderId
-    val busy = uiState is PaymentUiState.CreatingOrder
+    val busy = uiState is PaymentUiState.CreatingOrder || uiState is PaymentUiState.Cancelling
     var announcedId by rememberSaveable { mutableStateOf<String?>(null) }
     val belowTwoMinutes = pending != null && pending.remainingSeconds in 1L..119L
 
@@ -214,11 +215,26 @@ fun PaymentScreen(
     val exit = uiState as? PaymentUiState.Exit
     LaunchedEffect(exit, lifecycle) {
         if (exit != null) lifecycle.withResumed {
-            if (viewModel.consumeExit(exit)) {
+            if (viewModel.consume(exit)) {
                 exit.message?.let { showMessage(it) }
                 if (exit.lessonId != null) onAlreadyOwned(exit.lessonId) else onBackClick()
             }
         }
+    }
+
+    val result = uiState as? PaymentUiState.OpenResult
+    LaunchedEffect(result, lifecycle) {
+        if (result != null) lifecycle.withResumed {
+            if (viewModel.consume(result)) onOpenResult(result.orderId, result.courseId)
+        }
+    }
+
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) viewModel.onResume()
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
     }
 
     PaymentScreenContent(
@@ -231,7 +247,8 @@ fun PaymentScreen(
                 showMessage(message)
             }
         },
-        onOpenPaymentUrl = { openPaymentUrl(context, it, showMessage) },
+        onOpenPaymentUrl = { if (openPaymentUrl(context, it, showMessage)) viewModel.onPaymentPageOpened() },
+        onConfirmTransfer = viewModel::openResult,
         modifier = modifier
     )
 }
@@ -244,6 +261,7 @@ private fun PaymentScreenContent(
     onRetry: () -> Unit,
     onCancelConfirmed: (String) -> Unit,
     onOpenPaymentUrl: (String) -> Unit,
+    onConfirmTransfer: () -> Unit,
     modifier: Modifier = Modifier,
     initialFrame: PaymentFrame? = null
 ) {
@@ -257,7 +275,7 @@ private fun PaymentScreenContent(
     var frame by key(pendingId, baseFrame) { rememberSaveable { mutableStateOf(initialFrame ?: baseFrame) } }
     var beforeCheck by key(pendingId, baseFrame) { rememberSaveable { mutableStateOf(baseFrame) } }
     var dialogOrderId by rememberSaveable(pendingId) { mutableStateOf<String?>(null) }
-    val busy = uiState is PaymentUiState.CreatingOrder
+    val busy = uiState is PaymentUiState.CreatingOrder || uiState is PaymentUiState.Cancelling
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val activity = LocalContext.current.findActivity()
     DisposableEffect(lifecycle, pendingId, activity) {
@@ -280,7 +298,7 @@ private fun PaymentScreenContent(
         bottomBar = {
             PaymentBottomBar(
                 frame = frame, onRenewQr = onRenewQr,
-                onConfirmTransfer = { beforeCheck = frame; frame = PaymentFrame.Checking },
+                onConfirmTransfer = onConfirmTransfer,
                 onShowQr = { frame = PaymentFrame.Qr },
                 onCancelClick = { dialogOrderId = pendingId }, onBackClick = onBackClick
             )
@@ -292,7 +310,7 @@ private fun PaymentScreenContent(
                 .padding(innerPadding)
         ) {
             when (val state = uiState) {
-                PaymentUiState.LoadingCourse, PaymentUiState.CreatingOrder -> CircularProgressIndicator(
+                PaymentUiState.LoadingCourse, PaymentUiState.CreatingOrder, PaymentUiState.Cancelling -> CircularProgressIndicator(
                     modifier = Modifier.align(Alignment.Center),
                     color = colors.secondary
                 )
@@ -301,7 +319,7 @@ private fun PaymentScreenContent(
                     state.message, onRetry = onRetry
                 )
                 is PaymentUiState.Unavailable -> PaymentNotice("Mã đơn: ${state.order.orderCode}", state.message)
-                is PaymentUiState.Exit, PaymentUiState.Leaving -> Unit
+                is PaymentUiState.Exit, is PaymentUiState.OpenResult, PaymentUiState.Leaving -> Unit
                 is PaymentUiState.AwaitingPayment -> when (frame) {
                     PaymentFrame.Checking -> CheckingContent(state.course, state.order)
                     PaymentFrame.Resume -> ResumeContent(state)
@@ -806,13 +824,14 @@ private fun validPaymentUrl(raw: String): Boolean = runCatching {
 private fun formatCountdown(totalSeconds: Long): String =
     String.format(Locale.ROOT, "%02d:%02d", totalSeconds / 60, totalSeconds % 60)
 
-private fun openPaymentUrl(context: Context, url: String, showMessage: (String) -> Unit) {
+private fun openPaymentUrl(context: Context, url: String, showMessage: (String) -> Unit): Boolean =
     try {
         CustomTabsIntent.Builder().build().launchUrl(context, Uri.parse(url))
+        true
     } catch (_: ActivityNotFoundException) {
         showMessage("Không thể mở trang thanh toán")
+        false
     }
-}
 
 private fun emphasize(
     text: String,
@@ -951,7 +970,8 @@ private fun PaymentPreview(initialState: PaymentUiState, frame: PaymentFrame? = 
             onRenewQr = { state = PaymentPreviewData.awaiting },
             onRetry = { state = PaymentPreviewData.awaiting },
             onCancelConfirmed = { state = initialState },
-            onOpenPaymentUrl = {}
+            onOpenPaymentUrl = {},
+            onConfirmTransfer = {}
         )
     }
 }

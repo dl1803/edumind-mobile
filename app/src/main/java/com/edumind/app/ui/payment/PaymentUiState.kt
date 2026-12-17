@@ -16,5 +16,7 @@ sealed interface PaymentUiState {
     data class Unavailable(val order: OrderDto, val message: String) : PaymentUiState
     data class Error(val message: String, val course: CourseDetail?) : PaymentUiState
     data class Exit(val message: String? = null, val lessonId: String? = null) : PaymentUiState
+    data object Cancelling : PaymentUiState
+    data class OpenResult(val orderId: String, val courseId: String) : PaymentUiState
     data object Leaving : PaymentUiState
 }
