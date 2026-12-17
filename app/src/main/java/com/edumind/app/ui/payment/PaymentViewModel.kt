@@ -6,14 +6,13 @@ import androidx.lifecycle.viewModelScope
 import com.edumind.app.data.model.response.CourseDetail
 import com.edumind.app.data.model.response.OrderDto
 import com.edumind.app.data.model.response.parseAiIsoTimestampMillis
-import com.edumind.app.di.ApplicationScope
 import com.edumind.app.repository.CourseRepository
 import com.edumind.app.repository.PaymentRepository
 import com.edumind.app.ui.navigation.Screen
 import com.edumind.app.util.AppException
 import com.edumind.app.util.ClockProvider
+import com.google.gson.Gson
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,15 +20,18 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+private const val KEY_PENDING_ORDER = "pending_order"
+private const val KEY_PAGE_OPENED = "payment_page_opened"
+
 @HiltViewModel
 class PaymentViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
+    private val savedStateHandle: SavedStateHandle,
     private val courseRepository: CourseRepository,
     private val paymentRepository: PaymentRepository,
-    private val clockProvider: ClockProvider,
-    @ApplicationScope private val applicationScope: CoroutineScope
+    private val clockProvider: ClockProvider
 ) : ViewModel() {
     private val courseId = savedStateHandle.get<String>(Screen.ARG_COURSE_ID).orEmpty()
+    private val gson = Gson()
     private val state = MutableStateFlow<PaymentUiState>(PaymentUiState.LoadingCourse)
     val uiState = state.asStateFlow()
     private var timer: Job? = null
@@ -47,16 +49,25 @@ class PaymentViewModel @Inject constructor(
         viewModelScope.launch {
             courseRepository.getCourseDetail(courseId).fold(
                 onSuccess = { course ->
+                    val saved = savedOrder()
                     when {
                         course.isEnrolled -> state.value = owned(course)
                         course.priceVnd <= 0 -> state.value = PaymentUiState.Exit("Khóa học này hiện miễn phí.")
-                        else -> createOrder(course)
+                        saved == null -> createOrder(course)
+                        savedStateHandle.get<Boolean>(KEY_PAGE_OPENED) == true ->
+                            state.value = PaymentUiState.OpenResult(saved.orderId, courseId)
+                        else -> awaitOrder(course, saved)
                     }
                 },
                 onFailure = { state.value = PaymentUiState.Error(it.message ?: "Không tải được khóa học.", null) }
             )
         }
     }
+
+    private fun savedOrder(): OrderDto? =
+        savedStateHandle.get<String>(KEY_PENDING_ORDER)?.let {
+            runCatching { gson.fromJson(it, OrderDto::class.java) }.getOrNull()
+        }
 
     fun retry() {
         val error = state.value as? PaymentUiState.Error ?: return
@@ -70,9 +81,14 @@ class PaymentViewModel @Inject constructor(
 
     private fun createOrder(course: CourseDetail) {
         state.value = PaymentUiState.CreatingOrder
+        savedStateHandle.remove<String>(KEY_PENDING_ORDER)
+        savedStateHandle.remove<Boolean>(KEY_PAGE_OPENED)
         viewModelScope.launch {
             paymentRepository.createOrder(courseId).fold(
-                onSuccess = { order -> awaitOrder(course, order) },
+                onSuccess = { order ->
+                    savedStateHandle[KEY_PENDING_ORDER] = gson.toJson(order)
+                    awaitOrder(course, order)
+                },
                 onFailure = { error ->
                     state.value = if ((error as? AppException)?.errorCode == "ALREADY_ENROLLED") {
                         owned(courseRepository.getCourseDetail(courseId).getOrNull() ?: course)
@@ -117,26 +133,47 @@ class PaymentViewModel @Inject constructor(
         }
     }
 
+    fun onPaymentPageOpened() {
+        savedStateHandle[KEY_PAGE_OPENED] = true
+    }
+
+    fun onResume() {
+        if (savedStateHandle.get<Boolean>(KEY_PAGE_OPENED) == true) openResult()
+    }
+
+    fun openResult() {
+        val orderId = when (val current = state.value) {
+            is PaymentUiState.AwaitingPayment -> current.order.orderId
+            is PaymentUiState.Expired -> current.order.orderId
+            else -> return
+        }
+        timer?.cancel()
+        state.value = PaymentUiState.OpenResult(orderId, courseId)
+    }
+
     fun onCancelConfirmed(orderId: String, onMessage: (String) -> Unit) {
         val pending = state.value as? PaymentUiState.AwaitingPayment ?: return
         if (pending.order.orderId != orderId) return
         timer?.cancel()
-        if (clockProvider.currentTimeMillis() >= pending.expiresAtMillis) {
-            state.value = PaymentUiState.Expired(pending.course, pending.order)
-            return
-        }
-        state.value = PaymentUiState.Exit()
-        applicationScope.launch {
-            paymentRepository.cancelOrder(orderId).onFailure { error ->
-                when ((error as? AppException)?.errorCode) {
-                    "ORDER_ALREADY_CANCELLED" -> Unit
-                    "ORDER_ALREADY_PAID" -> onMessage("Đơn hàng đã được thanh toán.")
-                    else -> onMessage(error.message ?: "Chưa hủy được đơn hàng.")
+        state.value = PaymentUiState.Cancelling
+        viewModelScope.launch {
+            paymentRepository.cancelOrder(orderId).fold(
+                onSuccess = {
+                    state.value = PaymentUiState.OpenResult(orderId, courseId)
+                },
+                onFailure = { error ->
+                    val code = (error as? AppException)?.errorCode
+                    if (code == "ORDER_ALREADY_CANCELLED" || code == "ORDER_ALREADY_PAID") {
+                        state.value = PaymentUiState.OpenResult(orderId, courseId)
+                    } else {
+                        onMessage(error.message ?: "Chưa hủy được đơn hàng.")
+                        awaitOrder(pending.course, pending.order)
+                    }
                 }
-            }
+            )
         }
     }
 
-    fun consumeExit(exit: PaymentUiState.Exit): Boolean =
-        state.compareAndSet(exit, PaymentUiState.Leaving)
+    fun consume(current: PaymentUiState): Boolean =
+        state.compareAndSet(current, PaymentUiState.Leaving)
 }

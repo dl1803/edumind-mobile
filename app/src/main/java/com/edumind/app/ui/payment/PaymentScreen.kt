@@ -18,7 +18,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,10 +45,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
-import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.CheckCircleOutline
-import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.GppMaybe
 import androidx.compose.material.icons.outlined.HourglassBottom
@@ -90,7 +87,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -125,7 +121,6 @@ import com.edumind.app.ui.common.EduMindButtonStyle
 import com.edumind.app.ui.common.LocalShowMessage
 import com.edumind.app.ui.common.SkeletonBox
 import com.edumind.app.ui.theme.EduMindTheme
-import com.edumind.app.ui.theme.NebulaBrush
 import com.edumind.app.ui.theme.QrCodeBackground
 import com.edumind.app.ui.theme.Typography
 import com.edumind.app.ui.theme.eduMindColors
@@ -184,6 +179,7 @@ private fun PaymentButton(
 fun PaymentScreen(
     onBackClick: () -> Unit,
     onAlreadyOwned: (String) -> Unit,
+    onOpenResult: (String, String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: PaymentViewModel = hiltViewModel()
 ) {
@@ -194,7 +190,7 @@ fun PaymentScreen(
     val view = LocalView.current
     val pending = uiState as? PaymentUiState.AwaitingPayment
     val pendingId = pending?.order?.orderId
-    val busy = uiState is PaymentUiState.CreatingOrder
+    val busy = uiState is PaymentUiState.CreatingOrder || uiState is PaymentUiState.Cancelling
     var announcedId by rememberSaveable { mutableStateOf<String?>(null) }
     val belowTwoMinutes = pending != null && pending.remainingSeconds in 1L..119L
 
@@ -219,11 +215,26 @@ fun PaymentScreen(
     val exit = uiState as? PaymentUiState.Exit
     LaunchedEffect(exit, lifecycle) {
         if (exit != null) lifecycle.withResumed {
-            if (viewModel.consumeExit(exit)) {
+            if (viewModel.consume(exit)) {
                 exit.message?.let { showMessage(it) }
                 if (exit.lessonId != null) onAlreadyOwned(exit.lessonId) else onBackClick()
             }
         }
+    }
+
+    val result = uiState as? PaymentUiState.OpenResult
+    LaunchedEffect(result, lifecycle) {
+        if (result != null) lifecycle.withResumed {
+            if (viewModel.consume(result)) onOpenResult(result.orderId, result.courseId)
+        }
+    }
+
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) viewModel.onResume()
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
     }
 
     PaymentScreenContent(
@@ -236,7 +247,8 @@ fun PaymentScreen(
                 showMessage(message)
             }
         },
-        onOpenPaymentUrl = { openPaymentUrl(context, it, showMessage) },
+        onOpenPaymentUrl = { if (openPaymentUrl(context, it, showMessage)) viewModel.onPaymentPageOpened() },
+        onConfirmTransfer = viewModel::openResult,
         modifier = modifier
     )
 }
@@ -249,6 +261,7 @@ private fun PaymentScreenContent(
     onRetry: () -> Unit,
     onCancelConfirmed: (String) -> Unit,
     onOpenPaymentUrl: (String) -> Unit,
+    onConfirmTransfer: () -> Unit,
     modifier: Modifier = Modifier,
     initialFrame: PaymentFrame? = null
 ) {
@@ -262,7 +275,7 @@ private fun PaymentScreenContent(
     var frame by key(pendingId, baseFrame) { rememberSaveable { mutableStateOf(initialFrame ?: baseFrame) } }
     var beforeCheck by key(pendingId, baseFrame) { rememberSaveable { mutableStateOf(baseFrame) } }
     var dialogOrderId by rememberSaveable(pendingId) { mutableStateOf<String?>(null) }
-    val busy = uiState is PaymentUiState.CreatingOrder
+    val busy = uiState is PaymentUiState.CreatingOrder || uiState is PaymentUiState.Cancelling
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val activity = LocalContext.current.findActivity()
     DisposableEffect(lifecycle, pendingId, activity) {
@@ -285,7 +298,7 @@ private fun PaymentScreenContent(
         bottomBar = {
             PaymentBottomBar(
                 frame = frame, onRenewQr = onRenewQr,
-                onConfirmTransfer = { beforeCheck = frame; frame = PaymentFrame.Checking },
+                onConfirmTransfer = onConfirmTransfer,
                 onShowQr = { frame = PaymentFrame.Qr },
                 onCancelClick = { dialogOrderId = pendingId }, onBackClick = onBackClick
             )
@@ -297,7 +310,7 @@ private fun PaymentScreenContent(
                 .padding(innerPadding)
         ) {
             when (val state = uiState) {
-                PaymentUiState.LoadingCourse, PaymentUiState.CreatingOrder -> CircularProgressIndicator(
+                PaymentUiState.LoadingCourse, PaymentUiState.CreatingOrder, PaymentUiState.Cancelling -> CircularProgressIndicator(
                     modifier = Modifier.align(Alignment.Center),
                     color = colors.secondary
                 )
@@ -306,7 +319,7 @@ private fun PaymentScreenContent(
                     state.message, onRetry = onRetry
                 )
                 is PaymentUiState.Unavailable -> PaymentNotice("Mã đơn: ${state.order.orderCode}", state.message)
-                is PaymentUiState.Exit, PaymentUiState.Leaving -> Unit
+                is PaymentUiState.Exit, is PaymentUiState.OpenResult, PaymentUiState.Leaving -> Unit
                 is PaymentUiState.AwaitingPayment -> when (frame) {
                     PaymentFrame.Checking -> CheckingContent(state.course, state.order)
                     PaymentFrame.Resume -> ResumeContent(state)
@@ -521,7 +534,6 @@ private fun AwaitingContent(
     ) {
         OrderInfoCard(course = state.course, order = order)
         QrCard(order = order, remainingSeconds = state.remainingSeconds)
-        TransferDetailsCard()
         PaymentStepsCard()
         val rawUrl = order.paymentUrl
         if (!rawUrl.isNullOrBlank()) {
@@ -812,13 +824,14 @@ private fun validPaymentUrl(raw: String): Boolean = runCatching {
 private fun formatCountdown(totalSeconds: Long): String =
     String.format(Locale.ROOT, "%02d:%02d", totalSeconds / 60, totalSeconds % 60)
 
-private fun openPaymentUrl(context: Context, url: String, showMessage: (String) -> Unit) {
+private fun openPaymentUrl(context: Context, url: String, showMessage: (String) -> Unit): Boolean =
     try {
         CustomTabsIntent.Builder().build().launchUrl(context, Uri.parse(url))
+        true
     } catch (_: ActivityNotFoundException) {
         showMessage("Không thể mở trang thanh toán")
+        false
     }
-}
 
 private fun emphasize(
     text: String,
@@ -837,68 +850,6 @@ private enum class PaymentFrame(val heading: String, val badge: String) {
     Checking("Xác nhận thanh toán", "Đang kiểm tra"),
     Expired("Thanh toán khóa học", "Mã QR hết hạn"),
     Resume("Đơn hàng của bạn", "Chờ thanh toán")
-}
-
-private object TransferExample {
-    const val account = "0988 123 456 789"
-    const val reference = "EDUTECH 82914"
-}
-
-@Composable
-private fun TransferDetailsCard() {
-    val colors = MaterialTheme.colorScheme
-    val clipboard = LocalClipboardManager.current
-    PaymentCard {
-        Text("Thông tin tài khoản nhận tiền", style = PaymentType.h4, color = colors.onSurface)
-        HorizontalDivider(Modifier.padding(vertical = 8.dp), color = colors.surfaceVariant)
-        OrderDetailRow("Ngân hàng:", "MBBank (Ngân hàng Quân Đội)")
-        Spacer(Modifier.height(8.dp))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Số tài khoản:", Modifier.weight(1f), style = PaymentType.body, color = colors.onSurfaceVariant)
-            Text(TransferExample.account, style = PaymentType.code, color = colors.onSurface)
-            CopyExampleButton("Chép", emphasized = false) { clipboard.setText(AnnotatedString(TransferExample.account)) }
-        }
-        Spacer(Modifier.height(8.dp))
-        val shape = RoundedCornerShape(12.dp)
-        Column(
-            Modifier.fillMaxWidth().background(colors.primaryContainer.copy(alpha = 0.5f), shape)
-                .border(2.dp, colors.secondary, shape).padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Icon(Icons.Filled.LocalOffer, null, Modifier.size(16.dp), tint = colors.onPrimaryContainer)
-                Text("Nội dung chuyển khoản (bắt buộc):", Modifier.weight(1f), style = PaymentType.strongLabel, color = colors.onPrimaryContainer)
-            }
-            Row(
-                Modifier.fillMaxWidth().background(colors.surface, RoundedCornerShape(8.dp))
-                    .border(1.dp, colors.primary.copy(alpha = 0.35f), RoundedCornerShape(8.dp)).padding(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(TransferExample.reference, Modifier.weight(1f),
-                    style = PaymentType.code, color = colors.onPrimaryContainer)
-                CopyExampleButton("Sao chép", emphasized = true) { clipboard.setText(AnnotatedString(TransferExample.reference)) }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Icon(Icons.Outlined.ErrorOutline, null, Modifier.size(16.dp), tint = colors.onPrimaryContainer)
-                Text("Giữ đúng nội dung để hệ thống nhận diện giao dịch.",
-                    style = PaymentType.caption, color = colors.onPrimaryContainer)
-            }
-        }
-    }
-}
-
-@Composable
-private fun CopyExampleButton(label: String, emphasized: Boolean, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val bg = if (emphasized) Modifier.background(NebulaBrush) else Modifier.background(colors.surfaceVariant)
-    val color = if (emphasized) colors.onPrimary else colors.onSurfaceVariant
-    Row(
-        Modifier.clip(RoundedCornerShape(4.dp)).then(bg).clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(Icons.Outlined.ContentCopy, null, Modifier.size(12.dp), tint = color)
-        Text(label, style = if (emphasized) PaymentType.strongLabel else PaymentType.label, color = color)
-    }
 }
 
 @Composable
@@ -988,12 +939,6 @@ private fun ResumeContent(state: PaymentUiState.AwaitingPayment) {
                 Box(Modifier.fillMaxWidth((state.remainingSeconds / (15 * 60f)).coerceIn(0f, 1f))
                     .height(8.dp).background(palette.warning.solid, CircleShape))
             }
-            HorizontalDivider(Modifier.padding(vertical = 16.dp), color = colors.outlineVariant)
-            Text("Thông tin chuyển khoản", style = PaymentType.h4, color = colors.onSurface)
-            Spacer(Modifier.height(12.dp))
-            OrderDetailRow("Ngân hàng", "MBBank")
-            Spacer(Modifier.height(8.dp))
-            OrderDetailRow("Nội dung", TransferExample.reference, valueStyle = PaymentType.code)
         }
         Spacer(Modifier.height(20.dp))
         Text("Bạn đã hoàn tất chuyển khoản chưa?", style = PaymentType.action, color = colors.onSurfaceVariant)
@@ -1025,7 +970,8 @@ private fun PaymentPreview(initialState: PaymentUiState, frame: PaymentFrame? = 
             onRenewQr = { state = PaymentPreviewData.awaiting },
             onRetry = { state = PaymentPreviewData.awaiting },
             onCancelConfirmed = { state = initialState },
-            onOpenPaymentUrl = {}
+            onOpenPaymentUrl = {},
+            onConfirmTransfer = {}
         )
     }
 }

@@ -379,6 +379,11 @@ fun AppNavGraph(
                             navController.navigate(Screen.VideoPlayer.createRoute(lessonId)) {
                                 popUpTo(Screen.Payment.route) { inclusive = true }
                             }
+                        },
+                        onOpenResult = { orderId, courseId ->
+                            navController.navigate(Screen.PaymentResult.createRoute(orderId, courseId)) {
+                                popUpTo(Screen.Payment.route) { inclusive = true }
+                            }
                         }
                     )
                 }

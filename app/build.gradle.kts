@@ -45,6 +45,9 @@ android {
 
         val useFakeAi = localProperties.getProperty("USE_FAKE_AI")?.toBoolean() ?: false
         buildConfigField("boolean", "USE_FAKE_AI", useFakeAi.toString())
+
+        val useFakePayment = localProperties.getProperty("USE_FAKE_PAYMENT")?.toBoolean() ?: false
+        buildConfigField("boolean", "USE_FAKE_PAYMENT", useFakePayment.toString())
     }
 
     buildTypes {
