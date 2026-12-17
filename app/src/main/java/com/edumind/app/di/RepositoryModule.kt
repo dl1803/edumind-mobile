@@ -1,5 +1,6 @@
 package com.edumind.app.di
 
+import com.edumind.app.BuildConfig
 import com.edumind.app.repository.AuthRepository
 import com.edumind.app.repository.AuthRepositoryImpl
 import com.edumind.app.repository.CourseRepository
@@ -17,13 +18,16 @@ import com.edumind.app.repository.ProfileRepository
 import com.edumind.app.repository.ProgressRepository
 import com.edumind.app.repository.ProgressRepositoryImpl
 import com.edumind.app.repository.RemoteNotificationRepository
+import com.edumind.app.repository.RemotePaymentRepository
 import com.edumind.app.repository.RemoteProfileRepository
 import com.edumind.app.repository.SubtitleRepository
 import com.edumind.app.repository.SubtitleRepositoryImpl
 import dagger.Binds
 import dagger.Module
+import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import javax.inject.Provider
 import javax.inject.Singleton
 
 @Module
@@ -84,9 +88,12 @@ abstract class RepositoryModule {
         remoteNotificationRepository: RemoteNotificationRepository
     ): NotificationRepository
 
-    @Binds
-    @Singleton
-    abstract fun bindPaymentRepository(
-        fakePaymentRepository: FakePaymentRepository
-    ): PaymentRepository
+    companion object {
+        @Provides
+        @Singleton
+        fun providePaymentRepository(
+            fake: Provider<FakePaymentRepository>,
+            remote: Provider<RemotePaymentRepository>
+        ): PaymentRepository = if (BuildConfig.USE_FAKE_PAYMENT) fake.get() else remote.get()
+    }
 }
