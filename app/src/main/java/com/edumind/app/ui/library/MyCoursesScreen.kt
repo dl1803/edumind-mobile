@@ -820,11 +820,13 @@ private fun FilterChipItem(
 ) {
     val colors = MaterialTheme.colorScheme
     val backgroundModifier = if (isSelected) {
-        Modifier.background(colors.primaryContainer)
+        Modifier
+            .background(colors.primaryContainer)
+            .border(1.dp, colors.primary.copy(alpha = 0.45f), RoundedCornerShape(9999.dp))
     } else {
         Modifier
             .background(colors.surface)
-            .border(1.dp, colors.outlineVariant, RoundedCornerShape(9999.dp))
+            .border(1.dp, colors.primary.copy(alpha = 0.22f), RoundedCornerShape(9999.dp))
     }
 
     Row(
@@ -846,7 +848,7 @@ private fun FilterChipItem(
         Box(
             modifier = Modifier
                 .clip(CircleShape)
-                .background(if (isSelected) colors.onPrimaryContainer.copy(alpha = 0.12f) else colors.surfaceVariant)
+                .background(if (isSelected) colors.onPrimaryContainer.copy(alpha = 0.12f) else colors.primaryContainer.copy(alpha = 0.7f))
                 .padding(horizontal = 6.dp, vertical = 1.dp)
         ) {
             Text(
@@ -854,7 +856,7 @@ private fun FilterChipItem(
                 fontFamily = EduMindFontFamily,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
-                color = if (isSelected) colors.onPrimaryContainer else colors.onSurfaceVariant
+                color = if (isSelected) colors.onPrimaryContainer else colors.primary
             )
         }
     }

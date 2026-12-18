@@ -49,11 +49,11 @@ fun CategoryChipsRow(
                     .clip(chipShape)
                     .then(
                         if (isSelected) {
-                            Modifier.background(colors.primaryContainer)
+                            Modifier.background(colors.primary)
                         } else {
                             Modifier
-                                .background(colors.surfaceVariant)
-                                .border(1.dp, colors.outlineVariant, chipShape)
+                                .background(colors.primaryContainer.copy(alpha = 0.55f))
+                                .border(1.dp, colors.primary.copy(alpha = 0.25f), chipShape)
                         }
                     )
                     .clickable {
@@ -68,7 +68,7 @@ fun CategoryChipsRow(
                     fontSize = 12.sp,
                     lineHeight = 16.sp,
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                    color = if (isSelected) colors.onPrimaryContainer else colors.onSurfaceVariant
+                    color = if (isSelected) colors.onPrimary else colors.onPrimaryContainer
                 )
             }
         }

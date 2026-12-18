@@ -523,7 +523,8 @@ private fun SearchIdleContent(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(16.dp))
-                            .background(colors.surfaceVariant)
+                            .background(colors.primaryContainer.copy(alpha = 0.65f))
+                            .border(1.dp, colors.primary.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
                             .clickable { onTrendingKeywordClick(tag) }
                             .padding(horizontal = 12.dp, vertical = 6.dp)
                     ) {
@@ -532,7 +533,7 @@ private fun SearchIdleContent(
                             fontFamily = EduMindFontFamily,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
-                            color = colors.onSurfaceVariant
+                            color = colors.onPrimaryContainer
                         )
                     }
                 }

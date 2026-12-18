@@ -67,8 +67,8 @@ fun ExploreFilterBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             val isFilterActive = activeFilterCount > 0
-            val filterBorderColor = if (isFilterActive) Primary500 else colors.outlineVariant
-            val filterBgColor = if (isFilterActive) colors.primaryContainer else colors.surfaceVariant
+            val filterBorderColor = if (isFilterActive) Primary500 else colors.primary.copy(alpha = 0.22f)
+            val filterBgColor = if (isFilterActive) colors.primaryContainer else colors.surface
             val filterTextColor = if (isFilterActive) colors.onPrimaryContainer else colors.onSurfaceVariant
 
             Row(
@@ -128,8 +128,8 @@ fun ExploreFilterBar(
                 modifier = Modifier
                     .height(32.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(colors.surfaceVariant)
-                    .border(1.dp, colors.outlineVariant, RoundedCornerShape(12.dp))
+                    .background(colors.surface)
+                    .border(1.dp, colors.primary.copy(alpha = 0.22f), RoundedCornerShape(12.dp))
                     .clickable(onClick = onToggleSort)
                     .padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
