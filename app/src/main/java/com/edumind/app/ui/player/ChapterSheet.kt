@@ -120,7 +120,7 @@ fun ChapterSheet(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    itemsIndexed(chapters) { index, chapter ->
+                    itemsIndexed(chapters, key = { _, chapter -> chapter.id }) { index, chapter ->
                         ChapterItemRow(
                             chapter = chapter,
                             isCurrent = index == currentIndex,

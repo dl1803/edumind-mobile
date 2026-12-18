@@ -398,7 +398,7 @@ private fun SearchIdleContent(
                 Spacer(modifier = Modifier.height(4.dp))
             }
 
-            items(recentSearches) { itemKeyword ->
+            items(recentSearches, key = { it }) { itemKeyword ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
