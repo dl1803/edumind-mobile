@@ -83,7 +83,8 @@ object ApiErrorParser {
                 AppException(
                     httpCode = httpCode,
                     errorCode = code,
-                    message = detail?.takeIf { it.isNotBlank() } ?: getDefaultErrorMessage(httpCode)
+                    message = detail?.takeIf { it.isNotBlank() && httpCode < 500 && httpCode != 404 }
+                        ?: getDefaultErrorMessage(httpCode)
                 )
             } else {
                 defaultException(httpCode)
@@ -108,10 +109,11 @@ object ApiErrorParser {
     private fun getDefaultErrorMessage(httpCode: Int): String {
         return when (httpCode) {
             400 -> "Yêu cầu không hợp lệ. Vui lòng kiểm tra lại thông tin."
-            401 -> "Tài khoản hoặc mật khẩu không chính xác."
-            403 -> "Tài khoản không có quyền truy cập hoặc chưa được xác thực."
+            401 -> "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại."
+            403 -> "Bạn không có quyền thực hiện thao tác này."
             404 -> "Không tìm thấy tài nguyên yêu cầu."
-            409 -> "Email hoặc dữ liệu này đã được sử dụng."
+            409 -> "Dữ liệu bị xung đột hoặc đã tồn tại. Vui lòng thử lại."
+            413 -> "Tệp tải lên quá lớn."
             429 -> "Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau 15 phút."
             500, 502, 503, 504 -> "Hệ thống máy chủ đang bận. Vui lòng thử lại sau."
             else -> "Đã xảy ra lỗi hệ thống (Mã: $httpCode)"
