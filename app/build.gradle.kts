@@ -15,6 +15,8 @@ val localProperties = Properties().apply {
     }
 }
 
+val apiBaseUrlStaging = localProperties.getProperty("API_BASE_URL_STAGING") ?: "https://staging-api.edumind.edu.vn/api/"
+
 android {
     namespace = "com.edumind.app"
     compileSdk = 34
@@ -31,8 +33,7 @@ android {
             useSupportLibrary = true
         }
 
-        val apiBaseUrl = localProperties.getProperty("API_BASE_URL_STAGING") ?: "https://staging-api.edumind.edu.vn/api/"
-        buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
+        buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrlStaging\"")
 
         val useFakeLessonApi = localProperties.getProperty("USE_FAKE_LESSON_API")?.toBoolean() ?: false
         buildConfigField("boolean", "USE_FAKE_LESSON_API", useFakeLessonApi.toString())
@@ -50,13 +51,34 @@ android {
         buildConfigField("boolean", "USE_FAKE_PAYMENT", useFakePayment.toString())
     }
 
+    signingConfigs {
+        create("release") {
+            val storePath = localProperties.getProperty("RELEASE_STORE_FILE")
+            if (!storePath.isNullOrBlank()) {
+                storeFile = file(storePath)
+                storePassword = localProperties.getProperty("RELEASE_STORE_PASSWORD")
+                keyAlias = localProperties.getProperty("RELEASE_KEY_ALIAS")
+                keyPassword = localProperties.getProperty("RELEASE_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            signingConfig = signingConfigs.getByName("release")
+            val apiBaseUrlProd = localProperties.getProperty("API_BASE_URL_PROD")?.takeIf { it.isNotBlank() } ?: apiBaseUrlStaging
+            buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrlProd\"")
+            buildConfigField("boolean", "USE_FAKE_LESSON_API", "false")
+            buildConfigField("boolean", "USE_FAKE_QUIZ_API", "false")
+            buildConfigField("boolean", "USE_FAKE_EXERCISE_API", "false")
+            buildConfigField("boolean", "USE_FAKE_AI", "false")
+            buildConfigField("boolean", "USE_FAKE_PAYMENT", "false")
         }
     }
     compileOptions {
