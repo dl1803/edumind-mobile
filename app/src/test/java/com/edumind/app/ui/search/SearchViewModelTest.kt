@@ -75,6 +75,7 @@ class SearchViewModelTest {
                 sortBy = any()
             )
         } returns Result.success(defaultPagedResponse)
+        coEvery { courseRepository.getCategories() } returns Result.success(emptyList())
         viewModel = SearchViewModel(courseRepository)
     }
 
@@ -90,8 +91,8 @@ class SearchViewModelTest {
         val state = viewModel.uiState.value
         assertTrue(state is SearchUiState.Idle)
         val idle = state as SearchUiState.Idle
-        assertTrue(idle.recentSearches.isNotEmpty())
-        assertTrue(idle.trendingKeywords.isNotEmpty())
+        assertTrue(idle.recentSearches.isEmpty())
+        assertTrue(idle.trendingKeywords.isEmpty())
     }
 
     @Test

@@ -25,25 +25,42 @@ class SearchViewModel @Inject constructor(
     private val _filter = MutableStateFlow(ExploreFilter())
     val filter: StateFlow<ExploreFilter> = _filter.asStateFlow()
 
-    private val _recentSearches = MutableStateFlow(
-        listOf("Python cơ bản", "Machine Learning cho người mới", "Data Science")
-    )
+    private val _recentSearches = MutableStateFlow<List<String>>(emptyList())
     val recentSearches: StateFlow<List<String>> = _recentSearches.asStateFlow()
 
-    val trendingKeywords: List<String> = listOf("Python", "AI Trợ giảng", "SQL Database", "React Native", "Kotlin Android")
+    private val _trendingKeywords = MutableStateFlow<List<String>>(emptyList())
 
     private val _uiState = MutableStateFlow<SearchUiState>(
         SearchUiState.Idle(
             keyword = "",
             suggestions = emptyList(),
             recentSearches = _recentSearches.value,
-            trendingKeywords = trendingKeywords
+            trendingKeywords = emptyList()
         )
     )
     val uiState: StateFlow<SearchUiState> = _uiState.asStateFlow()
 
     private var suggestionJob: Job? = null
     private var searchJob: Job? = null
+
+    init {
+        loadCategorySuggestions()
+    }
+
+    private fun loadCategorySuggestions() {
+        viewModelScope.launch {
+            courseRepository.getCategories().onSuccess { categories ->
+                val names = categories.map { it.name.trim() }.filter { it.isNotEmpty() }.distinct().take(8)
+                _trendingKeywords.value = names
+                val current = _uiState.value
+                if (current is SearchUiState.Idle) {
+                    _uiState.value = current.copy(trendingKeywords = names)
+                } else if (current is SearchUiState.Empty) {
+                    _uiState.value = current.copy(suggestedKeywords = names)
+                }
+            }
+        }
+    }
 
     fun onKeywordChange(newText: String) {
         if (newText.length > 100) return
@@ -58,7 +75,7 @@ class SearchViewModel @Inject constructor(
                 keyword = "",
                 suggestions = emptyList(),
                 recentSearches = _recentSearches.value,
-                trendingKeywords = trendingKeywords
+                trendingKeywords = _trendingKeywords.value
             )
             return
         }
@@ -73,7 +90,7 @@ class SearchViewModel @Inject constructor(
                             keyword = newText,
                             suggestions = response.data,
                             recentSearches = _recentSearches.value,
-                            trendingKeywords = trendingKeywords
+                            trendingKeywords = _trendingKeywords.value
                         )
                     }
                 },
@@ -109,7 +126,10 @@ class SearchViewModel @Inject constructor(
                 onSuccess = { response ->
                     val items = response.data
                     if (items.isEmpty()) {
-                        _uiState.value = SearchUiState.Empty(keyword = query)
+                        _uiState.value = SearchUiState.Empty(
+                            keyword = query,
+                            suggestedKeywords = _trendingKeywords.value
+                        )
                     } else {
                         _uiState.value = SearchUiState.Success(keyword = query, courses = items)
                     }
@@ -157,7 +177,7 @@ class SearchViewModel @Inject constructor(
             keyword = "",
             suggestions = emptyList(),
             recentSearches = _recentSearches.value,
-            trendingKeywords = trendingKeywords
+            trendingKeywords = _trendingKeywords.value
         )
     }
 
