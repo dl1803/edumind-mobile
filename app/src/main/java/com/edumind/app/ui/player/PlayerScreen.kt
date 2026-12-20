@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -1067,7 +1068,7 @@ fun PlayerScreenContent(
                             onChapterSelect = onChapterSelect,
                             exerciseEntryContent = exerciseEntryContent
                         )
-                        1 -> LessonOverviewTab()
+                        1 -> LessonOverviewTab(state = state)
                         else -> transcriptContent()
                     }
                 }
@@ -1081,6 +1082,7 @@ fun PlayerScreenContent(
         Box(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
                 .padding(end = 20.dp, bottom = 24.dp)
                 .size(56.dp)
                 .clip(CircleShape)
@@ -1460,7 +1462,7 @@ private fun CourseLessonCard(
 // TAB CON 2: GIỚI THIỆU CHUNG BÀI HỌC
 // -----------------------------------------------------------------------------------------
 @Composable
-private fun LessonOverviewTab() {
+private fun LessonOverviewTab(state: PocPlayerState) {
     val colors = MaterialTheme.colorScheme
     Column(
         modifier = Modifier
@@ -1469,7 +1471,6 @@ private fun LessonOverviewTab() {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Card 1: Tổng quan bài 03
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1483,213 +1484,38 @@ private fun LessonOverviewTab() {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(colors.primaryContainer.copy(alpha = 0.5f))
-                        .border(1.dp, colors.primaryContainer, RoundedCornerShape(6.dp))
-                        .padding(horizontal = 8.dp, vertical = 3.dp)
-                ) {
+                Text(
+                    text = "Thông tin bài học",
+                    fontFamily = EduMindFontFamily,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.primary
+                )
+                if (state.durationMs > 0L) {
                     Text(
-                        text = "Python Core",
-                        fontFamily = EduMindFontFamily,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.onPrimaryContainer
+                        text = state.durationFormatted,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 11.sp,
+                        color = colors.onSurfaceVariant.copy(alpha = 0.75f)
                     )
                 }
-                Text(
-                    text = "15:30",
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 11.sp,
-                    color = colors.onSurfaceVariant.copy(alpha = 0.75f)
-                )
             }
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Bài 03: Khái niệm Biến và Kiểu dữ liệu cơ bản trong Python",
+                text = state.title.ifBlank { "Đang tải thông tin bài học..." },
                 fontFamily = EduMindFontFamily,
-                fontSize = 13.sp,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = colors.onSurface
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "Bài học này cung cấp kiến thức nền tảng về cơ chế cấp phát bộ nhớ, nguyên lý Dynamic Typing trong Python, cách khai báo biến tuân theo chuẩn PEP 8 và 4 kiểu dữ liệu cơ bản: int, float, str, bool.",
+                text = state.description.ifBlank { "Chưa có mô tả cho bài học này." },
                 fontFamily = EduMindFontFamily,
                 fontSize = 12.sp,
                 color = colors.onSurfaceVariant.copy(alpha = 0.9f),
                 lineHeight = 18.sp
             )
-        }
-
-        // Card 2: Mục tiêu bài học
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(colors.surface)
-                .border(1.dp, colors.outlineVariant, RoundedCornerShape(16.dp))
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text(
-                text = "🎯 Mục tiêu bài học",
-                fontFamily = EduMindFontFamily,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = colors.onSurface
-            )
-
-            val objectives = listOf(
-                "Hiểu rõ nguyên lý Dynamic Typing và cách Python tự suy luận kiểu.",
-                "Thành thạo quy tắc đặt tên biến snake_case chuẩn PEP 8.",
-                "Phân biệt và thực hiện ép kiểu chính xác giữa int, float và string."
-            )
-
-            objectives.forEach { obj ->
-                Row(verticalAlignment = Alignment.Top) {
-                    Icon(
-                        imageVector = Icons.Default.Check,
-                        contentDescription = null,
-                        tint = Success600,
-                        modifier = Modifier
-                            .size(16.dp)
-                            .padding(top = 1.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = obj,
-                        fontFamily = EduMindFontFamily,
-                        fontSize = 12.sp,
-                        color = colors.onSurfaceVariant,
-                        lineHeight = 18.sp
-                    )
-                }
-            }
-        }
-
-        // Card 3: Giảng viên phụ trách
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(colors.surface)
-                .border(1.dp, colors.outlineVariant, RoundedCornerShape(16.dp))
-                .padding(14.dp)
-        ) {
-            Text(
-                text = "👨‍🏫 Giảng viên phụ trách",
-                fontFamily = EduMindFontFamily,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = colors.onSurface
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(colors.primaryContainer)
-                        .border(1.dp, colors.primary.copy(alpha = 0.3f), CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Person,
-                        contentDescription = null,
-                        tint = colors.onPrimaryContainer,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(10.dp))
-                Column {
-                    Text(
-                        text = "ThS. Nguyễn Hoàng Nam",
-                        fontFamily = EduMindFontFamily,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = "Senior Python Engineer - 8+ năm giảng dạy",
-                        fontFamily = EduMindFontFamily,
-                        fontSize = 10.sp,
-                        color = colors.onSurfaceVariant.copy(alpha = 0.75f)
-                    )
-                }
-            }
-        }
-
-        // Card 4: Tài liệu đính kèm
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(colors.surface)
-                .border(1.dp, colors.outlineVariant, RoundedCornerShape(16.dp))
-                .padding(14.dp)
-        ) {
-            Text(
-                text = "📁 Tài liệu đính kèm",
-                fontFamily = EduMindFontFamily,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = colors.onSurface
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(colors.surfaceVariant)
-                    .border(1.dp, colors.outlineVariant, RoundedCornerShape(12.dp))
-                    .padding(10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(colors.primaryContainer),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.PictureAsPdf,
-                            contentDescription = null,
-                            tint = colors.onPrimaryContainer,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Column {
-                        Text(
-                            text = "Slide_Bai03_Python_Bien.pdf",
-                            fontFamily = EduMindFontFamily,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = colors.onSurface
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = "2.4 MB • Tài liệu bài giảng",
-                            fontFamily = EduMindFontFamily,
-                            fontSize = 10.sp,
-                            color = colors.onSurfaceVariant.copy(alpha = 0.75f)
-                        )
-                    }
-                }
-                Text(
-                    text = "Tải về",
-                    fontFamily = EduMindFontFamily,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.primary
-                )
-            }
         }
 
         Spacer(modifier = Modifier.height(48.dp))

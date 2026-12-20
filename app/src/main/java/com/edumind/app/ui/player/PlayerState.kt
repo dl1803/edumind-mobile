@@ -28,7 +28,8 @@ data class PocPlayerState(
     val isBuffering: Boolean = false,
     val isControlsVisible: Boolean = true,
     val error: PlayerErrorType? = null,
-    val title: String = "Bài 03: Biến & Kiểu dữ liệu cơ bản",
+    val title: String = "",
+    val description: String = "",
     val isHlsManifest: Boolean = false
 ) {
     val progress: Float
