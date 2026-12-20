@@ -126,10 +126,21 @@ class ForgotPasswordViewModel @Inject constructor(
                 purpose = "password_reset"
             )
             result.onSuccess { response ->
+                val token = response.resetToken
+                if (token.isNullOrBlank()) {
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            otpError = "Không nhận được mã đặt lại mật khẩu hợp lệ từ máy chủ. Vui lòng thử lại.",
+                            shakeTrigger = System.currentTimeMillis()
+                        )
+                    }
+                    return@onSuccess
+                }
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        resetToken = response.resetToken ?: "mock_reset_token",
+                        resetToken = token,
                         otpError = null
                     )
                 }
