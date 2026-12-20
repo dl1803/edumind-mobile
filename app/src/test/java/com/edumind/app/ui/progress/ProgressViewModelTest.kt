@@ -1,14 +1,19 @@
 package com.edumind.app.ui.progress
 
+import com.edumind.app.data.local.datastore.AppPreferences
 import com.edumind.app.data.model.response.CourseProgress
 import com.edumind.app.data.model.response.DailyStudyTime
 import com.edumind.app.data.model.response.LearningProgressResponse
+import com.edumind.app.repository.NotificationRepository
 import com.edumind.app.repository.ProgressRepository
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -25,6 +30,8 @@ import org.junit.Test
 class ProgressViewModelTest {
 
     private val progressRepository: ProgressRepository = mockk(relaxed = true)
+    private val notificationRepository: NotificationRepository = mockk(relaxed = true)
+    private val appPreferences: AppPreferences = mockk(relaxed = true)
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var viewModel: ProgressViewModel
 
@@ -68,6 +75,9 @@ class ProgressViewModelTest {
     @Before
     fun setup() {
         Dispatchers.setMain(testDispatcher)
+        every { notificationRepository.unreadCount } returns MutableStateFlow(0)
+        every { appPreferences.userFullName } returns flowOf(null)
+        every { appPreferences.userAvatarUrl } returns flowOf(null)
     }
 
     @After
@@ -79,7 +89,7 @@ class ProgressViewModelTest {
     fun loadProgress_success_emitsSuccessStateWithCalculatedOverallPercent() = runTest(testDispatcher) {
         coEvery { progressRepository.getProgressOverview() } returns Result.success(sampleProgressResponse)
 
-        viewModel = ProgressViewModel(progressRepository)
+        viewModel = ProgressViewModel(progressRepository, notificationRepository, appPreferences)
         testDispatcher.scheduler.advanceUntilIdle()
 
         val state = viewModel.uiState.value
@@ -98,7 +108,7 @@ class ProgressViewModelTest {
         )
         coEvery { progressRepository.getProgressOverview() } returns Result.success(emptyResponse)
 
-        viewModel = ProgressViewModel(progressRepository)
+        viewModel = ProgressViewModel(progressRepository, notificationRepository, appPreferences)
         testDispatcher.scheduler.advanceUntilIdle()
 
         val state = viewModel.uiState.value
@@ -110,7 +120,7 @@ class ProgressViewModelTest {
         val errorMessage = "Không thể tải dữ liệu tiến độ học tập."
         coEvery { progressRepository.getProgressOverview() } returns Result.failure(Exception(errorMessage))
 
-        viewModel = ProgressViewModel(progressRepository)
+        viewModel = ProgressViewModel(progressRepository, notificationRepository, appPreferences)
         testDispatcher.scheduler.advanceUntilIdle()
 
         val state = viewModel.uiState.value
@@ -123,7 +133,7 @@ class ProgressViewModelTest {
     fun retry_afterFailure_reloadsDataSuccessfully() = runTest(testDispatcher) {
         coEvery { progressRepository.getProgressOverview() } returns Result.failure(Exception("Lỗi mạng"))
 
-        viewModel = ProgressViewModel(progressRepository)
+        viewModel = ProgressViewModel(progressRepository, notificationRepository, appPreferences)
         testDispatcher.scheduler.advanceUntilIdle()
         assertTrue(viewModel.uiState.value is ProgressUiState.Error)
 
@@ -140,7 +150,7 @@ class ProgressViewModelTest {
     fun toggleGoalSheet_whenSuccessState_updatesVisibilityCorrectly() = runTest(testDispatcher) {
         coEvery { progressRepository.getProgressOverview() } returns Result.success(sampleProgressResponse)
 
-        viewModel = ProgressViewModel(progressRepository)
+        viewModel = ProgressViewModel(progressRepository, notificationRepository, appPreferences)
         testDispatcher.scheduler.advanceUntilIdle()
 
         viewModel.toggleGoalSheet(true)
@@ -156,7 +166,7 @@ class ProgressViewModelTest {
     fun toggleGoalSheet_whenNonSuccessState_keepsCurrentState() = runTest(testDispatcher) {
         coEvery { progressRepository.getProgressOverview() } returns Result.failure(Exception("Lỗi"))
 
-        viewModel = ProgressViewModel(progressRepository)
+        viewModel = ProgressViewModel(progressRepository, notificationRepository, appPreferences)
         testDispatcher.scheduler.advanceUntilIdle()
 
         viewModel.toggleGoalSheet(true)
@@ -172,7 +182,7 @@ class ProgressViewModelTest {
         )
         coEvery { progressRepository.updateDailyGoal(60) } returns Result.success(Unit)
 
-        viewModel = ProgressViewModel(progressRepository)
+        viewModel = ProgressViewModel(progressRepository, notificationRepository, appPreferences)
         testDispatcher.scheduler.advanceUntilIdle()
 
         viewModel.toggleGoalSheet(true)
@@ -193,7 +203,7 @@ class ProgressViewModelTest {
         val updateError = "Mạng không ổn định"
         coEvery { progressRepository.updateDailyGoal(any()) } returns Result.failure(Exception(updateError))
 
-        viewModel = ProgressViewModel(progressRepository)
+        viewModel = ProgressViewModel(progressRepository, notificationRepository, appPreferences)
         testDispatcher.scheduler.advanceUntilIdle()
 
         viewModel.updateDailyGoal(90)

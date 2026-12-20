@@ -111,67 +111,86 @@ fun WeeklyBarChart(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // 7 Days Chart Bar Area
-            val maxMinutes = 90f
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(122.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Bottom
-            ) {
-                weeklyData.forEach { item ->
-                    val barHeight = ((item.minutes / maxMinutes) * 74).coerceIn(6f, 74f).dp
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(98.dp),
-                            contentAlignment = Alignment.BottomCenter
+            if (weeklyData.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(96.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.surfaceVariant.copy(alpha = 0.45f))
+                        .padding(horizontal = 16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Chưa có dữ liệu thời lượng học theo tuần từ máy chủ.",
+                        fontFamily = EduMindFontFamily,
+                        fontSize = 12.sp,
+                        color = colors.onSurfaceVariant,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
+                }
+            } else {
+                val maxMinutes = 90f
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(122.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Bottom
+                ) {
+                    weeklyData.forEach { item ->
+                        val barHeight = ((item.minutes / maxMinutes) * 74).coerceIn(6f, 74f).dp
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.weight(1f)
                         ) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(98.dp),
+                                contentAlignment = Alignment.BottomCenter
+                            ) {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text(
+                                        text = "${item.minutes}p",
+                                        fontFamily = EduMindFontFamily,
+                                        fontSize = 9.5.sp,
+                                        fontWeight = if (item.isToday) FontWeight.Bold else FontWeight.Normal,
+                                        color = if (item.isToday) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.8f)
+                                    )
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Box(
+                                        modifier = Modifier
+                                            .width(16.dp)
+                                            .height(barHeight)
+                                            .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
+                                            .then(
+                                                if (item.isToday) Modifier.background(NebulaBrush)
+                                                else if (item.minutes > 0) Modifier.background(colors.primary.copy(alpha = 0.35f))
+                                                else Modifier.background(colors.surfaceVariant)
+                                            )
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Box(
+                                modifier = Modifier.height(18.dp),
+                                contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = "${item.minutes}p",
+                                    text = if (item.isToday) "${item.dayOfWeek} (Hôm nay)" else item.dayOfWeek,
                                     fontFamily = EduMindFontFamily,
-                                    fontSize = 9.5.sp,
-                                    fontWeight = if (item.isToday) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (item.isToday) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.8f)
-                                )
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Box(
-                                    modifier = Modifier
-                                        .width(16.dp)
-                                        .height(barHeight)
-                                        .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
-                                        .then(
-                                            if (item.isToday) Modifier.background(NebulaBrush)
-                                            else if (item.minutes > 0) Modifier.background(colors.primary.copy(alpha = 0.35f))
-                                            else Modifier.background(colors.surfaceVariant)
-                                        )
+                                    fontSize = if (item.isToday) 9.5.sp else 10.sp,
+                                    fontWeight = if (item.isToday) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (item.isToday) colors.primary else if (item.minutes == 0) colors.onSurfaceVariant.copy(alpha = 0.65f) else colors.onSurfaceVariant.copy(alpha = 0.8f),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Visible,
+                                    modifier = Modifier.wrapContentWidth(unbounded = true)
                                 )
                             }
-                        }
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Box(
-                            modifier = Modifier.height(18.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = if (item.isToday) "${item.dayOfWeek} (19/09)" else item.dayOfWeek,
-                                fontFamily = EduMindFontFamily,
-                                fontSize = if (item.isToday) 9.5.sp else 10.sp,
-                                fontWeight = if (item.isToday) FontWeight.Bold else FontWeight.Medium,
-                                color = if (item.isToday) colors.primary else if (item.minutes == 0) colors.onSurfaceVariant.copy(alpha = 0.65f) else colors.onSurfaceVariant.copy(alpha = 0.8f),
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Visible,
-                                modifier = Modifier.wrapContentWidth(unbounded = true)
-                            )
                         }
                     }
                 }
