@@ -197,8 +197,12 @@ fun CourseDetailScreen(
                             context.startActivity(Intent.createChooser(shareIntent, "Chia sẻ khóa học"))
                         },
                         onPlayPreview = {
-                            val firstLesson = course.sections.firstOrNull()?.lessons?.firstOrNull()?.id ?: "les_01"
-                            onNavigateToPlayer(firstLesson)
+                            val firstLesson = course.sections.firstOrNull()?.lessons?.firstOrNull()?.id
+                            if (firstLesson != null) {
+                                onNavigateToPlayer(firstLesson)
+                            } else {
+                                showMessage("Khóa học chưa có bài giảng nào.")
+                            }
                         }
                     )
 
@@ -262,11 +266,15 @@ fun CourseDetailScreen(
                             onContinueLearning = {
                                 val isCompleted = course.isEnrolled && course.progressPercent >= 100
                                 val target = if (isCompleted) {
-                                    course.sections.firstOrNull()?.lessons?.firstOrNull()?.id ?: "les_01"
+                                    course.sections.firstOrNull()?.lessons?.firstOrNull()?.id
                                 } else {
-                                    course.lastLessonId ?: course.sections.firstOrNull()?.lessons?.firstOrNull()?.id ?: "les_01"
+                                    course.lastLessonId ?: course.sections.firstOrNull()?.lessons?.firstOrNull()?.id
                                 }
-                                onNavigateToPlayer(target)
+                                if (target != null) {
+                                    onNavigateToPlayer(target)
+                                } else {
+                                    showMessage("Khóa học chưa có bài giảng nào.")
+                                }
                             }
                         )
                         1 -> CourseSyllabusTab(
@@ -281,10 +289,7 @@ fun CourseDetailScreen(
                             }
                         )
                         2 -> CourseReviewsTab(
-                            course = course,
-                            onWriteReviewClick = {
-                                showMessage("Mở giao diện viết đánh giá")
-                            }
+                            course = course
                         )
                     }
                 }
@@ -303,13 +308,16 @@ fun CourseDetailScreen(
                     onContinueClick = {
                         val isCompleted = course.isEnrolled && course.progressPercent >= 100
                         val targetLesson = if (isCompleted) {
-                            course.sections.firstOrNull()?.lessons?.firstOrNull()?.id ?: "les_01"
+                            course.sections.firstOrNull()?.lessons?.firstOrNull()?.id
                         } else {
                             course.lastLessonId
                                 ?: course.sections.firstOrNull()?.lessons?.firstOrNull()?.id
-                                ?: "les_01"
                         }
-                        onNavigateToPlayer(targetLesson)
+                        if (targetLesson != null) {
+                            onNavigateToPlayer(targetLesson)
+                        } else {
+                            showMessage("Khóa học chưa có bài giảng nào.")
+                        }
                     },
                     modifier = Modifier.align(Alignment.BottomCenter)
                 )
@@ -965,7 +973,7 @@ private fun CourseIntroTab(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "24 bài giảng (4 chương)",
+                            text = "${course.sections.sumOf { it.lessons.size }} bài giảng (${course.sections.size} chương)",
                             fontFamily = EduMindFontFamily,
                             fontSize = 11.sp,
                             color = colors.onSurfaceVariant
@@ -1428,11 +1436,16 @@ private fun CourseSyllabusTab(
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = when {
-                                    isCompletedChapter -> "${section.lessons.size} bài giảng • 45 phút • Đã hoàn thành 100%"
-                                    isCurrentChapter -> "${section.lessons.size} bài giảng • ${section.durationSummary.ifBlank { "1h 20p" }}"
-                                    !isEnrolled && section.lessons.any { it.isFreePreview } -> "${section.lessons.size} bài giảng • ${section.durationSummary.ifBlank { "45 phút" }} • ${section.lessons.count { it.isFreePreview }} bài học thử"
-                                    else -> "${section.lessons.size} bài giảng • ${section.durationSummary.ifBlank { "1h 20p" }}"
+                                text = buildString {
+                                    append("${section.lessons.size} bài giảng")
+                                    if (section.durationSummary.isNotBlank()) {
+                                        append(" • ${section.durationSummary}")
+                                    }
+                                    if (isCompletedChapter) {
+                                        append(" • Đã hoàn thành 100%")
+                                    } else if (!isEnrolled && section.lessons.any { it.isFreePreview }) {
+                                        append(" • ${section.lessons.count { it.isFreePreview }} bài học thử")
+                                    }
                                 },
                                 fontFamily = EduMindFontFamily,
                                 fontSize = 10.sp,
@@ -1751,12 +1764,9 @@ private fun CourseSyllabusTab(
 
 @Composable
 private fun CourseReviewsTab(
-    course: CourseDetail,
-    onWriteReviewClick: () -> Unit
+    course: CourseDetail
 ) {
     val colors = MaterialTheme.colorScheme
-    val darkSurface = colors.surface.luminance() < colors.onSurface.luminance()
-    var selectedFilterTag by remember { mutableStateOf("Tất cả (${course.reviewCount})") }
 
     Column(
         modifier = Modifier
@@ -1770,264 +1780,52 @@ private fun CourseReviewsTab(
                 .clip(RoundedCornerShape(16.dp))
                 .background(colors.surface)
                 .border(1.dp, colors.outlineVariant.copy(alpha = 0.8f), RoundedCornerShape(16.dp))
-                .padding(16.dp)
+                .padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            Text(
+                text = if (course.reviewCount > 0) "${course.rating}" else "—",
+                fontFamily = FontFamily.Monospace,
+                fontSize = 36.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = colors.onSurface
+            )
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier.padding(vertical = 4.dp)
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.padding(end = 16.dp)
-                ) {
-                    Text(
-                        text = "${course.rating}",
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 36.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = colors.onSurface
+                repeat(5) {
+                    Icon(
+                        imageVector = Icons.Default.Star,
+                        contentDescription = null,
+                        tint = if (course.reviewCount > 0) Warning600 else colors.outlineVariant,
+                        modifier = Modifier.size(16.dp)
                     )
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                        modifier = Modifier.padding(vertical = 4.dp)
-                    ) {
-                        repeat(5) {
-                            Icon(
-                                imageVector = Icons.Default.Star,
-                                contentDescription = null,
-                                tint = Warning600,
-                                modifier = Modifier.size(14.dp)
-                            )
-                        }
-                    }
-                    Text(
-                        text = "${course.reviewCount} đánh giá",
-                        fontFamily = EduMindFontFamily,
-                        fontSize = 10.sp,
-                        color = colors.onSurfaceVariant.copy(alpha = 0.75f)
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .width(1.dp)
-                        .height(72.dp)
-                        .background(colors.outlineVariant)
-                )
-
-                Spacer(modifier = Modifier.width(16.dp))
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    RatingDistributionBar(star = "5", percent = 78, percentText = "78%")
-                    RatingDistributionBar(star = "4", percent = 16, percentText = "16%")
-                    RatingDistributionBar(star = "3", percent = 4, percentText = "4%")
-                    RatingDistributionBar(star = "2", percent = 1, percentText = "1%")
-                    RatingDistributionBar(star = "1", percent = 1, percentText = "1%")
                 }
             }
+            Text(
+                text = "${course.reviewCount} đánh giá",
+                fontFamily = EduMindFontFamily,
+                fontSize = 12.sp,
+                color = colors.onSurfaceVariant.copy(alpha = 0.85f)
+            )
         }
 
-        if (course.isEnrolled) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(Color(0xFFEFF6FF), Color(0xFFFAF5FF), Color(0xFFFDF2F8))
-                        ),
-                        alpha = if (darkSurface) 0.1f else 1f
-                    )
-                    .border(1.dp, colors.primary.copy(alpha = 0.3f), RoundedCornerShape(16.dp))
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(NebulaBrush),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Edit,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Viết đánh giá của bạn",
-                                fontFamily = EduMindFontFamily,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.onSurface
-                            )
-                            Row(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(Success100)
-                                    .border(1.dp, Color(0xFFA7F3D0), RoundedCornerShape(10.dp))
-                                    .padding(horizontal = 6.dp, vertical = 2.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.CheckCircle,
-                                    contentDescription = null,
-                                    tint = Success700,
-                                    modifier = Modifier.size(10.dp)
-                                )
-                                Spacer(modifier = Modifier.width(3.dp))
-                                Text(
-                                    text = "Tiến độ ${course.progressPercent}%",
-                                    fontFamily = EduMindFontFamily,
-                                    fontSize = 9.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Success700
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = "Đủ điều kiện gửi nhận xét (≥20% tiến độ)",
-                            fontFamily = EduMindFontFamily,
-                            fontSize = 10.sp,
-                            color = colors.onSurfaceVariant.copy(alpha = 0.75f)
-                        )
-                    }
-                }
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(40.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(NebulaBrush)
-                        .clickable(onClick = onWriteReviewClick),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Edit,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "Viết đánh giá ngay",
-                            fontFamily = EduMindFontFamily,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
-                        )
-                    }
-                }
-            }
-        } else {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(colors.surfaceVariant)
-                    .border(1.dp, colors.outlineVariant, RoundedCornerShape(16.dp))
-                    .padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Lock,
-                    contentDescription = null,
-                    tint = colors.onSurfaceVariant.copy(alpha = 0.5f),
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "Chỉ học viên đã mua khóa học và hoàn thành từ 20% bài giảng mới có thể gửi nhận xét.",
-                    fontFamily = EduMindFontFamily,
-                    fontSize = 11.sp,
-                    color = colors.onSurfaceVariant.copy(alpha = 0.9f),
-                    lineHeight = 16.sp
-                )
-            }
-        }
-
-        Row(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(colors.surfaceVariant.copy(alpha = 0.5f))
+                .border(1.dp, colors.outlineVariant, RoundedCornerShape(16.dp))
+                .padding(20.dp),
+            contentAlignment = Alignment.Center
         ) {
-            val chips = listOf("Tất cả (${course.reviewCount})", "5 sao (110)", "Có nhận xét AI", "Mới nhất")
-            chips.forEach { chipText ->
-                val isSelected = chipText == selectedFilterTag
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(16.dp))
-                        .then(
-                            if (isSelected) {
-                                Modifier.background(NebulaBrush)
-                            } else {
-                                Modifier
-                                    .background(colors.surface)
-                                    .border(
-                                        width = 1.dp,
-                                        color = colors.outlineVariant,
-                                        shape = RoundedCornerShape(16.dp)
-                                    )
-                            }
-                        )
-                        .clickable { selectedFilterTag = chipText }
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
-                ) {
-                    Text(
-                        text = chipText,
-                        fontFamily = EduMindFontFamily,
-                        fontSize = 12.sp,
-                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                        color = if (isSelected) Color.White else colors.onSurfaceVariant.copy(alpha = 0.9f)
-                    )
-                }
-            }
-        }
-
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            ReviewCardItem(
-                avatarText = "TM",
-                name = "Trần Thị Mai",
-                time = "2 ngày trước",
-                rating = 5,
-                content = "Khóa học cực kỳ chi tiết cho người mới. Điểm mình thích nhất là tính năng AI Trợ giảng: đoạn nào xem video chưa hiểu chỉ cần bấm hỏi là AI trích dẫn giải thích ngay!"
-            )
-            ReviewCardItem(
-                avatarText = "LA",
-                name = "Lê Tuấn Anh",
-                time = "1 tuần trước",
-                rating = 5,
-                content = "Thầy Nam giảng rất thực tế, không lý thuyết suông. Bài tập chương 2 hơi thử thách một chút nhưng làm xong hiểu sâu bản chất vòng lặp luôn."
-            )
-            ReviewCardItem(
-                avatarText = "DM",
-                name = "Đặng Đức Minh",
-                time = "2 tuần trước",
-                rating = 5,
-                content = "Video nét 1080p, phụ đề AI nhận diện tiếng Việt rất chuẩn. Mong app ra thêm khóa Django chuyên sâu sau khóa này."
+            Text(
+                text = "Chưa có dữ liệu đánh giá chi tiết từ máy chủ.",
+                fontFamily = EduMindFontFamily,
+                fontSize = 12.sp,
+                color = colors.onSurfaceVariant,
+                textAlign = TextAlign.Center
             )
         }
     }
