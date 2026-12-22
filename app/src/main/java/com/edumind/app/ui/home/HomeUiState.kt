@@ -14,7 +14,7 @@ data class HomeUiState(
     val unreadNotificationCount: Int = 0,
     val userDisplayName: String = "",
     val userAvatarUrl: String? = null,
-    val streakDays: Int = 5,
+    val streakDays: Int = 0,
     val errorMessage: String? = null
 ) {
     val isEmpty: Boolean

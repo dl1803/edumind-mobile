@@ -153,6 +153,7 @@ private fun PaymentResultLoadedContent(
             .padding(horizontal = 20.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        Spacer(modifier = Modifier.weight(0.55f))
         Spacer(modifier = Modifier.height(12.dp))
         StatusHeroIcon(
             presentation = presentation,
@@ -578,7 +579,7 @@ private fun PaymentResultButtons(
                 )
                 if (courseId != null) {
                     EduMindButton(
-                        text = "Thanh toán lại (tạo mã mới)",
+                        text = "Thanh toán lại",
                         onClick = { onRetryPayment(courseId) },
                         style = EduMindButtonStyle.Outlined,
                         leadingIcon = {
@@ -606,7 +607,7 @@ private fun PaymentResultButtons(
             }
             PaymentStatus.CANCELLED -> {
                 EduMindButton(
-                    text = if (courseId != null) "Thanh toán lại (tạo mã mới)" else "Về màn hình Trang chủ",
+                    text = if (courseId != null) "Thanh toán lại" else "Về màn hình Trang chủ",
                     onClick = {
                         if (courseId != null) onRetryPayment(courseId) else onNavigateToHome()
                     },

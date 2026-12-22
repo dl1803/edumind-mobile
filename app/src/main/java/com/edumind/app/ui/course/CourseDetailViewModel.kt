@@ -104,22 +104,6 @@ class CourseDetailViewModel @Inject constructor(
         }
     }
 
-    fun toggleEnrolledMode() {
-        _uiState.update { current ->
-            if (current is CourseDetailUiState.Success) {
-                val newEnrolled = !current.course.isEnrolled
-                current.copy(
-                    course = current.course.copy(
-                        isEnrolled = newEnrolled,
-                        progressPercent = if (newEnrolled) 35 else 0,
-                        lastLessonId = if (newEnrolled) "l_2_2" else null,
-                        lastLessonTitle = if (newEnrolled) "Bài 5: Vòng lặp For và While" else null
-                    )
-                )
-            } else current
-        }
-    }
-
     fun onEnrollClick(
         onSuccess: (firstLessonId: String?) -> Unit = {},
         onPaymentRequired: () -> Unit = {}
@@ -145,8 +129,8 @@ class CourseDetailViewModel @Inject constructor(
                                 course = current.course.copy(
                                     isEnrolled = true,
                                     progressPercent = current.course.progressPercent,
-                                    lastLessonId = result.firstLessonId ?: current.course.lastLessonId ?: "l_1_1",
-                                    lastLessonTitle = current.course.lastLessonTitle ?: "Bài 1: Bắt đầu bài giảng"
+                                    lastLessonId = result.firstLessonId ?: current.course.lastLessonId,
+                                    lastLessonTitle = current.course.lastLessonTitle
                                 ),
                                 userMessage = "Đăng ký khóa học thành công!"
                             )

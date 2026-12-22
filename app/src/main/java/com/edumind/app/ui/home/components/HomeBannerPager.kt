@@ -83,6 +83,7 @@ fun HomeBannerPager(
     ) {
         HorizontalPager(
             state = pagerState,
+            pageSpacing = 12.dp,
             modifier = Modifier.fillMaxWidth()
         ) { page ->
             val course = featuredCourses[page]

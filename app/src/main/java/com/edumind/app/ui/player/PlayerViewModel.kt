@@ -199,7 +199,7 @@ class PlayerViewModel @Inject constructor(
 
     private suspend fun startLesson(lesson: LessonDetail, streamUrl: String) {
         _loadState.value = LessonLoadState.Ready(lesson)
-        _uiState.update { it.copy(title = lesson.title) }
+        _uiState.update { it.copy(title = lesson.title, description = lesson.description.orEmpty()) }
 
         load(streamUrl)
 

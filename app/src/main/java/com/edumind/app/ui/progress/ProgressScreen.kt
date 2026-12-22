@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -23,6 +24,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,14 +62,16 @@ import com.edumind.app.ui.theme.*
 
 @Composable
 fun ProgressScreen(
-    userName: String = "Nguyễn Văn Minh",
     onExploreClick: () -> Unit = {},
     onCourseClick: (String) -> Unit = {},
     onPlayClick: (String) -> Unit = onCourseClick,
+    onNotificationClick: () -> Unit = {},
+    onAvatarClick: () -> Unit = {},
     viewModel: ProgressViewModel = hiltViewModel()
 ) {
     val colors = MaterialTheme.colorScheme
     val uiState by viewModel.uiState.collectAsState()
+    val headerState by viewModel.headerState.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
 
     DisposableEffect(lifecycleOwner) {
@@ -109,7 +113,13 @@ fun ProgressScreen(
             if (uiState is ProgressUiState.Loading) {
                 ProgressTopBarSkeleton()
             } else {
-                ProgressTopBar(userName = userName)
+                ProgressTopBar(
+                    displayName = headerState.userDisplayName.ifBlank { "Học viên" },
+                    avatarUrl = headerState.userAvatarUrl,
+                    unreadCount = headerState.unreadNotificationCount,
+                    onAvatarClick = onAvatarClick,
+                    onNotificationClick = onNotificationClick
+                )
             }
 
         Box(
@@ -193,7 +203,11 @@ fun ProgressScreen(
 
 @Composable
 private fun ProgressTopBar(
-    userName: String = "Nguyễn Văn Minh"
+    displayName: String,
+    avatarUrl: String?,
+    unreadCount: Int,
+    onAvatarClick: () -> Unit,
+    onNotificationClick: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
     val palette = MaterialTheme.eduMindColors
@@ -202,18 +216,18 @@ private fun ProgressTopBar(
             .fillMaxWidth()
             .statusBarsPadding()
             .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(
+            modifier = Modifier.weight(1f),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Avatar viền Nebula đồng bộ trang Home
             Box(
                 modifier = Modifier
                     .size(42.dp)
                     .clip(CircleShape)
+                    .clickable(onClick = onAvatarClick)
             ) {
                 Box(
                     modifier = Modifier
@@ -227,30 +241,46 @@ private fun ProgressTopBar(
                             .background(colors.surface, shape = CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = userName.take(1).uppercase(),
-                            fontFamily = EduMindFontFamily,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 16.sp,
-                            color = colors.primary
-                        )
+                        if (!avatarUrl.isNullOrBlank()) {
+                            AsyncImage(
+                                model = avatarUrl,
+                                contentDescription = "Ảnh đại diện",
+                                modifier = Modifier
+                                    .matchParentSize()
+                                    .clip(CircleShape),
+                                contentScale = ContentScale.Crop
+                            )
+                        } else {
+                            Text(
+                                text = displayName.take(1).uppercase(),
+                                fontFamily = EduMindFontFamily,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 16.sp,
+                                color = colors.primary
+                            )
+                        }
                     }
                 }
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(1.dp)
+            ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = userName,
+                        text = displayName,
                         fontFamily = EduMindFontFamily,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
-                        color = colors.onSurface
+                        color = colors.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
-                    // Card Học viên kích cỡ tương đương card chuỗi trang Home, padding gọn bao trọn
                     Box(
                         modifier = Modifier
                             .background(palette.warning.container, RoundedCornerShape(12.dp))
@@ -262,7 +292,8 @@ private fun ProgressTopBar(
                             fontFamily = EduMindFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 10.sp,
-                            color = palette.warning.onContainer
+                            color = palette.warning.onContainer,
+                            maxLines = 1
                         )
                     }
                 }
@@ -270,16 +301,23 @@ private fun ProgressTopBar(
                     text = "Tiến độ học tập cá nhân",
                     fontFamily = EduMindFontFamily,
                     fontSize = 12.sp,
-                    color = colors.onSurfaceVariant.copy(alpha = 0.8f)
+                    color = colors.onSurfaceVariant.copy(alpha = 0.8f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
 
-        // Icon Chuông đồng bộ trang Home
+        Spacer(modifier = Modifier.width(8.dp))
+
         Box(
             modifier = Modifier
                 .size(40.dp)
-                .clickable { },
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onNotificationClick
+                ),
             contentAlignment = Alignment.Center
         ) {
             Box(
@@ -299,32 +337,36 @@ private fun ProgressTopBar(
                             }
                         }
                 )
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .offset(x = 3.dp, y = (-2).dp)
-                        .size(16.dp)
-                        .background(colors.error, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "3",
-                        style = TextStyle(
-                            fontFamily = EduMindFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp,
-                            color = colors.onPrimary,
-                            textAlign = TextAlign.Center,
-                            lineHeight = 10.sp,
-                            platformStyle = @Suppress("DEPRECATION") PlatformTextStyle(
-                                includeFontPadding = false
-                            ),
-                            lineHeightStyle = LineHeightStyle(
-                                alignment = LineHeightStyle.Alignment.Center,
-                                trim = LineHeightStyle.Trim.Both
+                if (unreadCount > 0) {
+                    val displayCount = if (unreadCount > 9) "9+" else unreadCount.toString()
+                    val badgeSize = if (displayCount.length > 2) 18.dp else 16.dp
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = 3.dp, y = (-2).dp)
+                            .size(badgeSize)
+                            .background(colors.error, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = displayCount,
+                            style = TextStyle(
+                                fontFamily = EduMindFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = if (displayCount.length > 2) 7.5.sp else 10.sp,
+                                color = colors.onPrimary,
+                                textAlign = TextAlign.Center,
+                                lineHeight = if (displayCount.length > 2) 7.5.sp else 10.sp,
+                                platformStyle = @Suppress("DEPRECATION") PlatformTextStyle(
+                                    includeFontPadding = false
+                                ),
+                                lineHeightStyle = LineHeightStyle(
+                                    alignment = LineHeightStyle.Alignment.Center,
+                                    trim = LineHeightStyle.Trim.Both
+                                )
                             )
                         )
-                    )
+                    }
                 }
             }
         }
@@ -391,9 +433,10 @@ private fun ProgressContent(
 ) {
     val colors = MaterialTheme.colorScheme
     val palette = MaterialTheme.eduMindColors
+    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 120.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 104.dp + navBarBottom),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         // KPI row 1: Tổng giờ học & Hoàn thành
@@ -409,8 +452,9 @@ private fun ProgressContent(
                     iconBg = palette.info.container,
                     modifier = Modifier.weight(1f)
                 )
+                val completedCourses = state.data.courses.count { it.progressPercent >= 100f }
                 KpiCard(
-                    title = "${state.data.totalEnrolledCourses} khóa",
+                    title = "$completedCourses khóa",
                     subtitle = "Hoàn thành",
                     icon = Icons.Filled.School,
                     iconBg = colors.primaryContainer,
@@ -648,14 +692,28 @@ private fun CourseProgressItem(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            AsyncImage(
-                model = course.thumbnailUrl,
-                contentDescription = course.courseTitle,
+            Box(
                 modifier = Modifier
                     .size(64.dp)
-                    .clip(RoundedCornerShape(12.dp)),
-                contentScale = ContentScale.Crop
-            )
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(colors.surfaceVariant),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.School,
+                    contentDescription = null,
+                    tint = colors.onSurfaceVariant.copy(alpha = 0.5f),
+                    modifier = Modifier.size(24.dp)
+                )
+                if (!course.thumbnailUrl.isNullOrBlank()) {
+                    AsyncImage(
+                        model = course.thumbnailUrl,
+                        contentDescription = course.courseTitle,
+                        modifier = Modifier.matchParentSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                }
+            }
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(

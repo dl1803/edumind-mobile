@@ -11,10 +11,14 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -227,7 +231,7 @@ fun SearchScreen(
                     }
                 }
 
-                if (uiState is SearchUiState.Success) {
+                if (uiState is SearchUiState.Success || uiState is SearchUiState.Empty) {
                     Spacer(modifier = Modifier.width(8.dp))
                     val isFilterActive = filter.activeCount > 0
                     Box(
@@ -321,7 +325,9 @@ fun SearchScreen(
                     SearchEmptyContent(
                         keyword = state.keyword,
                         suggestedKeywords = state.suggestedKeywords,
+                        activeFilterCount = filter.activeCount,
                         onKeywordClick = viewModel::onSelectSuggestedKeyword,
+                        onResetFilter = viewModel::onResetFilter,
                         onExploreAllClick = onNavigateToExplore
                     )
                 }
@@ -365,10 +371,12 @@ private fun SearchIdleContent(
     onClearRecent: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = 16.dp),
+        contentPadding = PaddingValues(bottom = 24.dp + navBarBottom)
     ) {
         if (recentSearches.isNotEmpty()) {
             item {
@@ -476,13 +484,16 @@ private fun SearchIdleContent(
                             fullText = course.title,
                             highlight = keyword
                         )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = "Khóa học nền tảng · 14 giờ",
-                            fontFamily = EduMindFontFamily,
-                            fontSize = 11.sp,
-                            color = colors.onSurfaceVariant.copy(alpha = 0.75f)
-                        )
+                        val instructor = course.instructorName
+                        if (!instructor.isNullOrBlank()) {
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = instructor,
+                                fontFamily = EduMindFontFamily,
+                                fontSize = 11.sp,
+                                color = colors.onSurfaceVariant.copy(alpha = 0.75f)
+                            )
+                        }
                     }
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -505,40 +516,54 @@ private fun SearchIdleContent(
             }
         }
 
-        item {
-            Text(
-                text = "TỪ KHÓA NỔI BẬT",
-                fontFamily = EduMindFontFamily,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                color = colors.onSurfaceVariant.copy(alpha = 0.5f),
-                letterSpacing = 0.5.sp
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                trendingKeywords.forEach { tag ->
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(colors.primaryContainer.copy(alpha = 0.65f))
-                            .border(1.dp, colors.primary.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
-                            .clickable { onTrendingKeywordClick(tag) }
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
-                    ) {
-                        Text(
-                            text = tag,
-                            fontFamily = EduMindFontFamily,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = colors.onPrimaryContainer
-                        )
+        if (trendingKeywords.isNotEmpty()) {
+            item {
+                Text(
+                    text = "DANH MỤC GỢI Ý",
+                    fontFamily = EduMindFontFamily,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.onSurfaceVariant.copy(alpha = 0.5f),
+                    letterSpacing = 0.5.sp
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    trendingKeywords.forEach { tag ->
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(colors.primaryContainer.copy(alpha = 0.65f))
+                                .border(1.dp, colors.primary.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
+                                .clickable { onTrendingKeywordClick(tag) }
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                        ) {
+                            Text(
+                                text = tag,
+                                fontFamily = EduMindFontFamily,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = colors.onPrimaryContainer
+                            )
+                        }
                     }
                 }
+                Spacer(modifier = Modifier.height(24.dp))
             }
-            Spacer(modifier = Modifier.height(24.dp))
+        } else if (recentSearches.isEmpty() && keyword.isBlank()) {
+            item {
+                Spacer(modifier = Modifier.height(32.dp))
+                Text(
+                    text = "Nhập tên khóa học hoặc kỹ năng để bắt đầu tìm kiếm.",
+                    fontFamily = EduMindFontFamily,
+                    fontSize = 13.sp,
+                    color = colors.onSurfaceVariant.copy(alpha = 0.75f),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
     }
 }
@@ -678,9 +703,10 @@ private fun SearchSuccessContent(
             }
         }
 
+        val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp + navBarBottom),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
@@ -702,13 +728,16 @@ private fun SearchSuccessContent(
 private fun SearchEmptyContent(
     keyword: String,
     suggestedKeywords: List<String>,
+    activeFilterCount: Int,
     onKeywordClick: (String) -> Unit,
+    onResetFilter: () -> Unit,
     onExploreAllClick: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .navigationBarsPadding()
             .padding(horizontal = 24.dp, vertical = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
@@ -761,46 +790,68 @@ private fun SearchEmptyContent(
             modifier = Modifier.padding(horizontal = 8.dp)
         )
 
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(colors.surfaceVariant)
-                .border(1.dp, colors.outlineVariant.copy(alpha = 0.6f), RoundedCornerShape(16.dp))
-                .padding(16.dp)
-        ) {
-            Text(
-                text = "Gợi ý tìm kiếm cho bạn:",
-                fontFamily = EduMindFontFamily,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = colors.onSurfaceVariant
-            )
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+        if (activeFilterCount > 0) {
+            Spacer(modifier = Modifier.height(16.dp))
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(colors.primaryContainer.copy(alpha = 0.7f))
+                    .border(1.dp, colors.primary.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
+                    .clickable(onClick = onResetFilter)
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
             ) {
-                suggestedKeywords.forEach { tag ->
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(colors.surface)
-                            .border(1.dp, colors.outlineVariant, RoundedCornerShape(16.dp))
-                            .clickable { onKeywordClick(tag) }
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
-                    ) {
-                        Text(
-                            text = tag,
-                            fontFamily = EduMindFontFamily,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = colors.onSurfaceVariant
-                        )
+                Text(
+                    text = "Đặt lại bộ lọc ($activeFilterCount)",
+                    fontFamily = EduMindFontFamily,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.onPrimaryContainer
+                )
+            }
+        }
+
+        if (suggestedKeywords.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(colors.surfaceVariant)
+                    .border(1.dp, colors.outlineVariant.copy(alpha = 0.6f), RoundedCornerShape(16.dp))
+                    .padding(16.dp)
+            ) {
+                Text(
+                    text = "Danh mục gợi ý:",
+                    fontFamily = EduMindFontFamily,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.onSurfaceVariant
+                )
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    suggestedKeywords.forEach { tag ->
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(colors.surface)
+                                .border(1.dp, colors.outlineVariant, RoundedCornerShape(16.dp))
+                                .clickable { onKeywordClick(tag) }
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                        ) {
+                            Text(
+                                text = tag,
+                                fontFamily = EduMindFontFamily,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = colors.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }

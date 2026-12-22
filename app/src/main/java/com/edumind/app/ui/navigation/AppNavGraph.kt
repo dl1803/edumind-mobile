@@ -255,10 +255,22 @@ fun AppNavGraph(
                             }
                         },
                         onCourseClick = { courseId ->
-                            navController.navigate(Screen.CourseProgressDetail.createRoute(courseId))
+                            navController.navigate(Screen.CourseDetail.createRoute(courseId))
                         },
                         onPlayClick = { courseId ->
-                            navController.navigate(Screen.CourseProgressDetail.createRoute(courseId))
+                            navController.navigate(Screen.CourseDetail.createRoute(courseId))
+                        },
+                        onNotificationClick = {
+                            navController.navigate(Screen.Notification.route)
+                        },
+                        onAvatarClick = {
+                            navController.navigate(Screen.Profile.route) {
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
                         }
                     )
                 }
@@ -536,52 +548,6 @@ fun AppNavGraph(
                             navController.navigate(Screen.Exercise.createRoute(exerciseId))
                         }
                     )
-                }
-
-                composable(
-                    route = Screen.CourseProgressDetail.route,
-                    arguments = listOf(
-                        navArgument(Screen.ARG_COURSE_ID) { type = NavType.StringType }
-                    )
-                ) { backStackEntry ->
-                    val courseId = backStackEntry.arguments?.getString(Screen.ARG_COURSE_ID) ?: ""
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.surface)
-                            .statusBarsPadding()
-                            .padding(24.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(16.dp)
-                        ) {
-                            Text(
-                                text = "Chi tiết tiến độ khóa học",
-                                fontFamily = EduMindFontFamily,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = "Mã khóa học: $courseId\n(Giao diện khóa học đã mua, đang học dở)",
-                                fontFamily = EduMindFontFamily,
-                                fontSize = 13.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center
-                            )
-                            androidx.compose.material3.OutlinedButton(
-                                onClick = { navController.popBackStack() }
-                            ) {
-                                Text(
-                                    text = "Quay lại",
-                                    fontFamily = EduMindFontFamily,
-                                    fontSize = 14.sp
-                                )
-                            }
-                        }
-                    }
                 }
             }
 

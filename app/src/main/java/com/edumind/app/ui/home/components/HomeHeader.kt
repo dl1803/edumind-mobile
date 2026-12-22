@@ -116,21 +116,22 @@ fun HomeHeader(
                     fontSize = 12.sp,
                     color = colors.onSurfaceVariant.copy(alpha = 0.75f)
                 )
-                Spacer(modifier = Modifier.width(6.dp))
-                // Badge Streak
-                Box(
-                    modifier = Modifier
-                        .background(Color(0xFFFEF3C7), RoundedCornerShape(12.dp))
-                        .border(1.dp, Color(0xFFFDE68A), RoundedCornerShape(12.dp))
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = "🔥 $streakDays ngày",
-                        fontFamily = EduMindFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 10.sp,
-                        color = Color(0xFFB45309)
-                    )
+                if (streakDays > 0) {
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Box(
+                        modifier = Modifier
+                            .background(Color(0xFFFEF3C7), RoundedCornerShape(12.dp))
+                            .border(1.dp, Color(0xFFFDE68A), RoundedCornerShape(12.dp))
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = "🔥 $streakDays ngày",
+                            fontFamily = EduMindFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 10.sp,
+                            color = Color(0xFFB45309)
+                        )
+                    }
                 }
             }
             Text(

@@ -30,7 +30,7 @@ data class CourseProgress(
     val courseTitle: String,
 
     @SerializedName("thumbnail_url")
-    val thumbnailUrl: String,
+    val thumbnailUrl: String? = null,
 
     @SerializedName("progress_percent")
     val progressPercent: Float,
