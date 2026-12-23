@@ -6,6 +6,7 @@ import com.edumind.app.data.model.response.OrderDto
 import com.edumind.app.data.model.response.PaymentHistoryPage
 import com.edumind.app.data.model.response.PaymentStatus
 import com.edumind.app.data.model.response.PaymentStatusDto
+import com.edumind.app.data.model.response.toDomain
 import com.edumind.app.data.remote.api.PaymentApiService
 import com.edumind.app.util.ApiErrorParser
 import com.edumind.app.util.AppException
@@ -30,8 +31,14 @@ class RemotePaymentRepository @Inject constructor(
     override suspend fun cancelOrder(orderId: String): Result<CancelOrderDto> =
         execute { paymentApiService.cancelOrder(orderId) }
 
-    override suspend fun getHistory(page: Int, status: PaymentStatus?): Result<PaymentHistoryPage> =
-        Result.failure(AppException(501, "HISTORY_UNAVAILABLE", "Lịch sử thanh toán chưa được hỗ trợ."))
+    override suspend fun getHistory(page: Int, status: PaymentStatus?): Result<PaymentHistoryPage> {
+        val statusQuery = status
+            ?.takeUnless { it == PaymentStatus.UNKNOWN }
+            ?.name
+            ?.lowercase()
+        return execute { paymentApiService.getOrders(page = page, status = statusQuery) }
+            .map { it.toDomain() }
+    }
 
     private suspend fun <T> execute(call: suspend () -> Response<T>): Result<T> = try {
         val response = call()

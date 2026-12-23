@@ -88,7 +88,11 @@ data class LessonSummaryDto(
     @SerializedName("has_quiz")
     val hasQuiz: Boolean = false,
     @SerializedName("has_exercise")
-    val hasExercise: Boolean = false
+    val hasExercise: Boolean = false,
+    @SerializedName("exercise_id")
+    val exerciseId: String? = null,
+    @SerializedName("video_status")
+    val videoStatus: String? = null
 )
 
 fun CourseDetailResponse.toDomain(): CourseDetail {

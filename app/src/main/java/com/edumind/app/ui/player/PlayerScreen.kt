@@ -78,7 +78,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
-import com.edumind.app.BuildConfig
 import com.edumind.app.data.local.datastore.SubtitleFontSize
 import com.edumind.app.data.model.response.PlayerChapter
 import com.edumind.app.ui.player.subtitle.SubtitleOverlay
@@ -189,7 +188,7 @@ fun PlayerScreen(
             subtitleViewModel.initLessonId(lesson.id)
             chatViewModel.initLessonId(lesson.id)
             summaryViewModel.initLessonId(lesson.id)
-            exerciseEntryViewModel.initLessonId(lesson.id)
+            exerciseEntryViewModel.initLessonId(lesson.id, lesson.exerciseId)
         }
     }
 
@@ -598,7 +597,7 @@ fun PlayerScreen(
                 SummaryScreen(
                     state = summaryState,
                     lessonTitle = state.title,
-                    chapters = if (BuildConfig.USE_FAKE_AI) chapters else emptyList(),
+                    chapters = chapters,
                     videoDurationMs = effectiveDurationMs,
                     selectedScope = selectedScope,
                     selectedChapterId = selectedChapterId,
