@@ -91,7 +91,6 @@ fun LoginScreen(
 
     LaunchedEffect(uiState.isLoginSuccess) {
         if (uiState.isLoginSuccess) {
-            showMessage("Đăng nhập thành công")
             onLoginSuccess()
         }
     }
