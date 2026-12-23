@@ -189,7 +189,7 @@ fun PlayerScreen(
             subtitleViewModel.initLessonId(lesson.id)
             chatViewModel.initLessonId(lesson.id)
             summaryViewModel.initLessonId(lesson.id)
-            exerciseEntryViewModel.initLessonId(lesson.id)
+            exerciseEntryViewModel.initLessonId(lesson.id, lesson.exerciseId)
         }
     }
 

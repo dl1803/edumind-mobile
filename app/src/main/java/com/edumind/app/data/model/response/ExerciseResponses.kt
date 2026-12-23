@@ -29,7 +29,8 @@ data class ExerciseQuestionDto(
     @SerializedName("type") val type: ExerciseQuestionType = ExerciseQuestionType.SINGLE_CHOICE,
     @SerializedName("content") val content: String = "",
     @SerializedName("options") val options: List<QuizOptionDto>? = null,
-    @SerializedName("order") val order: Int = 0
+    @SerializedName("order") val order: Int = 0,
+    @SerializedName("points") val points: Int = 0
 )
 
 data class ExerciseDto(

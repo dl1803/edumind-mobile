@@ -33,7 +33,8 @@ data class LessonDetailResponseDto(
     @SerializedName("quiz_markers") val quizMarkers: List<QuizMarkerDto> = emptyList(),
     @SerializedName("next_lesson_id") val nextLessonId: String? = null,
     @SerializedName("prev_lesson_id") val prevLessonId: String? = null,
-    @SerializedName("exercise_id") val exerciseId: String? = null
+    @SerializedName("exercise_id") val exerciseId: String? = null,
+    @SerializedName("exercise_ids") val exerciseIds: List<String> = emptyList()
 )
 
 // Domain Models
@@ -67,7 +68,9 @@ data class LessonDetail(
     val chapters: List<VideoChapter>,
     val quizMarkers: List<QuizMarker>,
     val nextLessonId: String?,
-    val prevLessonId: String?
+    val prevLessonId: String?,
+    val exerciseId: String? = null,
+    val exerciseIds: List<String> = emptyList()
 ) {
     val durationMs: Long get() = durationSec * 1000L
     val lastPositionMs: Long get() = (lastPositionSec * 1000L).toLong()
@@ -87,7 +90,9 @@ fun LessonDetailResponseDto.toDomain(): LessonDetail {
         chapters = chapters.map { VideoChapter(it.title, it.startTime) },
         quizMarkers = quizMarkers.map { QuizMarker(it.quizId, it.timestamp, it.isAnswered) },
         nextLessonId = nextLessonId,
-        prevLessonId = prevLessonId
+        prevLessonId = prevLessonId,
+        exerciseId = exerciseId,
+        exerciseIds = exerciseIds
     )
 }
 

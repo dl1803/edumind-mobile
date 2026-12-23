@@ -21,22 +21,36 @@ class ExerciseEntryViewModel @Inject constructor(
     val entry: StateFlow<ExerciseEntry?> = _entry.asStateFlow()
 
     private var loadedLessonId: String? = null
+    private var loadedExerciseId: String? = null
     private var loadJob: Job? = null
 
-    fun initLessonId(lessonId: String) {
+    fun initLessonId(lessonId: String, exerciseId: String? = null) {
+        val normalizedExerciseId = exerciseId?.takeIf { it.isNotBlank() }
         if (lessonId.isBlank()) {
             loadedLessonId = null
+            loadedExerciseId = null
             loadJob?.cancel()
             _entry.value = null
             return
         }
-        if (lessonId == loadedLessonId) return
+        if (lessonId == loadedLessonId && normalizedExerciseId == loadedExerciseId) return
         loadedLessonId = lessonId
+        loadedExerciseId = normalizedExerciseId
         _entry.value = null
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            val result = exerciseRepository.getLessonExercise(lessonId).getOrNull()
-            if (loadedLessonId == lessonId) {
+            val result = if (normalizedExerciseId != null) {
+                exerciseRepository.getExercise(normalizedExerciseId).map { exercise ->
+                    ExerciseEntry(
+                        exerciseId = exercise.id.ifBlank { normalizedExerciseId },
+                        title = exercise.title,
+                        questionCount = exercise.questions.size
+                    )
+                }.getOrNull()
+            } else {
+                exerciseRepository.getLessonExercise(lessonId).getOrNull()
+            }
+            if (loadedLessonId == lessonId && loadedExerciseId == normalizedExerciseId) {
                 _entry.value = result
             }
         }
