@@ -54,8 +54,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -128,11 +130,11 @@ fun PlayerControlsOverlay(
                     .fillMaxSize()
                     .background(
                         Brush.verticalGradient(
-                            colors = listOf(
-                                Color.Black.copy(alpha = 0.75f),
-                                Color.Black.copy(alpha = 0.25f),
-                                Color.Black.copy(alpha = 0.85f)
-                            )
+                            0.0f to Color.Black.copy(alpha = 0.82f),
+                            0.28f to Color.Black.copy(alpha = 0.35f),
+                            0.55f to Color.Black.copy(alpha = 0.18f),
+                            0.78f to Color.Black.copy(alpha = 0.48f),
+                            1.0f to Color.Black.copy(alpha = 0.88f)
                         )
                     )
             ) {
@@ -164,9 +166,16 @@ fun PlayerControlsOverlay(
                             fontFamily = EduMindFontFamily,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = Color.White.copy(alpha = 0.95f),
+                            color = Color.White,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            style = androidx.compose.ui.text.TextStyle(
+                                shadow = Shadow(
+                                    color = Color.Black.copy(alpha = 0.65f),
+                                    offset = Offset(0f, 1f),
+                                    blurRadius = 4f
+                                )
+                            ),
                             modifier = Modifier
                                 .weight(1f)
                                 .padding(horizontal = 12.dp)
@@ -400,7 +409,7 @@ fun PlayerControlsOverlay(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Quay lại",
-                        tint = Primary700,
+                        tint = Color.White,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -421,9 +430,16 @@ fun PlayerControlsOverlay(
                             fontFamily = EduMindFontFamily,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = Color.White.copy(alpha = 0.95f),
+                            color = Color.White,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            style = androidx.compose.ui.text.TextStyle(
+                                shadow = Shadow(
+                                    color = Color.Black.copy(alpha = 0.65f),
+                                    offset = Offset(0f, 1f),
+                                    blurRadius = 4f
+                                )
+                            ),
                             modifier = Modifier
                                 .weight(1f)
                                 .padding(horizontal = 12.dp)
