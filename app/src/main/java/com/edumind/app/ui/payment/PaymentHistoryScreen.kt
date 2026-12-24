@@ -386,7 +386,11 @@ private fun PaymentHistoryRow(
             ) {
                 Text(
                     text = formatVnd(item.amount),
-                    style = MaterialTheme.typography.bodyLarge.copy(brush = palette.price),
+                    style = if (isInactiveAmount) {
+                        MaterialTheme.typography.bodyLarge.copy(color = colors.onSurfaceVariant.copy(alpha = 0.7f))
+                    } else {
+                        MaterialTheme.typography.bodyLarge.copy(brush = palette.price)
+                    },
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.SemiBold,
                     textDecoration = if (isInactiveAmount) TextDecoration.LineThrough else TextDecoration.None
