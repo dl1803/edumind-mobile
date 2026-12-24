@@ -469,7 +469,7 @@ private fun SummarySuccessBody(
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 72.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 if (summaryBlocks.isNotEmpty()) {
@@ -501,24 +501,6 @@ private fun SummarySuccessBody(
                     }
                 }
             }
-
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(end = 16.dp, bottom = 16.dp)
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(NebulaGradient)
-                    .clickable(onClick = onAskEduAI),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.AutoAwesome,
-                    contentDescription = "Hỏi EduAI",
-                    tint = colors.onPrimary,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
         }
 
         Row(
@@ -530,6 +512,22 @@ private fun SummarySuccessBody(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(NebulaGradient)
+                    .clickable(role = Role.Button, onClick = onAskEduAI),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.AutoAwesome,
+                    contentDescription = "Hỏi EduAI",
+                    tint = colors.onPrimary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+
             Box(
                 modifier = Modifier
                     .size(44.dp)
@@ -568,12 +566,13 @@ private fun SummarySuccessBody(
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
-                        text = "Tạo lại bản mới",
+                        text = "Tạo lại",
                         fontFamily = EduMindFontFamily,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = colors.primary,
                         maxLines = 1,
+                        softWrap = false,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
