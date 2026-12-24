@@ -2,7 +2,10 @@ package com.edumind.app.ui.navigation
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -105,7 +108,12 @@ fun AppNavGraph(
             modifier = Modifier.fillMaxSize()
         ) {
                 // --- Auth Flow ---
-                composable(Screen.Splash.route) {
+                composable(
+                    route = Screen.Splash.route,
+                    exitTransition = {
+                        fadeOut(animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing))
+                    }
+                ) {
                     SplashScreen(
                         onNavigate = { destination ->
                             when (destination) {
@@ -129,7 +137,14 @@ fun AppNavGraph(
                     )
                 }
 
-                composable(Screen.Onboarding.route) {
+                composable(
+                    route = Screen.Onboarding.route,
+                    enterTransition = {
+                        if (initialState.destination.route == Screen.Splash.route) {
+                            fadeIn(animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing))
+                        } else null
+                    }
+                ) {
                     OnboardingScreen(
                         onFinishOnboarding = {
                             navController.navigate(Screen.Login.route) {
@@ -139,7 +154,14 @@ fun AppNavGraph(
                     )
                 }
 
-                composable(Screen.Login.route) {
+                composable(
+                    route = Screen.Login.route,
+                    enterTransition = {
+                        if (initialState.destination.route == Screen.Splash.route) {
+                            fadeIn(animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing))
+                        } else null
+                    }
+                ) {
                     LoginScreen(
                         onLoginSuccess = {
                             navController.navigate(Screen.Home.route) {
@@ -186,7 +208,14 @@ fun AppNavGraph(
                     )
                 }
 
-                composable(Screen.Home.route) {
+                composable(
+                    route = Screen.Home.route,
+                    enterTransition = {
+                        if (initialState.destination.route == Screen.Splash.route) {
+                            fadeIn(animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing))
+                        } else null
+                    }
+                ) {
                     HomeScreen(
                         onCourseClick = { courseId ->
                             navController.navigate(Screen.CourseDetail.createRoute(courseId))
