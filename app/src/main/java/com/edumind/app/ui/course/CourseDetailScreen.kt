@@ -344,6 +344,11 @@ private fun CourseHeaderMedia(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(Color(0xFF1E1B4B), Color(0xFF312E81), Color(0xFF4C1D95))
+                    )
+                )
         ) {
             AsyncImage(
                 model = thumbnailUrl,
@@ -1438,8 +1443,10 @@ private fun CourseSyllabusTab(
                             Text(
                                 text = buildString {
                                     append("${section.lessons.size} bài giảng")
-                                    if (section.durationSummary.isNotBlank()) {
-                                        append(" • ${section.durationSummary}")
+                                    val duration = section.durationSummary.trim()
+                                    val isDuplicateLessonCount = Regex("""^\d+\s*bài\s*(học|giảng)$""", RegexOption.IGNORE_CASE).matches(duration)
+                                    if (duration.isNotBlank() && !isDuplicateLessonCount) {
+                                        append(" • $duration")
                                     }
                                     if (isCompletedChapter) {
                                         append(" • Đã hoàn thành 100%")
@@ -1968,10 +1975,13 @@ private fun CourseStickyCtaBar(
     val colors = MaterialTheme.colorScheme
     if (course.isEnrolled) {
         val isCompleted = course.progressPercent >= 100
-        val lessonShortName = remember(course.lastLessonTitle) {
-            val raw = course.lastLessonTitle ?: "Bài 5"
-            val match = Regex("""Bài\s*\d+""", RegexOption.IGNORE_CASE).find(raw)
-            match?.value ?: (if (raw.contains(":")) raw.substringBefore(":").trim() else raw.take(10).trim())
+        val continueLabel = remember(course.lastLessonTitle, isCompleted) {
+            if (isCompleted) {
+                "Ôn tập khóa học (Học lại từ đầu)"
+            } else {
+                val raw = course.lastLessonTitle?.trim().orEmpty()
+                if (raw.isNotEmpty()) "Tiếp tục học: $raw" else "Tiếp tục học"
+            }
         }
 
         Box(
@@ -1998,6 +2008,7 @@ private fun CourseStickyCtaBar(
                 contentAlignment = Alignment.Center
             ) {
                 Row(
+                    modifier = Modifier.padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center
                 ) {
@@ -2009,11 +2020,13 @@ private fun CourseStickyCtaBar(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = if (isCompleted) "Ôn tập khóa học (Học lại từ đầu)" else "Tiếp tục học ($lessonShortName)",
+                        text = continueLabel,
                         fontFamily = EduMindFontFamily,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
