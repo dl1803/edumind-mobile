@@ -101,6 +101,9 @@ class PlayerViewModel @Inject constructor(
     private val _courseLessons = MutableStateFlow<List<PlayerChapter>>(emptyList())
     val courseLessons: StateFlow<List<PlayerChapter>> = _courseLessons.asStateFlow()
 
+    private val _summaryChapters = MutableStateFlow<List<PlayerChapter>>(emptyList())
+    val summaryChapters: StateFlow<List<PlayerChapter>> = _summaryChapters.asStateFlow()
+
     private val _currentChapterIndex = MutableStateFlow<Int>(0)
     val currentChapterIndex: StateFlow<Int> = _currentChapterIndex.asStateFlow()
 
@@ -250,11 +253,22 @@ class PlayerViewModel @Inject constructor(
                 courseRepository.getCourseDetail(lesson.courseId).onSuccess { courseDetail ->
                     if (currentLessonId == lesson.id) {
                         _courseLessons.value = courseDetail.sections.toPlayerChapters(lesson.id)
+                        _summaryChapters.value = courseDetail.sections.map { section ->
+                            PlayerChapter(
+                                id = section.id,
+                                title = section.title,
+                                startMs = null,
+                                durationText = section.durationSummary,
+                                lessonId = lesson.id,
+                                isCurrent = section.id == lesson.chapterId
+                            )
+                        }
                     }
                 }
             }
         } else {
             _courseLessons.value = emptyList()
+            _summaryChapters.value = emptyList()
         }
     }
 

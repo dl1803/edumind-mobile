@@ -126,6 +126,7 @@ fun PlayerScreen(
     val resumePromptPositionMs by viewModel.resumePromptPositionMs.collectAsState()
     val chapters by viewModel.chapters.collectAsState()
     val courseLessons by viewModel.courseLessons.collectAsState()
+    val summaryChapters by viewModel.summaryChapters.collectAsState()
     val currentChapterIndex by viewModel.currentChapterIndex.collectAsState()
     val userMessage by viewModel.userMessage.collectAsState()
     val isFullscreen by viewModel.isFullscreen.collectAsState()
@@ -597,7 +598,7 @@ fun PlayerScreen(
                 SummaryScreen(
                     state = summaryState,
                     lessonTitle = state.title,
-                    chapters = chapters,
+                    chapters = summaryChapters,
                     videoDurationMs = effectiveDurationMs,
                     selectedScope = selectedScope,
                     selectedChapterId = selectedChapterId,
