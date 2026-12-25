@@ -285,7 +285,11 @@ fun CourseDetailScreen(
                             onToggleSection = viewModel::onToggleSection,
                             onToggleExpandAll = viewModel::onToggleExpandAll,
                             onLessonClick = { lessonId, _ ->
-                                onNavigateToPlayer(lessonId)
+                                if (lessonId.isNotBlank()) {
+                                    onNavigateToPlayer(lessonId)
+                                } else {
+                                    showMessage("Vui lòng mua khóa học để mở khóa chương này.")
+                                }
                             }
                         )
                         2 -> CourseReviewsTab(
@@ -1161,23 +1165,6 @@ private fun CourseIntroTab(
                         fontFamily = EduMindFontFamily,
                         fontSize = 11.sp,
                         color = colors.onSurfaceVariant.copy(alpha = 0.75f)
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = buildAnnotatedString {
-                            withStyle(
-                                SpanStyle(
-                                    color = Warning600,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            ) {
-                                append("★ ${course.instructor.rating} Đánh giá")
-                            }
-                            append("  •  ${course.instructor.courseCount} Khóa học  •  ${course.instructor.studentCount} học viên")
-                        },
-                        fontFamily = EduMindFontFamily,
-                        fontSize = 10.sp,
-                        color = colors.onSurfaceVariant.copy(alpha = 0.5f)
                     )
                 }
             }
