@@ -125,8 +125,7 @@ fun CourseDetailResponse.toDomain(): CourseDetail {
             name = instructor?.name ?: "Giảng viên EduMind",
             title = instructor?.title ?: "Giảng viên chuyên môn",
             avatarUrl = instructor?.avatarUrl,
-            bio = instructor?.bio,
-            rating = ratingAvg ?: 4.9f
+            bio = instructor?.bio
         ),
         sections = if (chapters.isNotEmpty()) {
             val allLessons = chapters.flatMap { it.lessons }

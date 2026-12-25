@@ -30,10 +30,7 @@ data class InstructorSummary(
     val name: String,
     val title: String,
     val avatarUrl: String? = null,
-    val bio: String? = null,
-    val rating: Float = 4.9f,
-    val courseCount: Int = 12,
-    val studentCount: Int = 1520
+    val bio: String? = null
 )
 
 data class CourseDetail(

@@ -386,7 +386,9 @@ fun AppNavGraph(
                     CourseDetailScreen(
                         onNavigateBack = { navController.popBackStack() },
                         onNavigateToPlayer = { lessonId ->
-                            navController.navigate(Screen.VideoPlayer.createRoute(lessonId))
+                            if (lessonId.isNotBlank()) {
+                                navController.navigate(Screen.VideoPlayer.createRoute(lessonId))
+                            }
                         },
                         onNavigateToPayment = { courseId ->
                             navController.navigate(Screen.Payment.createRoute(courseId)) {
