@@ -49,10 +49,7 @@ class CourseDetailViewModelTest {
         instructor = InstructorSummary(
             id = "ins_1",
             name = "TS. Lê Hoàng Nam",
-            title = "Giảng viên CNTT",
-            rating = 4.9f,
-            courseCount = 12,
-            studentCount = 1520
+            title = "Giảng viên CNTT"
         ),
         sections = listOf(
             CourseSection(
