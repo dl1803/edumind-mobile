@@ -221,4 +221,20 @@ class HomeViewModelTest {
         assertFalse(viewModel.uiState.value.isRefreshing)
         assertEquals("c9", viewModel.uiState.value.featuredCourses[0].id)
     }
+
+    @Test
+    fun loadHomeData_emptyFeatured_fallsBackToNewCoursesForBanner() = runTest(testDispatcher) {
+        coEvery { homeRepository.getFeaturedCourses() } returns Result.success(emptyList())
+        coEvery { homeRepository.getContinueLearningItems() } returns Result.success(emptyList())
+        coEvery { homeRepository.getRecommendedCourses() } returns Result.success(emptyList())
+        coEvery { homeRepository.getNewCourses(any()) } returns Result.success(sampleCourses)
+
+        viewModel = HomeViewModel(homeRepository, notificationRepository, profileRepository, appPreferences)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(1, state.featuredCourses.size)
+        assertEquals("c2", state.featuredCourses[0].id)
+        assertEquals("Khóa học 2", state.featuredCourses[0].title)
+    }
 }

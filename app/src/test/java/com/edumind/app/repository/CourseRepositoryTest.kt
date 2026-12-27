@@ -239,6 +239,12 @@ class CourseRepositoryTest {
         assertEquals(1, list.size)
         assertEquals("my_01", list[0].id)
         assertEquals(45, list[0].progressPercent)
+        assertEquals("", list[0].instructorName)
+        assertEquals("", list[0].categoryName)
+        assertEquals(0, list[0].totalLessons)
+        assertEquals(0, list[0].completedLessons)
+        assertEquals(0f, list[0].rating)
+        assertEquals(0, list[0].reviewCount)
     }
 
     private fun stubGetCoursesError(code: Int) {
