@@ -5,6 +5,7 @@ import com.edumind.app.data.model.response.CancelOrderDto
 import com.edumind.app.data.model.response.CourseDetail
 import com.edumind.app.data.model.response.InstructorSummary
 import com.edumind.app.data.model.response.OrderDto
+import com.edumind.app.data.model.response.PaymentStatusDto
 import com.edumind.app.repository.CourseRepository
 import com.edumind.app.repository.PaymentRepository
 import com.edumind.app.util.AppException
@@ -55,6 +56,8 @@ class PaymentViewModelTest {
         Dispatchers.setMain(dispatcher)
         coEvery { courseRepository.getCourseDetail("c1") } returns Result.success(course)
         coEvery { paymentRepository.createOrder("c1") } returns Result.success(order)
+        coEvery { paymentRepository.getOrderStatus(any()) } returns
+            Result.success(PaymentStatusDto(orderId = "o1", status = "pending"))
     }
 
     @After
@@ -117,5 +120,48 @@ class PaymentViewModelTest {
         viewModel.onCancelConfirmed("o1") {}
         runCurrent()
         assertEquals(PaymentUiState.OpenResult("o1", "c1"), viewModel.uiState.value)
+    }
+
+    @Test
+    fun autoPollingOpensResultWhenOrderPaid() = runTest(dispatcher) {
+        coEvery { paymentRepository.getOrderStatus("o1") } returnsMany listOf(
+            Result.success(PaymentStatusDto(orderId = "o1", status = "pending")),
+            Result.success(PaymentStatusDto(orderId = "o1", status = "paid"))
+        )
+        val viewModel = viewModel()
+        runCurrent()
+        assertTrue(viewModel.uiState.value is PaymentUiState.AwaitingPayment)
+        dispatcher.scheduler.advanceTimeBy(3_000L)
+        runCurrent()
+        assertTrue(viewModel.uiState.value is PaymentUiState.AwaitingPayment)
+        dispatcher.scheduler.advanceTimeBy(3_000L)
+        runCurrent()
+        assertEquals(PaymentUiState.OpenResult("o1", "c1"), viewModel.uiState.value)
+    }
+
+    @Test
+    fun autoPollingTransitionsToExpiredWhenServerReportsExpired() = runTest(dispatcher) {
+        coEvery { paymentRepository.getOrderStatus("o1") } returns
+            Result.success(PaymentStatusDto(orderId = "o1", status = "expired"))
+        val viewModel = viewModel()
+        runCurrent()
+        dispatcher.scheduler.advanceTimeBy(3_000L)
+        runCurrent()
+        assertTrue(viewModel.uiState.value is PaymentUiState.Expired)
+    }
+
+    @Test
+    fun usesExpiresInSecondsOverSkewedDeviceClock() = runTest(dispatcher) {
+        val skewedOrder = order.copy(
+            expiresAt = start.plusSeconds(220).toString(),
+            expiresInSeconds = 60L
+        )
+        coEvery { paymentRepository.createOrder("c1") } returns Result.success(skewedOrder)
+        val viewModel = viewModel()
+        runCurrent()
+        val awaiting = viewModel.uiState.value as PaymentUiState.AwaitingPayment
+        assertEquals(60L, awaiting.remainingSeconds)
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value is PaymentUiState.Expired)
     }
 }
