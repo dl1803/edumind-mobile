@@ -2,6 +2,7 @@ package com.edumind.app.ui.payment
 
 import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.view.WindowManager
@@ -231,7 +232,11 @@ fun PaymentScreen(
 
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) viewModel.onResume()
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> viewModel.onResume()
+                Lifecycle.Event.ON_PAUSE -> viewModel.onPause()
+                else -> Unit
+            }
         }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
@@ -539,7 +544,7 @@ private fun AwaitingContent(
         if (!rawUrl.isNullOrBlank()) {
             if (validPaymentUrl(rawUrl)) {
                 PaymentButton(
-                    text = "Mở trang thanh toán",
+                    text = "Mở trên trình duyệt (dự phòng)",
                     onClick = { onOpenPaymentUrl(rawUrl) },
                     style = EduMindButtonStyle.Outlined,
                     modifier = Modifier.fillMaxWidth()
@@ -656,7 +661,12 @@ private fun QrCard(order: OrderDto, remainingSeconds: Long) {
             Spacer(modifier = Modifier.height(8.dp))
             CountdownText(remainingSeconds = remainingSeconds)
             Spacer(Modifier.height(8.dp))
-            Text("Quét mã bằng ứng dụng ngân hàng.", style = PaymentType.caption, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
+            Text(
+                "Quét mã bằng ứng dụng ngân hàng.\nHệ thống tự động kiểm tra trạng thái mỗi 3 giây.",
+                style = PaymentType.caption,
+                color = colors.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
         }
     }
 }
@@ -828,9 +838,17 @@ private fun openPaymentUrl(context: Context, url: String, showMessage: (String) 
     try {
         CustomTabsIntent.Builder().build().launchUrl(context, Uri.parse(url))
         true
-    } catch (_: ActivityNotFoundException) {
-        showMessage("Không thể mở trang thanh toán")
-        false
+    } catch (_: Exception) {
+        runCatching {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+            true
+        }.getOrElse {
+            showMessage("Không thể mở trang thanh toán trên thiết bị này")
+            false
+        }
     }
 
 private fun emphasize(
