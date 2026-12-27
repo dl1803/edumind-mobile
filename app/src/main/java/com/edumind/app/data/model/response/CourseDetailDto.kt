@@ -35,6 +35,8 @@ data class CourseDetailResponse(
     val totalLessons: Int = 0,
     @SerializedName("total_duration")
     val totalDuration: Int = 0,
+    @SerializedName("status")
+    val status: String? = null,
     @SerializedName("created_at")
     val createdAt: String? = null,
     @SerializedName("updated_at")
@@ -119,8 +121,8 @@ fun CourseDetailResponse.toDomain(): CourseDetail {
     return CourseDetail(
         id = id,
         title = title,
-        categoryName = category?.name ?: "Tổng hợp",
-        thumbnailUrl = thumbnailUrl ?: "",
+        categoryName = category?.name.orEmpty(),
+        thumbnailUrl = thumbnailUrl.orEmpty(),
         priceVnd = price,
         originalPriceVnd = originalPrice,
         rating = ratingAvg ?: 0f,
@@ -132,9 +134,9 @@ fun CourseDetailResponse.toDomain(): CourseDetail {
         learningObjectives = emptyList(),
         requirements = emptyList(),
         instructor = InstructorSummary(
-            id = instructor?.id ?: "",
-            name = instructor?.name ?: "Giảng viên EduMind",
-            title = instructor?.title ?: "Giảng viên chuyên môn",
+            id = instructor?.id.orEmpty(),
+            name = instructor?.name.orEmpty(),
+            title = instructor?.title.orEmpty(),
             avatarUrl = instructor?.avatarUrl,
             bio = instructor?.bio
         ),
@@ -176,6 +178,7 @@ fun CourseDetailResponse.toDomain(): CourseDetail {
         lastLessonTitle = if (isEnrolled) {
             val allLessons = chapters.flatMap { it.lessons }
             (allLessons.firstOrNull { it.isCompleted != true } ?: allLessons.lastOrNull())?.title
-        } else null
+        } else null,
+        status = status
     )
 }

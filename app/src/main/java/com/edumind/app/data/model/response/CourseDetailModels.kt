@@ -53,7 +53,8 @@ data class CourseDetail(
     val isEnrolled: Boolean = false,
     val progressPercent: Int = 0,
     val lastLessonId: String? = null,
-    val lastLessonTitle: String? = null
+    val lastLessonTitle: String? = null,
+    val status: String? = null
 )
 
 data class EnrollmentResponseDto(
@@ -110,16 +111,16 @@ fun EnrolledCourseDto.toDomain(): MyCourse {
     return MyCourse(
         id = courseId,
         title = title,
-        thumbnailUrl = thumbnailUrl ?: "",
-        instructorName = instructorName ?: "EduMind Giảng viên",
+        thumbnailUrl = thumbnailUrl.orEmpty(),
+        instructorName = instructorName.orEmpty(),
         progressPercent = progress,
-        totalLessons = totalLessons ?: 20,
-        completedLessons = completedLessons ?: if (progress == 100) 20 else (progress * 20 / 100),
-        nextLessonTitle = nextLessonTitle ?: "",
-        nextLessonId = nextLessonId ?: "",
-        categoryName = categoryName ?: "Công nghệ thông tin",
-        rating = 4.8f,
-        reviewCount = 120
+        totalLessons = totalLessons ?: 0,
+        completedLessons = completedLessons ?: 0,
+        nextLessonTitle = nextLessonTitle.orEmpty(),
+        nextLessonId = nextLessonId.orEmpty(),
+        categoryName = categoryName.orEmpty(),
+        rating = 0f,
+        reviewCount = 0
     )
 }
 
