@@ -47,6 +47,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -54,6 +56,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import coil.compose.AsyncImage
+import coil.decode.SvgDecoder
+import coil.request.ImageRequest
 import com.edumind.app.data.model.response.ContinueLearningItem
 import com.edumind.app.data.model.response.MyCourse
 import com.edumind.app.ui.common.ErrorView
@@ -564,54 +569,25 @@ private fun MyCourseHorizontalCard(
                 modifier = Modifier
                     .size(92.dp)
                     .clip(RoundedCornerShape(14.dp))
-                    .background(
-                        when (course.categoryName) {
-                            "Python Core" -> Brush.linearGradient(listOf(Color(0xFF4F46E5), Color(0xFF7C3AED)))
-                            "Thuật toán" -> Brush.linearGradient(listOf(Color(0xFF059669), Color(0xFF0D9488), Color(0xFF0891B2)))
-                            "Web Design" -> Brush.linearGradient(listOf(Color(0xFF7C3AED), Color(0xFF9333EA), Color(0xFFDB2777)))
-                            else -> Brush.linearGradient(listOf(Color(0xFF2563EB), Color(0xFF7C3AED)))
-                        }
-                    )
-                    .padding(8.dp),
+                    .background(NebulaGradient),
                 contentAlignment = Alignment.Center
             ) {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.SpaceBetween,
-                    horizontalAlignment = Alignment.Start
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(Color.Black.copy(alpha = 0.4f))
-                            .padding(horizontal = 4.dp, vertical = 1.dp)
-                    ) {
-                        Text(
-                            text = "${course.totalLessons}h",
-                            fontFamily = EduMindFontFamily,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
-                        )
-                    }
-
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.MenuBook,
-                        contentDescription = null,
-                        tint = Color.White.copy(alpha = 0.9f),
-                        modifier = Modifier
-                            .size(26.dp)
-                            .align(Alignment.CenterHorizontally)
-                    )
-
-                    Text(
-                        text = course.categoryName.ifBlank { "Khóa học" },
-                        fontFamily = EduMindFontFamily,
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = Color.White.copy(alpha = 0.95f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.MenuBook,
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = 0.9f),
+                    modifier = Modifier.size(28.dp)
+                )
+                if (course.thumbnailUrl.isNotBlank()) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(LocalContext.current)
+                            .data(course.thumbnailUrl)
+                            .decoderFactory(SvgDecoder.Factory())
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = course.title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
                     )
                 }
             }
@@ -621,22 +597,23 @@ private fun MyCourseHorizontalCard(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Column {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(if (isCompleted) Color(0xFFDCFCE7) else colors.primaryContainer)
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                    ) {
-                        Text(
-                            text = course.categoryName.ifBlank { "Lập trình" },
-                            fontFamily = EduMindFontFamily,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (isCompleted) Success700 else colors.onPrimaryContainer
-                        )
+                    if (course.categoryName.isNotBlank()) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(if (isCompleted) Color(0xFFDCFCE7) else colors.primaryContainer)
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = course.categoryName,
+                                fontFamily = EduMindFontFamily,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isCompleted) Success700 else colors.onPrimaryContainer
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
                     }
-
-                    Spacer(modifier = Modifier.height(4.dp))
 
                     Text(
                         text = course.title,
@@ -644,18 +621,20 @@ private fun MyCourseHorizontalCard(
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         color = colors.onSurface,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
 
-                    Text(
-                        text = course.instructorName,
-                        fontFamily = EduMindFontFamily,
-                        fontSize = 11.sp,
-                        color = colors.onSurfaceVariant.copy(alpha = 0.75f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    if (course.instructorName.isNotBlank()) {
+                        Text(
+                            text = course.instructorName,
+                            fontFamily = EduMindFontFamily,
+                            fontSize = 11.sp,
+                            color = colors.onSurfaceVariant.copy(alpha = 0.75f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -665,7 +644,7 @@ private fun MyCourseHorizontalCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "${course.completedLessons} / ${course.totalLessons} bài học",
+                            text = if (course.totalLessons > 0) "${course.completedLessons} / ${course.totalLessons} bài học" else "",
                             fontFamily = EduMindFontFamily,
                             fontSize = 10.sp,
                             color = colors.onSurfaceVariant.copy(alpha = 0.75f)

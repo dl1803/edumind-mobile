@@ -35,6 +35,8 @@ data class CourseDetailResponse(
     val totalLessons: Int = 0,
     @SerializedName("total_duration")
     val totalDuration: Int = 0,
+    @SerializedName("status")
+    val status: String? = null,
     @SerializedName("created_at")
     val createdAt: String? = null,
     @SerializedName("updated_at")
@@ -95,35 +97,46 @@ data class LessonSummaryDto(
     val videoStatus: String? = null
 )
 
+fun stripHtmlText(raw: String?): String {
+    if (raw.isNullOrBlank()) return ""
+    return raw
+        .replace(Regex("(?i)<br\\s*/?>"), "\n")
+        .replace(Regex("(?i)</(p|div|li|h[1-6])>"), "\n")
+        .replace(Regex("(?i)<li[^>]*>"), "• ")
+        .replace(Regex("<[^>]+>"), "")
+        .replace("&nbsp;", " ")
+        .replace("&amp;", "&")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace(Regex("[ \t]+"), " ")
+        .replace(Regex(" *\n *"), "\n")
+        .replace(Regex("\n{3,}"), "\n\n")
+        .trim()
+}
+
 fun CourseDetailResponse.toDomain(): CourseDetail {
     val durationHours = totalDuration / 3600
     return CourseDetail(
         id = id,
         title = title,
-        categoryName = category?.name ?: "Tổng hợp",
-        thumbnailUrl = thumbnailUrl ?: "",
+        categoryName = category?.name.orEmpty(),
+        thumbnailUrl = thumbnailUrl.orEmpty(),
         priceVnd = price,
         originalPriceVnd = originalPrice,
         rating = ratingAvg ?: 0f,
         reviewCount = ratingCount ?: 0,
         studentCount = enrolledCount,
-        totalHours = durationHours.coerceAtLeast(1),
-        description = description ?: "",
-        keyFeatures = listOf(
-            "Thời lượng học thực chiến $totalLessons bài giảng",
-            "Trợ giảng AI hỗ trợ giải đáp 24/7",
-            "Cấp chứng chỉ hoàn thành khóa học"
-        ),
-        learningObjectives = listOf(
-            "Nắm vững tư duy và kiến thức nền tảng vững chắc",
-            "Tự xây dựng các dự án thực tế phục vụ công việc",
-            "Tối ưu mã nguồn chuẩn Clean Architecture"
-        ),
-        requirements = listOf("Máy tính có kết nối Internet", "Tư duy logic cơ bản"),
+        totalHours = durationHours,
+        description = stripHtmlText(description),
+        keyFeatures = emptyList(),
+        learningObjectives = emptyList(),
+        requirements = emptyList(),
         instructor = InstructorSummary(
-            id = instructor?.id ?: "",
-            name = instructor?.name ?: "Giảng viên EduMind",
-            title = instructor?.title ?: "Giảng viên chuyên môn",
+            id = instructor?.id.orEmpty(),
+            name = instructor?.name.orEmpty(),
+            title = instructor?.title.orEmpty(),
             avatarUrl = instructor?.avatarUrl,
             bio = instructor?.bio
         ),
@@ -137,15 +150,15 @@ fun CourseDetailResponse.toDomain(): CourseDetail {
                     id = ch.id,
                     title = ch.title,
                     durationSummary = "${ch.lessons.size} bài học",
-                    lessons = ch.lessons.mapIndexed { lIdx, l ->
+                    lessons = ch.lessons.map { l ->
                         val mins = l.duration / 60
                         val secs = l.duration % 60
                         CourseLesson(
                             id = l.id,
                             title = l.title,
-                            durationText = if (l.duration > 0) String.format("%02d:%02d", mins, secs) else "12:45",
+                            durationText = if (l.duration > 0) String.format("%02d:%02d", mins, secs) else "",
                             type = if (l.hasQuiz) LessonType.QUIZ else LessonType.VIDEO,
-                            isFreePreview = !l.isLocked || lIdx == 0,
+                            isFreePreview = !l.isLocked,
                             isCompleted = l.isCompleted ?: false,
                             isCurrent = isEnrolled && (activeLesson?.id == l.id),
                             isLocked = l.isLocked
@@ -165,6 +178,7 @@ fun CourseDetailResponse.toDomain(): CourseDetail {
         lastLessonTitle = if (isEnrolled) {
             val allLessons = chapters.flatMap { it.lessons }
             (allLessons.firstOrNull { it.isCompleted != true } ?: allLessons.lastOrNull())?.title
-        } else null
+        } else null,
+        status = status
     )
 }

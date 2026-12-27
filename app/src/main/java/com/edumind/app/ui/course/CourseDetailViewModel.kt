@@ -3,6 +3,7 @@ package com.edumind.app.ui.course
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.edumind.app.repository.CourseNotFoundException
 import com.edumind.app.repository.CourseRepository
 import com.edumind.app.repository.EnrollResult
 import com.edumind.app.ui.navigation.Screen
@@ -47,7 +48,8 @@ class CourseDetailViewModel @Inject constructor(
                 },
                 onFailure = { error ->
                     _uiState.value = CourseDetailUiState.Error(
-                        message = error.localizedMessage ?: "Không thể tải thông tin khóa học"
+                        message = error.localizedMessage ?: "Không thể tải thông tin khóa học",
+                        isNotFound = error is CourseNotFoundException
                     )
                 }
             )

@@ -14,6 +14,7 @@ sealed interface CourseDetailUiState {
     ) : CourseDetailUiState
 
     data class Error(
-        val message: String
+        val message: String,
+        val isNotFound: Boolean = false
     ) : CourseDetailUiState
 }

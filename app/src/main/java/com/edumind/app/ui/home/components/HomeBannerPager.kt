@@ -96,18 +96,19 @@ fun HomeBannerPager(
                 shape = RoundedCornerShape(16.dp),
                 elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
             ) {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    // Ảnh nền Banner
-                    AsyncImage(
-                        model = ImageRequest.Builder(LocalContext.current)
-                            .data(course.bannerUrl)
-                            .decoderFactory(SvgDecoder.Factory())
-                            .crossfade(true)
-                            .build(),
-                        contentDescription = course.title,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
+                Box(modifier = Modifier.fillMaxSize().background(NebulaBrush)) {
+                    if (course.bannerUrl.isNotBlank()) {
+                        AsyncImage(
+                            model = ImageRequest.Builder(LocalContext.current)
+                                .data(course.bannerUrl)
+                                .decoderFactory(SvgDecoder.Factory())
+                                .crossfade(true)
+                                .build(),
+                            contentDescription = course.title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
 
                     // Gradient phủ tối
                     Box(
@@ -188,11 +189,10 @@ fun HomeBannerPager(
 
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        // Hàng giá & đánh giá
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.Start
                         ) {
                             Text(
                                 text = course.priceVnd.toVnd(),
@@ -201,28 +201,6 @@ fun HomeBannerPager(
                                 fontSize = 14.sp,
                                 color = Color.White
                             )
-
-                            Row(
-                                modifier = Modifier
-                                    .background(Color.Black.copy(alpha = 0.35f), CircleShape)
-                                    .padding(horizontal = 8.dp, vertical = 2.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Star,
-                                    contentDescription = null,
-                                    tint = Warning600,
-                                    modifier = Modifier.size(12.dp)
-                                )
-                                Spacer(modifier = Modifier.width(3.dp))
-                                Text(
-                                    text = "${course.rating} (${course.reviewCount})",
-                                    fontFamily = EduMindFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 11.sp,
-                                    color = Color.White
-                                )
-                            }
                         }
                     }
                 }

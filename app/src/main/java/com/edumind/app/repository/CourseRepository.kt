@@ -7,6 +7,8 @@ import com.edumind.app.data.model.response.CourseSummary
 import com.edumind.app.data.model.response.MyCourse
 import com.edumind.app.data.model.response.PagedResponse
 
+class CourseNotFoundException(message: String) : Exception(message)
+
 sealed interface EnrollResult {
     data class Success(val firstLessonId: String? = null) : EnrollResult
     data object AlreadyEnrolled : EnrollResult

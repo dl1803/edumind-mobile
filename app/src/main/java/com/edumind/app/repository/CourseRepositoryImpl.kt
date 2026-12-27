@@ -78,7 +78,12 @@ class CourseRepositoryImpl @Inject constructor(
                     403 -> "Bạn chưa có quyền truy cập vào nội dung khóa học này."
                     else -> "Không thể tải thông tin khóa học lúc này. Vui lòng thử lại sau."
                 }
-                Result.failure(Exception(errorMsg))
+                val ex = if (response.code() == 404) {
+                    CourseNotFoundException(errorMsg)
+                } else {
+                    Exception(errorMsg)
+                }
+                Result.failure(ex)
             }
         } catch (e: Exception) {
             Result.failure(Exception("Không thể kết nối đến máy chủ. Vui lòng kiểm tra kết nối mạng."))

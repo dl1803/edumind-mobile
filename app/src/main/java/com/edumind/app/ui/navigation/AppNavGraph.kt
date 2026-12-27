@@ -226,9 +226,6 @@ fun AppNavGraph(
                         onSearchClick = {
                             navController.navigate(Screen.Search.route)
                         },
-                        onAiChatClick = {
-                            navController.navigate(Screen.Explore.route)
-                        },
                         onNotificationClick = {
                             navController.navigate(Screen.Notification.route)
                         },

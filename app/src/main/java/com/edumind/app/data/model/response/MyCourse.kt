@@ -6,7 +6,7 @@ data class MyCourse(
     val thumbnailUrl: String,
     val instructorName: String,
     val progressPercent: Int,
-    val totalLessons: Int = 20,
+    val totalLessons: Int = 0,
     val completedLessons: Int = 0,
     val nextLessonTitle: String = "",
     val nextLessonId: String = "",

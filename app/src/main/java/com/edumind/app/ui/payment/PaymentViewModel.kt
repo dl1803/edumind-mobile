@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.edumind.app.data.model.response.CourseDetail
 import com.edumind.app.data.model.response.OrderDto
+import com.edumind.app.data.model.response.PaymentStatus
+import com.edumind.app.data.model.response.mapStatus
 import com.edumind.app.data.model.response.parseAiIsoTimestampMillis
 import com.edumind.app.repository.CourseRepository
 import com.edumind.app.repository.PaymentRepository
@@ -17,11 +19,13 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 private const val KEY_PENDING_ORDER = "pending_order"
 private const val KEY_PAGE_OPENED = "payment_page_opened"
+private const val ORDER_POLL_INTERVAL_MS = 3_000L
 
 @HiltViewModel
 class PaymentViewModel @Inject constructor(
@@ -35,6 +39,7 @@ class PaymentViewModel @Inject constructor(
     private val state = MutableStateFlow<PaymentUiState>(PaymentUiState.LoadingCourse)
     val uiState = state.asStateFlow()
     private var timer: Job? = null
+    private var pollJob: Job? = null
 
     init {
         loadCourse()
@@ -107,9 +112,21 @@ class PaymentViewModel @Inject constructor(
         return PaymentUiState.Exit("Bạn đã sở hữu khóa học này", lessonId)
     }
 
-    private fun awaitOrder(course: CourseDetail, order: OrderDto) {
+    private fun stopTimers() {
         timer?.cancel()
-        val deadline = parseAiIsoTimestampMillis(order.expiresAt, Long.MIN_VALUE)
+        timer = null
+        pollJob?.cancel()
+        pollJob = null
+    }
+
+    private fun awaitOrder(course: CourseDetail, order: OrderDto) {
+        stopTimers()
+        val nowAtStart = clockProvider.currentTimeMillis()
+        val serverSeconds = order.expiresInSeconds
+        val deadline = when {
+            serverSeconds != null -> nowAtStart + serverSeconds.coerceAtLeast(0L) * 1000L
+            else -> parseAiIsoTimestampMillis(order.expiresAt, Long.MIN_VALUE)
+        }
         if (deadline == Long.MIN_VALUE) {
             state.value = PaymentUiState.Unavailable(order, "Không xác định được thời hạn mã QR.")
             return
@@ -117,6 +134,8 @@ class PaymentViewModel @Inject constructor(
         fun updateTime(): Boolean {
             val now = clockProvider.currentTimeMillis()
             if (deadline <= now) {
+                pollJob?.cancel()
+                pollJob = null
                 state.value = PaymentUiState.Expired(course, order)
                 return false
             }
@@ -126,9 +145,38 @@ class PaymentViewModel @Inject constructor(
         }
         if (!updateTime()) return
         timer = viewModelScope.launch {
-            while (true) {
+            while (isActive) {
                 delay((deadline - clockProvider.currentTimeMillis()).coerceIn(1L, 1000L))
                 if (!updateTime()) break
+            }
+        }
+        startPolling(course, order, deadline)
+    }
+
+    private fun startPolling(course: CourseDetail, order: OrderDto, deadline: Long) {
+        pollJob?.cancel()
+        pollJob = viewModelScope.launch {
+            while (isActive) {
+                val remaining = deadline - clockProvider.currentTimeMillis()
+                if (remaining <= 0L) break
+                delay(ORDER_POLL_INTERVAL_MS)
+                if (state.value !is PaymentUiState.AwaitingPayment) break
+                val statusDto = paymentRepository.getOrderStatus(order.orderId).getOrNull() ?: continue
+                when (mapStatus(statusDto.status)) {
+                    PaymentStatus.PAID,
+                    PaymentStatus.FAILED,
+                    PaymentStatus.CANCELLED -> {
+                        stopTimers()
+                        state.value = PaymentUiState.OpenResult(order.orderId, courseId)
+                        return@launch
+                    }
+                    PaymentStatus.EXPIRED -> {
+                        stopTimers()
+                        state.value = PaymentUiState.Expired(course, order)
+                        return@launch
+                    }
+                    else -> Unit
+                }
             }
         }
     }
@@ -138,7 +186,24 @@ class PaymentViewModel @Inject constructor(
     }
 
     fun onResume() {
-        if (savedStateHandle.get<Boolean>(KEY_PAGE_OPENED) == true) openResult()
+        if (savedStateHandle.get<Boolean>(KEY_PAGE_OPENED) == true) {
+            openResult()
+            return
+        }
+        val current = state.value as? PaymentUiState.AwaitingPayment ?: return
+        if (pollJob?.isActive != true) {
+            startPolling(current.course, current.order, current.expiresAtMillis)
+        }
+    }
+
+    fun onPause() {
+        pollJob?.cancel()
+        pollJob = null
+    }
+
+    override fun onCleared() {
+        stopTimers()
+        super.onCleared()
     }
 
     fun openResult() {
@@ -147,14 +212,14 @@ class PaymentViewModel @Inject constructor(
             is PaymentUiState.Expired -> current.order.orderId
             else -> return
         }
-        timer?.cancel()
+        stopTimers()
         state.value = PaymentUiState.OpenResult(orderId, courseId)
     }
 
     fun onCancelConfirmed(orderId: String, onMessage: (String) -> Unit) {
         val pending = state.value as? PaymentUiState.AwaitingPayment ?: return
         if (pending.order.orderId != orderId) return
-        timer?.cancel()
+        stopTimers()
         state.value = PaymentUiState.Cancelling
         viewModelScope.launch {
             paymentRepository.cancelOrder(orderId).fold(

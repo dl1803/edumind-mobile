@@ -49,15 +49,13 @@ import com.edumind.app.ui.theme.Primary600
 /**
  * Sticky Compact Header hiển thị khi người dùng cuộn màn hình lên.
  * Gồm:
- * 1. Thanh tìm kiếm 60-65% width
- * 2. Nút compact "+ Hỏi AI"
- * 3. Icon chuông gradient với badge số thông báo
+ * 1. Thanh tìm kiếm khóa học
+ * 2. Icon chuông gradient với badge số thông báo
  */
 @Composable
 fun HomeStickyHeader(
     unreadCount: Int,
     onSearchClick: () -> Unit,
-    onAiChatClick: () -> Unit,
     onNotificationClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -76,16 +74,15 @@ fun HomeStickyHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // 1. Thanh tìm kiếm nhỏ gọn (60% - 65% width)
             Box(
                 modifier = Modifier
-                    .weight(0.65f)
+                    .weight(1f)
                     .height(38.dp)
                     .clip(RoundedCornerShape(19.dp))
                     .background(colors.surfaceVariant)
                     .border(1.dp, colors.outlineVariant, RoundedCornerShape(19.dp))
                     .clickable(onClick = onSearchClick)
-                    .padding(horizontal = 10.dp),
+                    .padding(horizontal = 12.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -106,44 +103,7 @@ fun HomeStickyHeader(
                 }
             }
 
-            // 2. Nút "+ Hỏi AI" thu nhỏ nhẹ
-            Box(
-                modifier = Modifier
-                    .height(36.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(
-                                Color(0xFFEFF6FF),
-                                Color(0xFFFAF5FF),
-                                Color(0xFFFDF2F8)
-                            )
-                        )
-                    )
-                    .border(1.dp, colors.primary.copy(alpha = 0.3f), RoundedCornerShape(18.dp))
-                    .clickable(onClick = onAiChatClick)
-                    .padding(horizontal = 10.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "✦",
-                        fontFamily = EduMindFontFamily,
-                        fontSize = 12.sp,
-                        color = Primary600
-                    )
-                    Spacer(modifier = Modifier.width(3.dp))
-                    Text(
-                        text = "Hỏi AI",
-                        fontFamily = EduMindFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
-                        color = colors.primary
-                    )
-                }
-            }
-
-            // 3. Chuông thông báo nhỏ màu tím với chấm đỏ tròn chuẩn trên vai phải chuông
+            // 2. Chuông thông báo nhỏ màu tím với chấm đỏ tròn chuẩn trên vai phải chuông
             Box(
                 modifier = Modifier
                     .size(36.dp)

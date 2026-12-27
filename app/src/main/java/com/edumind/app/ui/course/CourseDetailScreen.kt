@@ -154,9 +154,10 @@ fun CourseDetailScreen(
                 contentAlignment = Alignment.Center
             ) {
                 ErrorView(
-                    title = "Khóa học chưa sẵn sàng",
+                    title = if (state.isNotFound) "Không tìm thấy khóa học" else "Khóa học chưa sẵn sàng",
                     message = state.message,
-                    onRetry = viewModel::retry,
+                    onRetry = if (state.isNotFound) onNavigateBack else viewModel::retry,
+                    retryText = if (state.isNotFound) "Quay lại" else "Thử lại ngay",
                     onClose = onNavigateBack
                 )
             }
@@ -184,9 +185,16 @@ fun CourseDetailScreen(
                         .verticalScroll(rememberScrollState())
                         .padding(bottom = if (course.isEnrolled) 90.dp else 80.dp)
                 ) {
+                    val canPreview = course.isEnrolled || course.sections.any { section -> section.lessons.any { it.isFreePreview } }
+                    val firstPreviewLesson = if (course.isEnrolled) {
+                        course.lastLessonId ?: course.sections.firstOrNull()?.lessons?.firstOrNull()?.id
+                    } else {
+                        course.sections.asSequence().flatMap { it.lessons.asSequence() }.firstOrNull { it.isFreePreview }?.id
+                    }
                     CourseHeaderMedia(
                         thumbnailUrl = course.thumbnailUrl,
                         isEnrolled = course.isEnrolled,
+                        canPreview = canPreview,
                         onBack = onNavigateBack,
                         onShare = {
                             val shareIntent = Intent(Intent.ACTION_SEND).apply {
@@ -197,70 +205,58 @@ fun CourseDetailScreen(
                             context.startActivity(Intent.createChooser(shareIntent, "Chia sẻ khóa học"))
                         },
                         onPlayPreview = {
-                            val firstLesson = course.sections.firstOrNull()?.lessons?.firstOrNull()?.id
-                            if (firstLesson != null) {
-                                onNavigateToPlayer(firstLesson)
+                            if (firstPreviewLesson != null) {
+                                onNavigateToPlayer(firstPreviewLesson)
                             } else {
-                                showMessage("Khóa học chưa có bài giảng nào.")
+                                showMessage("Khóa học chưa có bài giảng xem thử.")
                             }
                         }
                     )
 
                     CourseInfoSection(course = course)
 
+                    val safeSelectedTab = state.selectedTab.coerceIn(0, 1)
+
                     TabRow(
-                        selectedTabIndex = state.selectedTab,
+                        selectedTabIndex = safeSelectedTab,
                         containerColor = colors.surface,
                         contentColor = colors.primary,
                         indicator = { tabPositions ->
                             TabRowDefaults.SecondaryIndicator(
-                                Modifier.tabIndicatorOffset(tabPositions[state.selectedTab]),
+                                Modifier.tabIndicatorOffset(tabPositions[safeSelectedTab]),
                                 color = Primary600
                             )
                         }
                     ) {
                         Tab(
-                            selected = state.selectedTab == 0,
+                            selected = safeSelectedTab == 0,
                             onClick = { viewModel.onTabSelected(0) },
                             text = {
                                 Text(
                                     text = "Giới thiệu",
                                     fontFamily = EduMindFontFamily,
-                                    fontWeight = if (state.selectedTab == 0) FontWeight.Bold else FontWeight.Medium,
+                                    fontWeight = if (safeSelectedTab == 0) FontWeight.Bold else FontWeight.Medium,
                                     fontSize = 14.sp,
-                                    color = if (state.selectedTab == 0) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.75f)
+                                    color = if (safeSelectedTab == 0) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.75f)
                                 )
                             }
                         )
                         Tab(
-                            selected = state.selectedTab == 1,
+                            selected = safeSelectedTab == 1,
                             onClick = { viewModel.onTabSelected(1) },
                             text = {
                                 Text(
                                     text = "Nội dung ($totalLessons)",
                                     fontFamily = EduMindFontFamily,
-                                    fontWeight = if (state.selectedTab == 1) FontWeight.Bold else FontWeight.Medium,
+                                    fontWeight = if (safeSelectedTab == 1) FontWeight.Bold else FontWeight.Medium,
                                     fontSize = 14.sp,
-                                    color = if (state.selectedTab == 1) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.75f)
-                                )
-                            }
-                        )
-                        Tab(
-                            selected = state.selectedTab == 2,
-                            onClick = { viewModel.onTabSelected(2) },
-                            text = {
-                                Text(
-                                    text = "Đánh giá (${course.reviewCount})",
-                                    fontFamily = EduMindFontFamily,
-                                    fontWeight = if (state.selectedTab == 2) FontWeight.Bold else FontWeight.Medium,
-                                    fontSize = 14.sp,
-                                    color = if (state.selectedTab == 2) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.75f)
+                                    color = if (safeSelectedTab == 1) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.75f)
                                 )
                             }
                         )
                     }
 
-                    when (state.selectedTab) {
+                    when (safeSelectedTab) {
                         0 -> CourseIntroTab(
                             course = course,
                             onContinueLearning = {
@@ -277,7 +273,7 @@ fun CourseDetailScreen(
                                 }
                             }
                         )
-                        1 -> CourseSyllabusTab(
+                        else -> CourseSyllabusTab(
                             sections = course.sections,
                             isEnrolled = course.isEnrolled,
                             totalHours = course.totalHours,
@@ -291,9 +287,6 @@ fun CourseDetailScreen(
                                     showMessage("Vui lòng mua khóa học để mở khóa chương này.")
                                 }
                             }
-                        )
-                        2 -> CourseReviewsTab(
-                            course = course
                         )
                     }
                 }
@@ -334,6 +327,7 @@ fun CourseDetailScreen(
 private fun CourseHeaderMedia(
     thumbnailUrl: String,
     isEnrolled: Boolean,
+    canPreview: Boolean,
     onBack: () -> Unit,
     onShare: () -> Unit,
     onPlayPreview: () -> Unit
@@ -411,29 +405,31 @@ private fun CourseHeaderMedia(
                 }
             }
 
-            Box(
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .size(64.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.25f))
-                    .border(2.dp, Color.White.copy(alpha = 0.6f), CircleShape)
-                    .clickable(onClick = onPlayPreview),
-                contentAlignment = Alignment.Center
-            ) {
+            if (canPreview) {
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
+                        .align(Alignment.Center)
+                        .size(64.dp)
                         .clip(CircleShape)
-                        .background(NebulaBrush),
+                        .background(Color.White.copy(alpha = 0.25f))
+                        .border(2.dp, Color.White.copy(alpha = 0.6f), CircleShape)
+                        .clickable(onClick = onPlayPreview),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.PlayArrow,
-                        contentDescription = "Xem thử",
-                        tint = Color.White,
-                        modifier = Modifier.size(24.dp)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(NebulaBrush),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.PlayArrow,
+                            contentDescription = if (isEnrolled) "Phát bài học" else "Xem thử",
+                            tint = Color.White,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
                 }
             }
 
@@ -464,7 +460,7 @@ private fun CourseHeaderMedia(
                         )
                     }
                 }
-            } else {
+            } else if (canPreview) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
@@ -506,23 +502,46 @@ private fun CourseInfoSection(course: CourseDetail) {
             .background(colors.surface)
             .padding(16.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(6.dp))
-                .background(colors.primaryContainer)
-                .border(1.dp, colors.primary.copy(alpha = 0.3f), RoundedCornerShape(6.dp))
-                .padding(horizontal = 10.dp, vertical = 2.dp)
-        ) {
-            Text(
-                text = course.categoryName,
-                fontFamily = EduMindFontFamily,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = colors.onPrimaryContainer
-            )
+        if (course.categoryName.isNotBlank()) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(colors.primaryContainer)
+                    .border(1.dp, colors.primary.copy(alpha = 0.3f), RoundedCornerShape(6.dp))
+                    .padding(horizontal = 10.dp, vertical = 2.dp)
+            ) {
+                Text(
+                    text = course.categoryName,
+                    fontFamily = EduMindFontFamily,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.onPrimaryContainer
+                )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
+        if (course.status.equals("hidden", ignoreCase = true) && course.isEnrolled) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Warning600.copy(alpha = 0.12f))
+                    .border(1.dp, Warning600.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+            ) {
+                Text(
+                    text = "Khóa học này đã ngừng mở bán mới — bạn vẫn giữ toàn quyền học vì đã đăng ký.",
+                    fontFamily = EduMindFontFamily,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = colors.onSurface
+                )
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+        }
 
         Text(
             text = course.title,
@@ -540,28 +559,36 @@ private fun CourseInfoSection(course: CourseDetail) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Default.Star,
-                    contentDescription = null,
-                    tint = Warning600,
-                    modifier = Modifier.size(14.dp)
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    text = "${course.rating}",
-                    fontFamily = EduMindFontFamily,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.onSurface
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    text = "(${course.reviewCount} đánh giá)",
-                    fontFamily = EduMindFontFamily,
-                    fontSize = 12.sp,
-                    color = colors.onSurfaceVariant.copy(alpha = 0.75f)
-                )
+            if (course.instructor.name.isNotBlank()) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Person,
+                        contentDescription = null,
+                        tint = colors.onSurfaceVariant.copy(alpha = 0.5f),
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = "Giảng viên: ",
+                        fontFamily = EduMindFontFamily,
+                        fontSize = 12.sp,
+                        color = colors.onSurfaceVariant.copy(alpha = 0.9f)
+                    )
+                    Text(
+                        text = course.instructor.name,
+                        fontFamily = EduMindFontFamily,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(8.dp))
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -581,40 +608,8 @@ private fun CourseInfoSection(course: CourseDetail) {
             }
         }
 
-        Spacer(modifier = Modifier.height(6.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.weight(1f)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Person,
-                    contentDescription = null,
-                    tint = colors.onSurfaceVariant.copy(alpha = 0.5f),
-                    modifier = Modifier.size(15.dp)
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    text = "Giảng viên: ",
-                    fontFamily = EduMindFontFamily,
-                    fontSize = 12.sp,
-                    color = colors.onSurfaceVariant.copy(alpha = 0.9f)
-                )
-                Text(
-                    text = course.instructor.name,
-                    fontFamily = EduMindFontFamily,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+        if (course.totalHours > 0) {
+            Spacer(modifier = Modifier.height(6.dp))
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
@@ -919,24 +914,38 @@ private fun CourseIntroTab(
                 )
             }
 
-            Text(
-                text = course.description,
-                fontFamily = EduMindFontFamily,
-                fontSize = 12.sp,
-                color = colors.onSurfaceVariant.copy(alpha = 0.9f),
-                lineHeight = 18.sp
-            )
+            if (course.description.isNotBlank()) {
+                Text(
+                    text = course.description,
+                    fontFamily = EduMindFontFamily,
+                    fontSize = 12.sp,
+                    color = colors.onSurfaceVariant.copy(alpha = 0.9f),
+                    lineHeight = 18.sp
+                )
+            }
 
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Default.VideoLibrary,
+                        contentDescription = null,
+                        tint = Primary600,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "${course.sections.sumOf { it.lessons.size }} bài giảng (${course.sections.size} chương)",
+                        fontFamily = EduMindFontFamily,
+                        fontSize = 11.sp,
+                        color = colors.onSurfaceVariant
+                    )
+                }
+                if (course.totalHours > 0) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = Icons.Default.AccessTime,
@@ -952,135 +961,88 @@ private fun CourseIntroTab(
                             color = colors.onSurfaceVariant
                         )
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.AutoAwesome,
-                            contentDescription = null,
-                            tint = Primary600,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "AI Trợ giảng 24/7",
-                            fontFamily = EduMindFontFamily,
-                            fontSize = 11.sp,
-                            color = colors.onSurfaceVariant
-                        )
-                    }
                 }
+            }
 
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.VideoLibrary,
-                            contentDescription = null,
-                            tint = Primary600,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "${course.sections.sumOf { it.lessons.size }} bài giảng (${course.sections.size} chương)",
-                            fontFamily = EduMindFontFamily,
-                            fontSize = 11.sp,
-                            color = colors.onSurfaceVariant
-                        )
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.Laptop,
-                            contentDescription = null,
-                            tint = Success600,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "Dự án & Thực hành",
-                            fontFamily = EduMindFontFamily,
-                            fontSize = 11.sp,
-                            color = colors.onSurfaceVariant
-                        )
+            if (course.learningObjectives.isNotEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(colors.surfaceVariant)
+                )
+
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Mục tiêu & Chuẩn đầu ra",
+                        fontFamily = EduMindFontFamily,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.onSurface
+                    )
+                    course.learningObjectives.forEach { item ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.CheckCircle,
+                                contentDescription = null,
+                                tint = Success600,
+                                modifier = Modifier
+                                    .size(15.dp)
+                                    .padding(top = 2.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = item,
+                                fontFamily = EduMindFontFamily,
+                                fontSize = 12.sp,
+                                color = colors.onSurfaceVariant.copy(alpha = 0.9f),
+                                lineHeight = 18.sp
+                            )
+                        }
                     }
                 }
             }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(colors.surfaceVariant)
-            )
-
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "Mục tiêu & Chuẩn đầu ra",
-                    fontFamily = EduMindFontFamily,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.onSurface
+            if (course.requirements.isNotEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(colors.surfaceVariant)
                 )
-                course.learningObjectives.forEach { item ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.Top
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.CheckCircle,
-                            contentDescription = null,
-                            tint = Success600,
-                            modifier = Modifier
-                                .size(15.dp)
-                                .padding(top = 2.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = item,
-                            fontFamily = EduMindFontFamily,
-                            fontSize = 12.sp,
-                            color = colors.onSurfaceVariant.copy(alpha = 0.9f),
-                            lineHeight = 18.sp
-                        )
-                    }
-                }
-            }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(colors.surfaceVariant)
-            )
-
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "Yêu cầu tham gia",
-                    fontFamily = EduMindFontFamily,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.onSurface
-                )
-                course.requirements.forEach { item ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.Top
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .padding(top = 6.dp)
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(colors.onSurfaceVariant.copy(alpha = 0.5f))
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(
-                            text = item,
-                            fontFamily = EduMindFontFamily,
-                            fontSize = 12.sp,
-                            color = colors.onSurfaceVariant.copy(alpha = 0.9f),
-                            lineHeight = 18.sp
-                        )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Yêu cầu tham gia",
+                        fontFamily = EduMindFontFamily,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.onSurface
+                    )
+                    course.requirements.forEach { item ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .padding(top = 6.dp)
+                                    .size(6.dp)
+                                    .clip(CircleShape)
+                                    .background(colors.onSurfaceVariant.copy(alpha = 0.5f))
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(
+                                text = item,
+                                fontFamily = EduMindFontFamily,
+                                fontSize = 12.sp,
+                                color = colors.onSurfaceVariant.copy(alpha = 0.9f),
+                                lineHeight = 18.sp
+                            )
+                        }
                     }
                 }
             }
@@ -1232,9 +1194,8 @@ private fun CourseSyllabusTab(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Banner Học thử miễn phí (Chỉ hiện khi Chưa mua)
+        // Banner Học thử miễn phí (Chỉ hiện khi Chưa mua VÀ thực sự có bài học thử)
         val trialLesson = sections.asSequence().flatMap { it.lessons.asSequence() }.firstOrNull { it.isFreePreview }
-            ?: sections.firstOrNull()?.lessons?.firstOrNull()
         if (!isEnrolled && trialLesson != null) {
             Box(
                 modifier = Modifier
@@ -1327,7 +1288,11 @@ private fun CourseSyllabusTab(
 
         val totalSections = sections.size
         val totalLessons = sections.sumOf { it.lessons.size }
-        val hoursText = if (totalHours > 0) "${totalHours}h tổng cộng" else "14h tổng cộng"
+        val summaryText = if (totalHours > 0) {
+            "$totalSections Chương • $totalLessons Bài giảng • ${totalHours}h tổng cộng"
+        } else {
+            "$totalSections Chương • $totalLessons Bài giảng"
+        }
 
         Row(
             modifier = Modifier
@@ -1337,7 +1302,7 @@ private fun CourseSyllabusTab(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "$totalSections Chương • $totalLessons Bài giảng • $hoursText",
+                text = summaryText,
                 fontFamily = EduMindFontFamily,
                 fontSize = 12.sp,
                 color = colors.onSurfaceVariant.copy(alpha = 0.75f)
@@ -1487,7 +1452,7 @@ private fun CourseSyllabusTab(
                         section.lessons.forEachIndexed { lessonIndex, lesson ->
                             val isCompleted = lesson.isCompleted
                             val isCurrent = isEnrolled && !isCompleted && lesson.isCurrent
-                            val isFreeTrial = !isEnrolled && index == 0 && lessonIndex == 0
+                            val isFreeTrial = !isEnrolled && lesson.isFreePreview
                             val isUnlocked = isEnrolled || isFreeTrial
 
                             Row(
@@ -1645,33 +1610,40 @@ private fun CourseSyllabusTab(
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
-                                        Spacer(modifier = Modifier.height(2.dp))
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Text(
-                                                text = when {
-                                                    lesson.type == LessonType.QUIZ -> "Quiz kiểm tra • ${lesson.durationText}"
-                                                    else -> "Thời lượng: ${lesson.durationText}"
-                                                },
-                                                fontFamily = EduMindFontFamily,
-                                                fontSize = 10.sp,
-                                                fontWeight = if (isCurrent) FontWeight.Medium else FontWeight.Normal,
-                                                color = if (isCurrent || isFreeTrial) colors.onPrimaryContainer else colors.onSurfaceVariant.copy(alpha = 0.5f)
-                                            )
-                                            if (isFreeTrial) {
-                                                Spacer(modifier = Modifier.width(6.dp))
-                                                Box(
-                                                    modifier = Modifier
-                                                        .clip(RoundedCornerShape(4.dp))
-                                                        .background(colors.primaryContainer)
-                                                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                                                ) {
+                                        val metaText = when {
+                                            lesson.type == LessonType.QUIZ && lesson.durationText.isNotBlank() -> "Quiz kiểm tra • ${lesson.durationText}"
+                                            lesson.type == LessonType.QUIZ -> "Quiz kiểm tra"
+                                            lesson.durationText.isNotBlank() -> "Thời lượng: ${lesson.durationText}"
+                                            else -> ""
+                                        }
+                                        if (metaText.isNotBlank() || isFreeTrial) {
+                                            Spacer(modifier = Modifier.height(2.dp))
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                if (metaText.isNotBlank()) {
                                                     Text(
-                                                        text = "Học thử miễn phí",
+                                                        text = metaText,
                                                         fontFamily = EduMindFontFamily,
-                                                        fontSize = 9.sp,
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = colors.onPrimaryContainer
+                                                        fontSize = 10.sp,
+                                                        fontWeight = if (isCurrent) FontWeight.Medium else FontWeight.Normal,
+                                                        color = if (isCurrent || isFreeTrial) colors.onPrimaryContainer else colors.onSurfaceVariant.copy(alpha = 0.5f)
                                                     )
+                                                }
+                                                if (isFreeTrial) {
+                                                    if (metaText.isNotBlank()) Spacer(modifier = Modifier.width(6.dp))
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .clip(RoundedCornerShape(4.dp))
+                                                            .background(colors.primaryContainer)
+                                                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                                                    ) {
+                                                        Text(
+                                                            text = "Học thử miễn phí",
+                                                            fontFamily = EduMindFontFamily,
+                                                            fontSize = 9.sp,
+                                                            fontWeight = FontWeight.Bold,
+                                                            color = colors.onPrimaryContainer
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }
@@ -1815,7 +1787,7 @@ private fun CourseReviewsTab(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "Chưa có dữ liệu đánh giá chi tiết từ máy chủ.",
+                text = "Chưa có đánh giá nào cho khóa học này.",
                 fontFamily = EduMindFontFamily,
                 fontSize = 12.sp,
                 color = colors.onSurfaceVariant,

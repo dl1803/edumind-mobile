@@ -10,6 +10,7 @@ data class OrderDto(
     @SerializedName("qr_code_url") val qrCodeUrl: String = "",
     @SerializedName("payment_url") val paymentUrl: String? = null,
     @SerializedName("expires_at") val expiresAt: String = "",
+    @SerializedName("expires_in_seconds") val expiresInSeconds: Long? = null,
     @SerializedName("status") val status: String = ""
 )
 
