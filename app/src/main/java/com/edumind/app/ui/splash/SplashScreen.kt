@@ -75,6 +75,8 @@ fun SplashScreen(
 
     LaunchedEffect(Unit) {
         viewModel.checkInitialRoute()
+        val startTimeMs = System.currentTimeMillis()
+        val minDisplayMs = 2760L
         delay(60)
         shimmerAnim.animateTo(
             targetValue = 1f,
@@ -83,6 +85,10 @@ fun SplashScreen(
                 easing = LinearEasing
             )
         )
+        val elapsedMs = System.currentTimeMillis() - startTimeMs
+        if (elapsedMs < minDisplayMs) {
+            delay(minDisplayMs - elapsedMs)
+        }
         shimmerFinished = true
     }
 

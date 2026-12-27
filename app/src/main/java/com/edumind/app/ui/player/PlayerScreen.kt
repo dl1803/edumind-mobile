@@ -1517,6 +1517,15 @@ private fun LessonOverviewTab(state: PocPlayerState) {
                     color = colors.onSurfaceVariant.copy(alpha = 0.9f),
                     lineHeight = 18.sp
                 )
+            } else {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "Chưa có mô tả cho bài học này.",
+                    fontFamily = EduMindFontFamily,
+                    fontSize = 12.sp,
+                    color = colors.onSurfaceVariant.copy(alpha = 0.65f),
+                    lineHeight = 18.sp
+                )
             }
         }
 

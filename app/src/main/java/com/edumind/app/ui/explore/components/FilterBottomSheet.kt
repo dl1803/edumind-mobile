@@ -69,7 +69,6 @@ fun FilterBottomSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     var tempPriceOption by remember(currentFilter) { mutableStateOf(currentFilter.priceOption) }
-    var tempRatingOption by remember(currentFilter) { mutableStateOf(currentFilter.ratingOption) }
     var tempSortOption by remember(currentFilter) { mutableStateOf(currentFilter.sortOption) }
 
     ModalBottomSheet(
@@ -118,7 +117,6 @@ fun FilterBottomSheet(
                     color = colors.primary,
                     modifier = Modifier.clickable {
                         tempPriceOption = PriceFilterOption.ALL
-                        tempRatingOption = RatingFilterOption.ALL
                         tempSortOption = SortOption.NEWEST
                         onReset()
                     }
@@ -158,30 +156,6 @@ fun FilterBottomSheet(
                 Spacer(modifier = Modifier.height(24.dp))
 
                 Text(
-                    text = "Đánh giá tối thiểu",
-                    fontFamily = EduMindFontFamily,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.onSurface
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    RatingFilterOption.entries.forEach { option ->
-                        val isSelected = tempRatingOption == option
-                        FilterRatingChipItem(
-                            label = option.label,
-                            isSelected = isSelected,
-                            onClick = { tempRatingOption = option }
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Text(
                     text = "Sắp xếp theo",
                     fontFamily = EduMindFontFamily,
                     fontSize = 14.sp,
@@ -213,7 +187,7 @@ fun FilterBottomSheet(
                         onApply(
                             currentFilter.copy(
                                 priceOption = tempPriceOption,
-                                ratingOption = tempRatingOption,
+                                ratingOption = RatingFilterOption.ALL,
                                 sortOption = tempSortOption
                             )
                         )

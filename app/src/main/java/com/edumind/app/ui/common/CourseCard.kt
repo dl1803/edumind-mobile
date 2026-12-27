@@ -170,41 +170,6 @@ fun CourseCard(
                         trackColor = colors.surfaceVariant
                     )
                 } else {
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Filled.Star,
-                                contentDescription = null,
-                                tint = Warning600,
-                                modifier = Modifier.size(12.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = String.format("%.1f", course.rating),
-                                fontFamily = EduMindFontFamily,
-                                fontSize = 12.sp,
-                                lineHeight = 16.sp,
-                                color = colors.onSurfaceVariant,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-
-                        Text(
-                            text = "${course.reviewCount} đánh giá",
-                            fontFamily = EduMindFontFamily,
-                            fontSize = 12.sp,
-                            lineHeight = 16.sp,
-                            color = colors.onSurfaceVariant.copy(alpha = 0.75f),
-                            fontWeight = FontWeight.Normal
-                        )
-                    }
-
                     Spacer(modifier = Modifier.height(8.dp))
                     Box(
                         modifier = Modifier

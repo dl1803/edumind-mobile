@@ -154,9 +154,10 @@ fun CourseDetailScreen(
                 contentAlignment = Alignment.Center
             ) {
                 ErrorView(
-                    title = "Khóa học chưa sẵn sàng",
+                    title = if (state.isNotFound) "Không tìm thấy khóa học" else "Khóa học chưa sẵn sàng",
                     message = state.message,
-                    onRetry = viewModel::retry,
+                    onRetry = if (state.isNotFound) onNavigateBack else viewModel::retry,
+                    retryText = if (state.isNotFound) "Quay lại" else "Thử lại ngay",
                     onClose = onNavigateBack
                 )
             }
@@ -501,23 +502,46 @@ private fun CourseInfoSection(course: CourseDetail) {
             .background(colors.surface)
             .padding(16.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(6.dp))
-                .background(colors.primaryContainer)
-                .border(1.dp, colors.primary.copy(alpha = 0.3f), RoundedCornerShape(6.dp))
-                .padding(horizontal = 10.dp, vertical = 2.dp)
-        ) {
-            Text(
-                text = course.categoryName,
-                fontFamily = EduMindFontFamily,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = colors.onPrimaryContainer
-            )
+        if (course.categoryName.isNotBlank()) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(colors.primaryContainer)
+                    .border(1.dp, colors.primary.copy(alpha = 0.3f), RoundedCornerShape(6.dp))
+                    .padding(horizontal = 10.dp, vertical = 2.dp)
+            ) {
+                Text(
+                    text = course.categoryName,
+                    fontFamily = EduMindFontFamily,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.onPrimaryContainer
+                )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
+        if (course.status.equals("hidden", ignoreCase = true) && course.isEnrolled) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Warning600.copy(alpha = 0.12f))
+                    .border(1.dp, Warning600.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+            ) {
+                Text(
+                    text = "Khóa học này đã ngừng mở bán mới — bạn vẫn giữ toàn quyền học vì đã đăng ký.",
+                    fontFamily = EduMindFontFamily,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = colors.onSurface
+                )
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+        }
 
         Text(
             text = course.title,
@@ -535,35 +559,37 @@ private fun CourseInfoSection(course: CourseDetail) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.weight(1f)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Person,
-                    contentDescription = null,
-                    tint = colors.onSurfaceVariant.copy(alpha = 0.5f),
-                    modifier = Modifier.size(15.dp)
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    text = "Giảng viên: ",
-                    fontFamily = EduMindFontFamily,
-                    fontSize = 12.sp,
-                    color = colors.onSurfaceVariant.copy(alpha = 0.9f)
-                )
-                Text(
-                    text = course.instructor.name,
-                    fontFamily = EduMindFontFamily,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            if (course.instructor.name.isNotBlank()) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Person,
+                        contentDescription = null,
+                        tint = colors.onSurfaceVariant.copy(alpha = 0.5f),
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = "Giảng viên: ",
+                        fontFamily = EduMindFontFamily,
+                        fontSize = 12.sp,
+                        color = colors.onSurfaceVariant.copy(alpha = 0.9f)
+                    )
+                    Text(
+                        text = course.instructor.name,
+                        fontFamily = EduMindFontFamily,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
 
-            Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+            }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(

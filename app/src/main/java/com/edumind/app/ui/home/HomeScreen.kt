@@ -65,7 +65,6 @@ fun HomeScreen(
     onCourseClick: (String) -> Unit = {},
     onContinueClick: (courseId: String, lessonId: String) -> Unit = { _, _ -> },
     onSearchClick: () -> Unit = {},
-    onAiChatClick: () -> Unit = {},
     onNotificationClick: () -> Unit = {},
     onAvatarClick: () -> Unit = {},
     onSeeAllCoursesClick: () -> Unit = {},
@@ -186,8 +185,7 @@ fun HomeScreen(
                         // 2. Search Bar (Span 2 cột)
                         item(span = { GridItemSpan(maxLineSpan) }) {
                             HomeSearchBar(
-                                onSearchClick = onSearchClick,
-                                onAiChatClick = onAiChatClick
+                                onSearchClick = onSearchClick
                             )
                         }
 
@@ -300,7 +298,6 @@ fun HomeScreen(
                         HomeStickyHeader(
                             unreadCount = uiState.unreadNotificationCount,
                             onSearchClick = onSearchClick,
-                            onAiChatClick = onAiChatClick,
                             onNotificationClick = onNotificationClick
                         )
                     }
