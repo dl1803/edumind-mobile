@@ -3,6 +3,7 @@ package com.edumind.app.ui.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.edumind.app.data.local.datastore.AppPreferences
+import com.edumind.app.data.model.response.FeaturedCourse
 import com.edumind.app.repository.HomeRepository
 import com.edumind.app.repository.NotificationRepository
 import com.edumind.app.repository.ProfileRepository
@@ -102,15 +103,29 @@ class HomeViewModel @Inject constructor(
                     )
                 }
             } else {
-                _uiState.update {
-                    it.copy(
+                _uiState.update { state ->
+                    val fetchedNew = newCoursesResult.getOrDefault(state.newCourses)
+                    val fetchedFeatured = featuredResult.getOrDefault(state.featuredCourses)
+                    val resolvedFeatured = fetchedFeatured.ifEmpty {
+                        fetchedNew.take(3).map { course ->
+                            FeaturedCourse(
+                                id = course.id,
+                                title = course.title,
+                                subtitle = course.instructorName.orEmpty(),
+                                bannerUrl = course.thumbnailUrl.orEmpty(),
+                                priceVnd = course.priceVnd,
+                                rating = course.rating,
+                                reviewCount = course.reviewCount
+                            )
+                        }
+                    }
+                    state.copy(
                         isLoading = false,
                         isRefreshing = false,
-                        featuredCourses = featuredResult.getOrDefault(it.featuredCourses),
-                        // Tiếp tục học nhận danh sách thật hoặc rỗng an toàn:
+                        featuredCourses = resolvedFeatured,
                         continueLearningItems = continueResult.getOrDefault(emptyList()),
-                        recommendedCourses = recommendedResult.getOrDefault(it.recommendedCourses),
-                        newCourses = newCoursesResult.getOrDefault(it.newCourses),
+                        recommendedCourses = recommendedResult.getOrDefault(state.recommendedCourses),
+                        newCourses = fetchedNew,
                         errorMessage = null
                     )
                 }
