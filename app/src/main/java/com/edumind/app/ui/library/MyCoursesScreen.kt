@@ -69,6 +69,7 @@ import com.edumind.app.ui.theme.NebulaGradient
 import com.edumind.app.ui.theme.Success100
 import com.edumind.app.ui.theme.Success600
 import com.edumind.app.ui.theme.Success700
+import com.edumind.app.ui.theme.eduMindColors
 
 @Composable
 fun MyCoursesScreen(
@@ -479,7 +480,7 @@ private fun SuccessContent(
                     letterSpacing = 0.5.sp
                 )
                 Text(
-                    text = "Sắp xếp: Truy cập gần nhất",
+                    text = "Sắp xếp: Chưa xong trước",
                     fontFamily = EduMindFontFamily,
                     fontSize = 11.sp,
                     color = colors.primary,
@@ -657,7 +658,7 @@ private fun MyCourseHorizontalCard(
                             .fillMaxWidth()
                             .height(6.dp)
                             .clip(RoundedCornerShape(3.dp))
-                            .background(if (isCompleted) Color(0xFFDCFCE7) else colors.surfaceVariant)
+                            .background(if (isCompleted) MaterialTheme.eduMindColors.success.container else colors.surfaceVariant)
                     ) {
                         if (course.progressPercent > 0) {
                             Box(
@@ -722,7 +723,13 @@ private fun MyCourseHorizontalCard(
                         .clip(RoundedCornerShape(10.dp))
                         .background(colors.surface)
                         .border(1.dp, colors.primary, RoundedCornerShape(10.dp))
-                        .clickable { onResumeLearningClick(course.id, course.nextLessonId) }
+                        .clickable {
+                            if (course.nextLessonId.isNotBlank()) {
+                                onResumeLearningClick(course.id, course.nextLessonId)
+                            } else {
+                                onCourseClick(course.id)
+                            }
+                        }
                         .padding(horizontal = 10.dp, vertical = 5.dp)
                 ) {
                     Row(

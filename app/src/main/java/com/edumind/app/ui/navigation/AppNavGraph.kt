@@ -358,6 +358,9 @@ fun AppNavGraph(
                         },
                         onLessonClick = { lessonId ->
                             navController.navigate(Screen.VideoPlayer.createRoute(lessonId))
+                        },
+                        onPaymentClick = {
+                            navController.navigate(Screen.PaymentHistory.route)
                         }
                     )
                 }

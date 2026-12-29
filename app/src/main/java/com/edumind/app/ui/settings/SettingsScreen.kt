@@ -97,7 +97,6 @@ private fun SettingsContent(
 ) = MaterialTheme(typography = settingsTypography) {
     val colors = MaterialTheme.colorScheme
     var panel by rememberSaveable { mutableStateOf<SettingsPanel?>(null) }
-    var autoPlay by rememberSaveable { mutableStateOf(true) }
     val darkMode = when (state.themeMode) {
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
         ThemeMode.LIGHT -> false
@@ -169,17 +168,6 @@ private fun SettingsContent(
                     modifier = Modifier.clickable(role = Role.Button) { panel = SettingsPanel.QUALITY }
                 ) {
                     SettingValue(qualityLabel(quality))
-                }
-                SettingsDivider()
-                SettingsRow(
-                    icon = Icons.Outlined.PlayCircleOutline,
-                    iconColor = Success700,
-                    iconBackground = Success100,
-                    label = "Tự động phát",
-                    description = "Tự phát bài tiếp theo",
-                    modifier = Modifier.toggleable(autoPlay, role = Role.Switch) { autoPlay = it }
-                ) {
-                    SettingsSwitch(autoPlay)
                 }
             }
             SettingsGroup("Lưu trữ") {

@@ -83,6 +83,7 @@ fun NotificationScreen(
     onBackClick: () -> Unit,
     onCourseClick: (String) -> Unit,
     onLessonClick: (String) -> Unit,
+    onPaymentClick: () -> Unit = {},
     viewModel: NotificationViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -119,7 +120,8 @@ fun NotificationScreen(
             when (item.targetType) {
                 NotificationTargetType.COURSE -> if (targetId.isNotBlank()) onCourseClick(targetId)
                 NotificationTargetType.LESSON -> if (targetId.isNotBlank()) onLessonClick(targetId)
-                NotificationTargetType.PAYMENT, null -> Unit
+                NotificationTargetType.PAYMENT -> onPaymentClick()
+                null -> Unit
             }
         }
     )
