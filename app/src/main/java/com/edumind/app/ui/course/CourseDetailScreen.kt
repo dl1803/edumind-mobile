@@ -281,11 +281,11 @@ fun CourseDetailScreen(
                             expandedIds = state.expandedSectionIds,
                             onToggleSection = viewModel::onToggleSection,
                             onToggleExpandAll = viewModel::onToggleExpandAll,
-                            onLessonClick = { lessonId, _ ->
-                                if (lessonId.isNotBlank()) {
-                                    onNavigateToPlayer(lessonId)
-                                } else {
-                                    showMessage("Vui lòng mua khóa học để mở khóa chương này.")
+                            onLessonClick = { lessonId, isUnlocked ->
+                                when {
+                                    !isUnlocked -> showMessage("Vui lòng mua khóa học để mở khóa bài học này.")
+                                    lessonId.isNotBlank() -> onNavigateToPlayer(lessonId)
+                                    else -> showMessage("Bài học này chưa sẵn sàng.")
                                 }
                             }
                         )
@@ -789,7 +789,7 @@ private fun CourseIntroTab(
                             modifier = Modifier.size(20.dp)
                         )
                     }
-                } else {
+                } else if (!course.lastLessonTitle.isNullOrBlank()) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -828,7 +828,7 @@ private fun CourseIntroTab(
                                     color = colors.onPrimaryContainer
                                 )
                                 Text(
-                                    text = course.lastLessonTitle ?: "Bài 5: Vòng lặp For và While",
+                                    text = course.lastLessonTitle.orEmpty(),
                                     fontFamily = EduMindFontFamily,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
@@ -1342,8 +1342,8 @@ private fun CourseSyllabusTab(
             val isExpanded = expandedIds.contains(section.id)
             val completedCount = section.lessons.count { it.isCompleted }
             val isCompletedChapter = section.lessons.isNotEmpty() && completedCount == section.lessons.size
-            val isCurrentChapter = isEnrolled && !isCompletedChapter && index == 0
-            val isLockedChapter = !isEnrolled && index > 0
+            val isCurrentChapter = isEnrolled && section.lessons.any { it.isCurrent }
+            val isLockedChapter = !isEnrolled && section.lessons.isNotEmpty() && section.lessons.all { !it.isFreePreview && it.isLocked }
 
             Column(
                 modifier = Modifier
