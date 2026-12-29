@@ -2,6 +2,7 @@ package com.edumind.app.data.model.response
 
 import com.edumind.app.data.local.db.entity.ChatHistoryEntity
 import com.edumind.app.data.local.db.entity.SummaryCacheEntity
+import com.edumind.app.data.model.request.AiFeedback
 import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
 import com.google.gson.reflect.TypeToken
@@ -115,11 +116,18 @@ fun SummarizeResponse.toLectureSummary(
     generatedAt = generatedAt,
     scope = scope,
     chapterId = chapterId,
-    keyTimestamps = keyTimestamps.map { it.toSummaryKeyTimestamp() }
+    keyTimestamps = keyTimestamps.map { it.toSummaryKeyTimestamp() },
+    summariesRemaining = summariesRemaining,
+    dailyLimit = dailyLimit
 )
 
 fun ChatHistoryItemDto.toChatMessage(): ChatMessage {
     val parsedRole = if (role.equals("user", ignoreCase = true)) ChatRole.USER else ChatRole.AI
+    val parsedFeedback = when (feedback?.trim()?.lowercase(Locale.US)) {
+        "up" -> AiFeedback.UP
+        "down" -> AiFeedback.DOWN
+        else -> null
+    }
     return ChatMessage(
         id = id.ifBlank { UUID.randomUUID().toString() },
         role = parsedRole,
@@ -130,7 +138,8 @@ fun ChatHistoryItemDto.toChatMessage(): ChatMessage {
             emptyList()
         },
         status = ChatMessageStatus.SENT,
-        isOutOfScope = parsedRole == ChatRole.AI && isOutOfScope == true
+        isOutOfScope = parsedRole == ChatRole.AI && isOutOfScope == true,
+        feedback = if (parsedRole == ChatRole.AI) parsedFeedback else null
     )
 }
 
