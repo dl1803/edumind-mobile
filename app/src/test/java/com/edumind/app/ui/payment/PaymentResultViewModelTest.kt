@@ -60,4 +60,22 @@ class PaymentResultViewModelTest {
         advanceTimeBy(10_000)
         coVerify(exactly = 1) { repository.getOrderStatus("o1") }
     }
+
+    @Test
+    fun stopsPollingAfterMaxConsecutiveFailures() = runTest(dispatcher) {
+        val repository: PaymentRepository = mockk()
+        coEvery { repository.getOrderStatus("o1") } returnsMany listOf(
+            Result.success(PaymentStatusDto(orderId = "o1", status = "pending")),
+            Result.failure(RuntimeException("offline")),
+            Result.failure(RuntimeException("offline")),
+            Result.failure(RuntimeException("offline")),
+            Result.failure(RuntimeException("offline")),
+            Result.failure(RuntimeException("offline"))
+        )
+        val viewModel = PaymentResultViewModel(SavedStateHandle(mapOf("orderId" to "o1")), repository)
+        viewModel.startPolling()
+        advanceUntilIdle()
+        coVerify(exactly = 6) { repository.getOrderStatus("o1") }
+        org.junit.Assert.assertTrue(viewModel.uiState.value is PaymentResultUiState.Error)
+    }
 }
