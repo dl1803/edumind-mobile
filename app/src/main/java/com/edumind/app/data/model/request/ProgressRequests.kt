@@ -16,3 +16,8 @@ data class SaveProgressRequest(
     val completed: Boolean = false
 )
 
+data class UpdateDailyGoalRequest(
+    @SerializedName("daily_goal_minutes")
+    val dailyGoalMinutes: Int
+)
+

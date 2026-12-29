@@ -129,6 +129,7 @@ fun CourseDetailResponse.toDomain(): CourseDetail {
         reviewCount = ratingCount ?: 0,
         studentCount = enrolledCount,
         totalHours = durationHours,
+        totalDurationSeconds = totalDuration,
         description = stripHtmlText(description),
         keyFeatures = emptyList(),
         learningObjectives = emptyList(),
