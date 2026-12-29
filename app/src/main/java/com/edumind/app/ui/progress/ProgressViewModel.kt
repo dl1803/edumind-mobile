@@ -75,9 +75,13 @@ class ProgressViewModel @Inject constructor(
                     if (response.courses.isEmpty() && response.totalHoursWatched == 0f) {
                         _uiState.value = ProgressUiState.Empty
                     } else {
-                        val overall = if (response.courses.isNotEmpty()) {
-                            response.courses.map { it.progressPercent }.average().roundToInt()
-                        } else 0
+                        val totalCompletedLessons = response.courses.sumOf { it.completedLessons }
+                        val totalAllLessons = response.courses.sumOf { it.totalLessons }
+                        val overall = when {
+                            totalAllLessons > 0 -> (totalCompletedLessons * 100f / totalAllLessons).roundToInt()
+                            response.courses.isNotEmpty() -> response.courses.map { it.progressPercent }.average().roundToInt()
+                            else -> 0
+                        }
 
                         _uiState.value = ProgressUiState.Success(
                             data = response,
