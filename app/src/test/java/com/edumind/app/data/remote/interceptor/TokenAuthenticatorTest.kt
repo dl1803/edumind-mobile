@@ -172,4 +172,58 @@ class TokenAuthenticatorTest {
         verify { tokenManager.clearTokens() }
         verify { sessionEventBus.emitSessionExpired() }
     }
+
+    @Test
+    fun authenticate_doesNotClearTokens_whenRefreshThrowsIOException() {
+        val request = Request.Builder()
+            .url("https://api.edumind.com/user/profile")
+            .header("Authorization", "Bearer old_token")
+            .build()
+        val response = Response.Builder()
+            .request(request)
+            .protocol(Protocol.HTTP_1_1)
+            .code(401)
+            .message("Unauthorized")
+            .build()
+
+        every { tokenManager.getAccessToken() } returns "old_token"
+        every { tokenManager.getRefreshToken() } returns "valid_refresh"
+
+        val call: Call<RefreshResponse> = mockk()
+        every { authApiService.refresh(any()) } returns call
+        every { call.execute() } throws java.io.IOException("timeout")
+
+        val result = authenticator.authenticate(null, response)
+
+        assertNull(result)
+        verify(exactly = 0) { tokenManager.clearTokens() }
+        verify(exactly = 0) { sessionEventBus.emitSessionExpired() }
+    }
+
+    @Test
+    fun authenticate_doesNotClearTokens_whenRefreshReturns503() {
+        val request = Request.Builder()
+            .url("https://api.edumind.com/user/profile")
+            .header("Authorization", "Bearer old_token")
+            .build()
+        val response = Response.Builder()
+            .request(request)
+            .protocol(Protocol.HTTP_1_1)
+            .code(401)
+            .message("Unauthorized")
+            .build()
+
+        every { tokenManager.getAccessToken() } returns "old_token"
+        every { tokenManager.getRefreshToken() } returns "valid_refresh"
+
+        val call: Call<RefreshResponse> = mockk()
+        every { authApiService.refresh(any()) } returns call
+        every { call.execute() } returns RetrofitResponse.error(503, mockk(relaxed = true))
+
+        val result = authenticator.authenticate(null, response)
+
+        assertNull(result)
+        verify(exactly = 0) { tokenManager.clearTokens() }
+        verify(exactly = 0) { sessionEventBus.emitSessionExpired() }
+    }
 }

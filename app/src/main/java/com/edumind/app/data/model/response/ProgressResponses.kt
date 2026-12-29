@@ -10,6 +10,14 @@ data class SaveProgressResponse(
     val courseProgressPercent: Float = 0f
 )
 
+data class UpdateDailyGoalResponse(
+    @SerializedName("daily_goal_minutes")
+    val dailyGoalMinutes: Int = 45,
+
+    @SerializedName("message")
+    val message: String = ""
+)
+
 data class ContinueLearningDto(
     @SerializedName("course_id")
     val courseId: String = "",

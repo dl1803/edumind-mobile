@@ -44,6 +44,7 @@ data class CourseDetail(
     val reviewCount: Int = 0,
     val studentCount: Int = 0,
     val totalHours: Int = 0,
+    val totalDurationSeconds: Int = 0,
     val description: String,
     val keyFeatures: List<String> = emptyList(),
     val learningObjectives: List<String> = emptyList(),

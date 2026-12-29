@@ -85,6 +85,8 @@ data class LessonSummaryDto(
     val duration: Int = 0,
     @SerializedName("is_locked")
     val isLocked: Boolean = false,
+    @SerializedName("is_trial_allowed")
+    val isTrialAllowed: Boolean? = null,
     @SerializedName("is_completed")
     val isCompleted: Boolean? = null,
     @SerializedName("has_quiz")
@@ -129,6 +131,7 @@ fun CourseDetailResponse.toDomain(): CourseDetail {
         reviewCount = ratingCount ?: 0,
         studentCount = enrolledCount,
         totalHours = durationHours,
+        totalDurationSeconds = totalDuration,
         description = stripHtmlText(description),
         keyFeatures = emptyList(),
         learningObjectives = emptyList(),
@@ -157,8 +160,8 @@ fun CourseDetailResponse.toDomain(): CourseDetail {
                             id = l.id,
                             title = l.title,
                             durationText = if (l.duration > 0) String.format("%02d:%02d", mins, secs) else "",
-                            type = if (l.hasQuiz) LessonType.QUIZ else LessonType.VIDEO,
-                            isFreePreview = !l.isLocked,
+                            type = LessonType.VIDEO,
+                            isFreePreview = l.isTrialAllowed ?: (!isEnrolled && !l.isLocked),
                             isCompleted = l.isCompleted ?: false,
                             isCurrent = isEnrolled && (activeLesson?.id == l.id),
                             isLocked = l.isLocked

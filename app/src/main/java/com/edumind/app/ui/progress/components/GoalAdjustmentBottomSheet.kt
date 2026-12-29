@@ -24,7 +24,8 @@ import com.edumind.app.ui.theme.*
 fun GoalAdjustmentBottomSheet(
     currentGoal: Int,
     onDismiss: () -> Unit,
-    onConfirm: (Int) -> Unit
+    onConfirm: (Int) -> Unit,
+    errorMessage: String? = null
 ) {
     val colors = MaterialTheme.colorScheme
     var selectedGoal by remember { mutableIntStateOf(currentGoal) }
@@ -192,6 +193,17 @@ fun GoalAdjustmentBottomSheet(
                         }
                     }
                 }
+            }
+
+            if (!errorMessage.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = errorMessage,
+                    fontFamily = EduMindFontFamily,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
+                    color = colors.error
+                )
             }
 
             Spacer(modifier = Modifier.height(24.dp))

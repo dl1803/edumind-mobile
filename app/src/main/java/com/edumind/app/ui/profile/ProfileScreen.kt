@@ -44,6 +44,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import coil.compose.AsyncImage
 import com.edumind.app.data.model.response.UserProfile
+import com.edumind.app.ui.common.EduMindTabBackdrop
 import com.edumind.app.ui.common.ErrorView
 import com.edumind.app.ui.common.SkeletonBox
 import com.edumind.app.ui.theme.*
@@ -268,38 +269,21 @@ private fun ProfileContent(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.surface)
-            .verticalScroll(rememberScrollState())
+            .background(colors.background)
     ) {
-        // Lớp nền tím chủ đạo loang mờ ảo lan từ đỉnh xuống gần giữa bảng menu chức năng (~480dp)
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(480.dp)
-                .background(
-                    Brush.verticalGradient(
-                        colorStops = arrayOf(
-                            0.0f to Color(0xFFEDE9FE),       // Tím pastel thương hiệu (#EDE9FE) ở đỉnh
-                            0.28f to Color(0xFFF3E8FF),      // Lan tỏa quanh avatar
-                            0.60f to Color(0xFFFAF5FF),      // Loang mờ xuống nửa trên bảng menu chức năng
-                            1.0f to colors.surface              // Hòa tan hoàn toàn ở gần giữa bảng menu
-                        )
-                    ),
-                    alpha = if (colors.surface.luminance() < colors.onSurface.luminance()) 0.1f else 1f
-                )
-        )
+        EduMindTabBackdrop()
 
-        // Lớp nội dung xếp chồng lên trên
         Column(
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
                 .statusBarsPadding()
         ) {
             // Top Action Bar: Đã bỏ text "Hồ sơ cá nhân", chuông thông báo nằm góc phải
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 10.dp),
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -542,7 +526,7 @@ private fun ProfileContent(
 
             // App Version
             Text(
-                text = "EduMind v1.0.0",
+                text = "EduMind v${com.edumind.app.BuildConfig.VERSION_NAME}",
                 fontFamily = EduMindFontFamily,
                 fontSize = 11.sp,
                 color = colors.onSurfaceVariant.copy(alpha = 0.5f),
@@ -648,25 +632,9 @@ private fun ProfileLoadingSkeleton() {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.surface)
+            .background(colors.background)
     ) {
-        // Lớp nền tím pastel chuyển sắc đồng bộ màn hình thật
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(480.dp)
-                .background(
-                    Brush.verticalGradient(
-                        colorStops = arrayOf(
-                            0.0f to Color(0xFFEDE9FE),
-                            0.28f to Color(0xFFF3E8FF),
-                            0.60f to Color(0xFFFAF5FF),
-                            1.0f to colors.surface
-                        )
-                    ),
-                    alpha = if (colors.surface.luminance() < colors.onSurface.luminance()) 0.1f else 1f
-                )
-        )
+        EduMindTabBackdrop()
 
         Column(
             modifier = Modifier
@@ -678,7 +646,7 @@ private fun ProfileLoadingSkeleton() {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 10.dp),
                 horizontalArrangement = Arrangement.End
             ) {
                 SkeletonBox(modifier = Modifier.size(36.dp), shape = CircleShape)

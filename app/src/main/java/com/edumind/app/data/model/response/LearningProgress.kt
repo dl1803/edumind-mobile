@@ -15,10 +15,19 @@ data class LearningProgressResponse(
     @SerializedName("courses")
     val courses: List<CourseProgress> = emptyList(),
 
+    @SerializedName("streak_days")
     val streakDays: Int = 0,
+
+    @SerializedName("total_exercises_passed")
     val totalExercisesPassed: Int = 0,
+
+    @SerializedName("total_exercises")
     val totalExercises: Int = 0,
+
+    @SerializedName("daily_goal_minutes")
     val dailyGoalMinutes: Int = 45,
+
+    @SerializedName("weekly_study")
     val weeklyStudy: List<DailyStudyTime> = emptyList()
 )
 
@@ -43,7 +52,15 @@ data class CourseProgress(
 )
 
 data class DailyStudyTime(
-    val dayOfWeek: String,
-    val minutes: Int,
-    val isToday: Boolean = false
+    @SerializedName("day_of_week")
+    val dayOfWeek: String = "",
+
+    @SerializedName("minutes")
+    val minutes: Int = 0,
+
+    @SerializedName("is_today")
+    val isToday: Boolean = false,
+
+    @SerializedName("date")
+    val date: String = ""
 )

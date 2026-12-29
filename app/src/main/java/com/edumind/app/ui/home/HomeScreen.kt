@@ -49,6 +49,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.edumind.app.ui.common.CourseCard
+import com.edumind.app.ui.common.EduMindTabBackdrop
 import com.edumind.app.ui.common.EmptyStateView
 import com.edumind.app.ui.common.ErrorView
 import com.edumind.app.ui.home.components.ContinueLearningSection
@@ -67,6 +68,7 @@ fun HomeScreen(
     onSearchClick: () -> Unit = {},
     onNotificationClick: () -> Unit = {},
     onAvatarClick: () -> Unit = {},
+    onStreakClick: () -> Unit = {},
     onSeeAllCoursesClick: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel()
 ) {
@@ -99,21 +101,7 @@ fun HomeScreen(
             .fillMaxSize()
             .background(colors.background)
     ) {
-        // Hiệu ứng Ambient Glow nhẹ trên đầu màn hình
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(260.dp)
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(
-                            Color(0x1A8B5CF6),
-                            Color(0x0DE0E7FF),
-                            Color.Transparent
-                        )
-                    )
-                )
-        )
+        EduMindTabBackdrop()
 
         when {
             uiState.isLoading -> {
@@ -178,7 +166,8 @@ fun HomeScreen(
                                 streakDays = uiState.streakDays,
                                 unreadCount = uiState.unreadNotificationCount,
                                 onAvatarClick = onAvatarClick,
-                                onNotificationClick = onNotificationClick
+                                onNotificationClick = onNotificationClick,
+                                onStreakClick = onStreakClick
                             )
                         }
 

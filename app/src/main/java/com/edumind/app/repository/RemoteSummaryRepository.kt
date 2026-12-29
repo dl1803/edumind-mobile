@@ -57,9 +57,13 @@ class RemoteSummaryRepository @Inject constructor(
                     forceRegenerate = forceRegenerate
                 )
             )
-        }.mapCatching { wrapper ->
+        }.mapCatching { (wrapper, headers) ->
             val dto = wrapper.data ?: throw IllegalStateException("Phản hồi tóm tắt không hợp lệ.")
-            dto.toLectureSummary(lessonId = lessonId, scope = scope, chapterId = chapterId)
+            val summary = dto.toLectureSummary(lessonId = lessonId, scope = scope, chapterId = chapterId)
+            summary.copy(
+                summariesRemaining = headers["X-AI-Summary-Remaining"]?.toIntOrNull() ?: summary.summariesRemaining,
+                dailyLimit = headers["X-AI-Summary-Daily-Limit"]?.toIntOrNull() ?: summary.dailyLimit
+            )
         }.onSuccess { summary ->
             saveToCache(summary)
         }
@@ -76,14 +80,24 @@ class RemoteSummaryRepository @Inject constructor(
         }
     }
 
-    private suspend fun <T> execute(call: suspend () -> Response<T>): Result<T> {
+    private suspend fun <T> execute(call: suspend () -> Response<T>): Result<Pair<T, okhttp3.Headers>> {
         return try {
             val response = call()
             val body = response.body()
             when {
-                response.isSuccessful && body != null -> Result.success(body)
+                response.isSuccessful && body != null -> Result.success(body to response.headers())
                 response.isSuccessful -> Result.failure(IllegalStateException("Phản hồi tóm tắt không hợp lệ."))
-                else -> Result.failure(ApiErrorParser.parseError(response.code(), response.errorBody()))
+                else -> {
+                    val parsed = ApiErrorParser.parseError(response.code(), response.errorBody())
+                    val retryAfter = response.headers()["Retry-After"]?.toIntOrNull()
+                    if (response.code() == 429 && retryAfter != null && retryAfter > 0 && parsed.errorCode != "AI_QUOTA_EXCEEDED") {
+                        Result.failure(RateLimitedException(retryAfter, "Bạn thao tác quá nhanh. Vui lòng thử lại sau $retryAfter giây."))
+                    } else if (response.code() == 503 && retryAfter != null && retryAfter > 0) {
+                        Result.failure(AppException(503, parsed.errorCode, "AI đang quá tải. Vui lòng thử lại sau $retryAfter giây."))
+                    } else {
+                        Result.failure(parsed)
+                    }
+                }
             }
         } catch (e: CancellationException) {
             throw e

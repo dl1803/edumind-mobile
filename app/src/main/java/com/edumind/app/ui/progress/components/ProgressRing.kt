@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
@@ -26,7 +27,11 @@ fun ProgressRing(
     percent: Int,
     modifier: Modifier = Modifier,
     size: Dp = 136.dp,
-    strokeWidth: Dp = 12.dp
+    strokeWidth: Dp = 12.dp,
+    trackColor: Color? = null,
+    valueColor: Color? = null,
+    labelColor: Color? = null,
+    labelText: String = "Tổng tiến độ"
 ) {
     val colors = MaterialTheme.colorScheme
     val animatedPercent by animateFloatAsState(
@@ -43,7 +48,7 @@ fun ProgressRing(
             val strokePx = strokeWidth.toPx()
 
             drawArc(
-                color = colors.primaryContainer,
+                color = trackColor ?: colors.primaryContainer,
                 startAngle = -90f,
                 sweepAngle = 360f,
                 useCenter = false,
@@ -65,20 +70,20 @@ fun ProgressRing(
             Text(
                 text = "$percent%",
                 style = MaterialTheme.typography.headlineLarge.copy(
-                    fontSize = 28.sp,
-                    lineHeight = 36.sp,
-                    fontWeight = FontWeight.Bold
+                    fontSize = 26.sp,
+                    lineHeight = 32.sp,
+                    fontWeight = FontWeight.ExtraBold
                 ),
-                color = colors.onSurface
+                color = valueColor ?: colors.onSurface
             )
             Text(
-                text = "Tổng tiến độ",
+                text = labelText,
                 style = MaterialTheme.typography.bodySmall.copy(
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp,
+                    fontSize = 11.sp,
+                    lineHeight = 14.sp,
                     fontWeight = FontWeight.Medium
                 ),
-                color = colors.onSurfaceVariant.copy(alpha = 0.8f)
+                color = labelColor ?: colors.onSurfaceVariant.copy(alpha = 0.8f)
             )
         }
     }

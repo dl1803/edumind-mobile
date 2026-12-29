@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -61,12 +62,14 @@ import coil.decode.SvgDecoder
 import coil.request.ImageRequest
 import com.edumind.app.data.model.response.ContinueLearningItem
 import com.edumind.app.data.model.response.MyCourse
+import com.edumind.app.ui.common.EduMindTabBackdrop
 import com.edumind.app.ui.common.ErrorView
 import com.edumind.app.ui.theme.EduMindFontFamily
 import com.edumind.app.ui.theme.NebulaGradient
 import com.edumind.app.ui.theme.Success100
 import com.edumind.app.ui.theme.Success600
 import com.edumind.app.ui.theme.Success700
+import com.edumind.app.ui.theme.eduMindColors
 
 @Composable
 fun MyCoursesScreen(
@@ -96,21 +99,7 @@ fun MyCoursesScreen(
             .fillMaxSize()
             .background(colors.background)
     ) {
-        // Hiệu ứng Ambient Glow nhẹ trên đầu màn hình đồng bộ với Home và Tiến độ
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(260.dp)
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(
-                            Color(0x1A8B5CF6),
-                            Color(0x0DE0E7FF),
-                            Color.Transparent
-                        )
-                    )
-                )
-        )
+        EduMindTabBackdrop()
 
         Column(
             modifier = Modifier.fillMaxSize()
@@ -158,7 +147,7 @@ private fun TopAppBarHeader() {
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -205,7 +194,7 @@ private fun TopAppBarHeaderSkeleton() {
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -491,7 +480,7 @@ private fun SuccessContent(
                     letterSpacing = 0.5.sp
                 )
                 Text(
-                    text = "Sắp xếp: Truy cập gần nhất",
+                    text = "Sắp xếp: Chưa xong trước",
                     fontFamily = EduMindFontFamily,
                     fontSize = 11.sp,
                     color = colors.primary,
@@ -593,8 +582,10 @@ private fun MyCourseHorizontalCard(
             }
 
             Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 92.dp),
+                verticalArrangement = Arrangement.SpaceBetween
             ) {
                 Column {
                     if (course.categoryName.isNotBlank()) {
@@ -667,7 +658,7 @@ private fun MyCourseHorizontalCard(
                             .fillMaxWidth()
                             .height(6.dp)
                             .clip(RoundedCornerShape(3.dp))
-                            .background(if (isCompleted) Color(0xFFDCFCE7) else colors.surfaceVariant)
+                            .background(if (isCompleted) MaterialTheme.eduMindColors.success.container else colors.surfaceVariant)
                     ) {
                         if (course.progressPercent > 0) {
                             Box(
@@ -732,7 +723,13 @@ private fun MyCourseHorizontalCard(
                         .clip(RoundedCornerShape(10.dp))
                         .background(colors.surface)
                         .border(1.dp, colors.primary, RoundedCornerShape(10.dp))
-                        .clickable { onResumeLearningClick(course.id, course.nextLessonId) }
+                        .clickable {
+                            if (course.nextLessonId.isNotBlank()) {
+                                onResumeLearningClick(course.id, course.nextLessonId)
+                            } else {
+                                onCourseClick(course.id)
+                            }
+                        }
                         .padding(horizontal = 10.dp, vertical = 5.dp)
                 ) {
                     Row(

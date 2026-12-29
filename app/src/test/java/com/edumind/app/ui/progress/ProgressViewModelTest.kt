@@ -198,7 +198,7 @@ class ProgressViewModelTest {
     }
 
     @Test
-    fun updateDailyGoal_failure_emitsErrorState() = runTest(testDispatcher) {
+    fun updateDailyGoal_failure_keepsSuccessAndSetsInlineError() = runTest(testDispatcher) {
         coEvery { progressRepository.getProgressOverview() } returns Result.success(sampleProgressResponse)
         val updateError = "Mạng không ổn định"
         coEvery { progressRepository.updateDailyGoal(any()) } returns Result.failure(Exception(updateError))
@@ -206,11 +206,12 @@ class ProgressViewModelTest {
         viewModel = ProgressViewModel(progressRepository, notificationRepository, appPreferences)
         testDispatcher.scheduler.advanceUntilIdle()
 
+        viewModel.toggleGoalSheet(true)
         viewModel.updateDailyGoal(90)
         testDispatcher.scheduler.advanceUntilIdle()
 
         val state = viewModel.uiState.value
-        assertTrue(state is ProgressUiState.Error)
-        assertEquals(updateError, (state as ProgressUiState.Error).message)
+        assertTrue(state is ProgressUiState.Success)
+        assertEquals(updateError, (state as ProgressUiState.Success).goalErrorMessage)
     }
 }

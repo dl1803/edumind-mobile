@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.edumind.app.ui.common.CourseCard
 import com.edumind.app.ui.common.EduMindSearchBar
+import com.edumind.app.ui.common.EduMindTabBackdrop
 import com.edumind.app.ui.common.ErrorView
 import com.edumind.app.ui.explore.components.CategoryChipsRow
 import com.edumind.app.ui.explore.components.ExploreEmptyState
@@ -80,20 +81,7 @@ fun ExploreScreen(
             .fillMaxSize()
             .background(colors.background)
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(320.dp)
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            Color(0x1A8B5CF6),
-                            Color(0x0DFC4899),
-                            Color.Transparent
-                        )
-                    )
-                )
-        )
+        EduMindTabBackdrop()
 
         if (uiState is ExploreUiState.InitialLoading) {
             ExploreFullSkeleton()
@@ -105,7 +93,7 @@ fun ExploreScreen(
             ) {
                 EduMindSearchBar(
                     onSearchClick = onSearchClick,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 6.dp)
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)
                 )
 
                 CategoryChipsRow(

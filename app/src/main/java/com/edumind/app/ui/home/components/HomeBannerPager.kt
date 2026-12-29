@@ -133,36 +133,40 @@ fun HomeBannerPager(
                         verticalArrangement = Arrangement.Bottom
                     ) {
                         // Badges
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .background(Color(0xFF78350F).copy(alpha = 0.85f), CircleShape)
-                                    .border(1.dp, Color(0xFFFCD34D).copy(alpha = 0.6f), CircleShape)
-                                    .padding(horizontal = 8.dp, vertical = 2.dp)
-                            ) {
-                                Text(
-                                    text = "✦ ${course.badgeText}",
-                                    fontFamily = EduMindFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 10.sp,
-                                    color = Color(0xFFFEF3C7)
-                                )
-                            }
-                            if (course.hasAiAssistant) {
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Box(
-                                    modifier = Modifier
-                                        .background(Color(0xFF2E1065).copy(alpha = 0.8f), CircleShape)
-                                        .border(1.dp, Color(0xFFC084FC).copy(alpha = 0.4f), CircleShape)
-                                        .padding(horizontal = 8.dp, vertical = 2.dp)
-                                ) {
-                                    Text(
-                                        text = "AI Trợ giảng 24/7",
-                                        fontFamily = EduMindFontFamily,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 10.sp,
-                                        color = Color(0xFFE9D5FF)
-                                    )
+                        if (course.badgeText.isNotBlank() || course.hasAiAssistant) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (course.badgeText.isNotBlank()) {
+                                    Box(
+                                        modifier = Modifier
+                                            .background(Color(0xFF78350F).copy(alpha = 0.85f), CircleShape)
+                                            .border(1.dp, Color(0xFFFCD34D).copy(alpha = 0.6f), CircleShape)
+                                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                                    ) {
+                                        Text(
+                                            text = "✦ ${course.badgeText}",
+                                            fontFamily = EduMindFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 10.sp,
+                                            color = Color(0xFFFEF3C7)
+                                        )
+                                    }
+                                }
+                                if (course.hasAiAssistant) {
+                                    if (course.badgeText.isNotBlank()) Spacer(modifier = Modifier.width(6.dp))
+                                    Box(
+                                        modifier = Modifier
+                                            .background(Color(0xFF2E1065).copy(alpha = 0.8f), CircleShape)
+                                            .border(1.dp, Color(0xFFC084FC).copy(alpha = 0.4f), CircleShape)
+                                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                                    ) {
+                                        Text(
+                                            text = "AI Trợ giảng 24/7",
+                                            fontFamily = EduMindFontFamily,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 10.sp,
+                                            color = Color(0xFFE9D5FF)
+                                        )
+                                    }
                                 }
                             }
                         }

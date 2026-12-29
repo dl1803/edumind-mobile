@@ -75,9 +75,13 @@ class ProgressViewModel @Inject constructor(
                     if (response.courses.isEmpty() && response.totalHoursWatched == 0f) {
                         _uiState.value = ProgressUiState.Empty
                     } else {
-                        val overall = if (response.courses.isNotEmpty()) {
-                            response.courses.map { it.progressPercent }.average().roundToInt()
-                        } else 0
+                        val totalCompletedLessons = response.courses.sumOf { it.completedLessons }
+                        val totalAllLessons = response.courses.sumOf { it.totalLessons }
+                        val overall = when {
+                            totalAllLessons > 0 -> (totalCompletedLessons * 100f / totalAllLessons).roundToInt()
+                            response.courses.isNotEmpty() -> response.courses.map { it.progressPercent }.average().roundToInt()
+                            else -> 0
+                        }
 
                         _uiState.value = ProgressUiState.Success(
                             data = response,
@@ -104,12 +108,21 @@ class ProgressViewModel @Inject constructor(
     fun toggleGoalSheet(show: Boolean) {
         _uiState.update { current ->
             if (current is ProgressUiState.Success) {
-                current.copy(isGoalSheetVisible = show)
+                current.copy(isGoalSheetVisible = show, goalErrorMessage = null)
             } else current
         }
     }
 
     fun updateDailyGoal(newMinutes: Int) {
+        val current = _uiState.value as? ProgressUiState.Success ?: return
+        if (newMinutes !in 15..240) {
+            _uiState.value = current.copy(goalErrorMessage = "Mục tiêu học tập phải từ 15 đến 240 phút mỗi ngày.")
+            return
+        }
+        if (newMinutes == current.data.dailyGoalMinutes) {
+            toggleGoalSheet(false)
+            return
+        }
         viewModelScope.launch {
             progressRepository.updateDailyGoal(newMinutes).fold(
                 onSuccess = {
@@ -117,9 +130,14 @@ class ProgressViewModel @Inject constructor(
                     loadProgress()
                 },
                 onFailure = { error ->
-                    _uiState.value = ProgressUiState.Error(
-                        message = error.localizedMessage ?: "Không thể cập nhật mục tiêu học tập."
-                    )
+                    _uiState.update { state ->
+                        if (state is ProgressUiState.Success) {
+                            state.copy(
+                                goalErrorMessage = error.message?.takeIf { it.isNotBlank() }
+                                    ?: "Không thể cập nhật mục tiêu học tập."
+                            )
+                        } else state
+                    }
                 }
             )
         }

@@ -47,6 +47,7 @@ import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.RemoveRedEye
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.CircularProgressIndicator
@@ -280,11 +281,11 @@ fun CourseDetailScreen(
                             expandedIds = state.expandedSectionIds,
                             onToggleSection = viewModel::onToggleSection,
                             onToggleExpandAll = viewModel::onToggleExpandAll,
-                            onLessonClick = { lessonId, _ ->
-                                if (lessonId.isNotBlank()) {
-                                    onNavigateToPlayer(lessonId)
-                                } else {
-                                    showMessage("Vui lòng mua khóa học để mở khóa chương này.")
+                            onLessonClick = { lessonId, isUnlocked ->
+                                when {
+                                    !isUnlocked -> showMessage("Vui lòng mua khóa học để mở khóa bài học này.")
+                                    lessonId.isNotBlank() -> onNavigateToPlayer(lessonId)
+                                    else -> showMessage("Bài học này chưa sẵn sàng.")
                                 }
                             }
                         )
@@ -493,6 +494,16 @@ private fun CourseHeaderMedia(
     }
 }
 
+private fun formatCourseDurationText(totalDurationSeconds: Int, totalHours: Int): String {
+    val totalMinutes = if (totalDurationSeconds > 0) totalDurationSeconds / 60 else totalHours * 60
+    return when {
+        totalMinutes <= 0 -> ""
+        totalMinutes < 60 -> "$totalMinutes phút"
+        totalMinutes % 60 == 0 -> "${totalMinutes / 60} giờ"
+        else -> "${totalMinutes / 60}g ${totalMinutes % 60}p"
+    }
+}
+
 @Composable
 private fun CourseInfoSection(course: CourseDetail) {
     val colors = MaterialTheme.colorScheme
@@ -608,7 +619,8 @@ private fun CourseInfoSection(course: CourseDetail) {
             }
         }
 
-        if (course.totalHours > 0) {
+        val durationText = formatCourseDurationText(course.totalDurationSeconds, course.totalHours)
+        if (durationText.isNotEmpty()) {
             Spacer(modifier = Modifier.height(6.dp))
 
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -620,7 +632,7 @@ private fun CourseInfoSection(course: CourseDetail) {
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
-                    text = "${course.totalHours} giờ học",
+                    text = durationText,
                     fontFamily = EduMindFontFamily,
                     fontSize = 12.sp,
                     color = colors.onSurfaceVariant.copy(alpha = 0.9f)
@@ -777,7 +789,7 @@ private fun CourseIntroTab(
                             modifier = Modifier.size(20.dp)
                         )
                     }
-                } else {
+                } else if (!course.lastLessonTitle.isNullOrBlank()) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -816,7 +828,7 @@ private fun CourseIntroTab(
                                     color = colors.onPrimaryContainer
                                 )
                                 Text(
-                                    text = course.lastLessonTitle ?: "Bài 5: Vòng lặp For và While",
+                                    text = course.lastLessonTitle.orEmpty(),
                                     fontFamily = EduMindFontFamily,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
@@ -871,7 +883,7 @@ private fun CourseIntroTab(
                     )
                 }
                 Text(
-                    text = "Học viên được hỗ trợ bởi AI Trợ giảng tương tác theo ngữ cảnh bài giảng (hạn mức 50 câu hỏi/ngày và 10 lượt tóm tắt/ngày).",
+                    text = "Học viên được hỗ trợ bởi AI Trợ giảng tương tác theo ngữ cảnh bài giảng và tính năng tóm tắt tự động mỗi ngày.",
                     fontFamily = EduMindFontFamily,
                     fontSize = 12.sp,
                     color = colors.onSurfaceVariant.copy(alpha = 0.9f),
@@ -924,42 +936,50 @@ private fun CourseIntroTab(
                 )
             }
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.VideoLibrary,
-                        contentDescription = null,
-                        tint = Primary600,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "${course.sections.sumOf { it.lessons.size }} bài giảng (${course.sections.size} chương)",
-                        fontFamily = EduMindFontFamily,
-                        fontSize = 11.sp,
-                        color = colors.onSurfaceVariant
-                    )
-                }
-                if (course.totalHours > 0) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.AccessTime,
-                            contentDescription = null,
-                            tint = Primary600,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "${course.totalHours} giờ video HD",
-                            fontFamily = EduMindFontFamily,
-                            fontSize = 11.sp,
-                            color = colors.onSurfaceVariant
-                        )
+            val introDurationText = formatCourseDurationText(course.totalDurationSeconds, course.totalHours)
+            val totalLessonsCount = course.sections.sumOf { it.lessons.size }
+            val metaItems = buildList {
+                if (course.sections.size > 0) add(Icons.Default.VideoLibrary to "${course.sections.size} chương")
+                if (totalLessonsCount > 0) add(Icons.Outlined.PlayCircle to "$totalLessonsCount bài giảng")
+                if (introDurationText.isNotEmpty()) add(Icons.Default.AccessTime to introDurationText)
+                if (course.studentCount > 0) add(Icons.Default.People to "${course.studentCount} học viên")
+            }
+            if (metaItems.isNotEmpty()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    val rows = if (metaItems.size == 4) metaItems.chunked(2) else listOf(metaItems)
+                    rows.forEach { rowItems ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            rowItems.forEach { (icon, label) ->
+                                Row(
+                                    modifier = Modifier.weight(1f),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = icon,
+                                        contentDescription = null,
+                                        tint = Primary600,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = label,
+                                        fontFamily = EduMindFontFamily,
+                                        fontSize = 11.sp,
+                                        color = colors.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -1318,12 +1338,12 @@ private fun CourseSyllabusTab(
             )
         }
 
-        sections.forEachIndexed { index, section ->
+        sections.forEach { section ->
             val isExpanded = expandedIds.contains(section.id)
             val completedCount = section.lessons.count { it.isCompleted }
             val isCompletedChapter = section.lessons.isNotEmpty() && completedCount == section.lessons.size
-            val isCurrentChapter = isEnrolled && !isCompletedChapter && index == 0
-            val isLockedChapter = !isEnrolled && index > 0
+            val isCurrentChapter = isEnrolled && section.lessons.any { it.isCurrent }
+            val isLockedChapter = !isEnrolled && section.lessons.isNotEmpty() && section.lessons.all { !it.isFreePreview && it.isLocked }
 
             Column(
                 modifier = Modifier
@@ -1689,9 +1709,9 @@ private fun CourseSyllabusTab(
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Icon(
-                                                imageVector = if (lesson.type == LessonType.QUIZ) Icons.Outlined.CheckCircle else Icons.Outlined.PlayArrow,
-                                                contentDescription = null,
-                                                tint = if (lesson.type == LessonType.QUIZ) Primary600 else Success600.copy(alpha = 0.7f),
+                                                imageVector = Icons.Outlined.CheckCircle,
+                                                contentDescription = "Đã hoàn thành",
+                                                tint = Success600,
                                                 modifier = Modifier.size(18.dp)
                                             )
                                         }
@@ -1702,9 +1722,9 @@ private fun CourseSyllabusTab(
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Icon(
-                                                imageVector = if (lesson.type == LessonType.QUIZ) Icons.Outlined.CheckCircle else Icons.Outlined.Lock,
-                                                contentDescription = null,
-                                                tint = if (lesson.type == LessonType.QUIZ) colors.onSurfaceVariant.copy(alpha = 0.5f) else colors.outline,
+                                                imageVector = Icons.Outlined.Lock,
+                                                contentDescription = "Đã khóa",
+                                                tint = colors.outline,
                                                 modifier = Modifier.size(20.dp)
                                             )
                                         }

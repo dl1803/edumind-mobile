@@ -2,8 +2,13 @@ package com.edumind.app.repository
 
 import com.edumind.app.data.local.db.dao.PlaybackPositionDao
 import com.edumind.app.data.local.db.entity.PlaybackPositionEntity
+import com.edumind.app.data.model.request.UpdateDailyGoalRequest
 import com.edumind.app.data.model.response.SaveProgressResponse
+import com.edumind.app.data.model.response.UpdateDailyGoalResponse
 import com.edumind.app.data.remote.api.ProgressApiService
+import com.google.gson.Gson
+import com.edumind.app.data.model.response.LearningProgressResponse
+import okhttp3.ResponseBody.Companion.toResponseBody
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -122,6 +127,88 @@ class ProgressRepositoryImplTest {
 
         assertNotNull(result)
         assertEquals(15_000L, result?.positionMs)
+    }
+
+    @Test
+    fun getProgressOverview_parsesSnakeCaseM20Fields() = runTest {
+        val json = """
+            {
+              "total_enrolled_courses": 2,
+              "total_hours_watched": 1.5,
+              "total_lessons_completed": 3,
+              "streak_days": 5,
+              "total_exercises_passed": 2,
+              "total_exercises": 4,
+              "daily_goal_minutes": 60,
+              "weekly_study": [
+                { "date": "2026-12-28", "day_of_week": "T2", "minutes": 30, "is_today": false },
+                { "date": "2026-12-29", "day_of_week": "T3", "minutes": 45, "is_today": true }
+              ],
+              "courses": []
+            }
+        """.trimIndent()
+        val parsed = Gson().fromJson(json, LearningProgressResponse::class.java)
+        coEvery { progressApiService.getProgressOverview() } returns Response.success(parsed)
+
+        val result = repository.getProgressOverview()
+
+        assertTrue(result.isSuccess)
+        val data = result.getOrThrow()
+        assertEquals(5, data.streakDays)
+        assertEquals(2, data.totalExercisesPassed)
+        assertEquals(4, data.totalExercises)
+        assertEquals(60, data.dailyGoalMinutes)
+        assertEquals(2, data.weeklyStudy.size)
+        assertEquals("T3", data.weeklyStudy[1].dayOfWeek)
+        assertEquals(45, data.weeklyStudy[1].minutes)
+        assertTrue(data.weeklyStudy[1].isToday)
+        assertEquals("2026-12-29", data.weeklyStudy[1].date)
+    }
+
+    @Test
+    fun updateDailyGoal_success_callsPutWithExpectedMinutes() = runTest {
+        coEvery {
+            progressApiService.updateDailyGoal(UpdateDailyGoalRequest(dailyGoalMinutes = 60))
+        } returns Response.success(
+            UpdateDailyGoalResponse(dailyGoalMinutes = 60, message = "Đã cập nhật mục tiêu học tập.")
+        )
+
+        val result = repository.updateDailyGoal(60)
+
+        assertTrue(result.isSuccess)
+        coVerify(exactly = 1) {
+            progressApiService.updateDailyGoal(UpdateDailyGoalRequest(dailyGoalMinutes = 60))
+        }
+    }
+
+    @Test
+    fun updateDailyGoal_400Validation_returnsFriendlyError() = runTest {
+        coEvery {
+            progressApiService.updateDailyGoal(any())
+        } returns Response.error(400, "".toResponseBody(null))
+
+        val result = repository.updateDailyGoal(5)
+
+        assertTrue(result.isFailure)
+        assertEquals(
+            "Mục tiêu học tập phải từ 15 đến 240 phút mỗi ngày.",
+            result.exceptionOrNull()?.message
+        )
+    }
+
+    @Test
+    fun updateDailyGoal_403Forbidden_returnsRoleError() = runTest {
+        coEvery {
+            progressApiService.updateDailyGoal(any())
+        } returns Response.error(403, "".toResponseBody(null))
+
+        val result = repository.updateDailyGoal(60)
+
+        assertTrue(result.isFailure)
+        assertEquals(
+            "Chỉ tài khoản học viên mới có thể cập nhật mục tiêu học tập.",
+            result.exceptionOrNull()?.message
+        )
     }
 }
 

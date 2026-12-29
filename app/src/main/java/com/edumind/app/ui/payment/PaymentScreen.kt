@@ -954,7 +954,8 @@ private fun ResumeContent(state: PaymentUiState.AwaitingPayment) {
             }
             Spacer(Modifier.height(4.dp))
             Box(Modifier.fillMaxWidth().height(8.dp).background(colors.surfaceVariant, CircleShape)) {
-                Box(Modifier.fillMaxWidth((state.remainingSeconds / (15 * 60f)).coerceIn(0f, 1f))
+                val totalSeconds = state.order.expiresInSeconds?.takeIf { it > 0 }?.toFloat() ?: (15 * 60f)
+                Box(Modifier.fillMaxWidth((state.remainingSeconds / totalSeconds).coerceIn(0f, 1f))
                     .height(8.dp).background(palette.warning.solid, CircleShape))
             }
         }

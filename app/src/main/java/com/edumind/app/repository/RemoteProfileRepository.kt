@@ -4,10 +4,14 @@ import com.edumind.app.data.local.datastore.AppPreferences
 import com.edumind.app.data.local.db.AppDatabase
 import com.edumind.app.data.model.request.ChangePasswordRequest
 import com.edumind.app.data.model.response.UserProfile
+import com.edumind.app.data.remote.VideoUrlManager
 import com.edumind.app.data.remote.api.UserApiService
+import com.edumind.app.ui.exercise.ExerciseResultStore
 import com.edumind.app.util.ApiErrorParser
 import com.edumind.app.util.AvatarImageProcessor
 import com.edumind.app.util.NetworkException
+import com.edumind.app.util.ai.QuotaTracker
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -24,7 +28,11 @@ class RemoteProfileRepository @Inject constructor(
     private val authRepository: AuthRepository,
     private val appPreferences: AppPreferences,
     private val appDatabase: AppDatabase,
-    private val avatarImageProcessor: AvatarImageProcessor
+    private val avatarImageProcessor: AvatarImageProcessor,
+    private val quotaTracker: QuotaTracker,
+    private val exerciseResultStore: ExerciseResultStore,
+    private val notificationRepository: NotificationRepository,
+    private val videoUrlManager: VideoUrlManager
 ) : ProfileRepository {
 
     override suspend fun getProfile(): Result<UserProfile> {
@@ -60,6 +68,8 @@ class RemoteProfileRepository @Inject constructor(
             } else {
                 Result.failure(ApiErrorParser.parseError(response.code(), response.errorBody()))
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: IOException) {
             Result.failure(NetworkException())
         } catch (e: Exception) {
@@ -72,6 +82,10 @@ class RemoteProfileRepository @Inject constructor(
         runCatching {
             withContext(Dispatchers.IO) { appDatabase.clearAllTables() }
             appPreferences.clearUserProfile()
+            quotaTracker.clear()
+            exerciseResultStore.clear()
+            notificationRepository.clear()
+            videoUrlManager.clearCache()
         }
         return Result.success(Unit)
     }
@@ -89,6 +103,8 @@ class RemoteProfileRepository @Inject constructor(
             } else {
                 Result.failure(ApiErrorParser.parseError(response.code(), response.errorBody()))
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: IOException) {
             Result.failure(NetworkException())
         } catch (e: Exception) {

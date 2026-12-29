@@ -232,6 +232,15 @@ fun AppNavGraph(
                         onAvatarClick = {
                             navController.navigate(Screen.Profile.route)
                         },
+                        onStreakClick = {
+                            navController.navigate(Screen.Progress.route) {
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
                         onSeeAllCoursesClick = {
                             navController.navigate(Screen.MyCourses.route)
                         }
@@ -349,6 +358,9 @@ fun AppNavGraph(
                         },
                         onLessonClick = { lessonId ->
                             navController.navigate(Screen.VideoPlayer.createRoute(lessonId))
+                        },
+                        onPaymentClick = {
+                            navController.navigate(Screen.PaymentHistory.route)
                         }
                     )
                 }
@@ -569,13 +581,15 @@ fun AppNavGraph(
                     )
                 }
 
-                composable(Screen.PlayerPoc.route) {
-                    PlayerScreen(
-                        onBackClick = { navController.popBackStack() },
-                        onExerciseClick = { exerciseId ->
-                            navController.navigate(Screen.Exercise.createRoute(exerciseId))
-                        }
-                    )
+                if (com.edumind.app.BuildConfig.DEBUG) {
+                    composable(Screen.PlayerPoc.route) {
+                        PlayerScreen(
+                            onBackClick = { navController.popBackStack() },
+                            onExerciseClick = { exerciseId ->
+                                navController.navigate(Screen.Exercise.createRoute(exerciseId))
+                            }
+                        )
+                    }
                 }
             }
 

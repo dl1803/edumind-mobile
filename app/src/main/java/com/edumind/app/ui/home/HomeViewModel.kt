@@ -7,6 +7,7 @@ import com.edumind.app.data.model.response.FeaturedCourse
 import com.edumind.app.repository.HomeRepository
 import com.edumind.app.repository.NotificationRepository
 import com.edumind.app.repository.ProfileRepository
+import com.edumind.app.repository.ProgressRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -23,6 +24,7 @@ class HomeViewModel @Inject constructor(
     private val homeRepository: HomeRepository,
     private val notificationRepository: NotificationRepository,
     private val profileRepository: ProfileRepository,
+    private val progressRepository: ProgressRepository,
     private val appPreferences: AppPreferences
 ) : ViewModel() {
 
@@ -80,6 +82,7 @@ class HomeViewModel @Inject constructor(
             val newCoursesDeferred = async { homeRepository.getNewCourses(page = 1) }
             val unreadDeferred = async { notificationRepository.refreshUnreadCount() }
             val profileDeferred = async { profileRepository.getProfile() }
+            val progressDeferred = async { progressRepository.getProgressOverview() }
 
             val featuredResult = featuredDeferred.await()
             val continueResult = continueDeferred.await()
@@ -87,6 +90,7 @@ class HomeViewModel @Inject constructor(
             val newCoursesResult = newCoursesDeferred.await()
             unreadDeferred.await()
             profileDeferred.await()
+            val progressResult = progressDeferred.await()
 
             // Chỉ kiểm tra lỗi trên các phân đoạn cốt lõi của trang chủ:
             val primaryFailure = listOf(featuredResult, recommendedResult, newCoursesResult)
@@ -115,7 +119,9 @@ class HomeViewModel @Inject constructor(
                                 bannerUrl = course.thumbnailUrl.orEmpty(),
                                 priceVnd = course.priceVnd,
                                 rating = course.rating,
-                                reviewCount = course.reviewCount
+                                reviewCount = course.reviewCount,
+                                badgeText = "Mới ra mắt",
+                                hasAiAssistant = true
                             )
                         }
                     }
@@ -123,9 +129,10 @@ class HomeViewModel @Inject constructor(
                         isLoading = false,
                         isRefreshing = false,
                         featuredCourses = resolvedFeatured,
-                        continueLearningItems = continueResult.getOrDefault(emptyList()),
+                        continueLearningItems = continueResult.getOrDefault(state.continueLearningItems),
                         recommendedCourses = recommendedResult.getOrDefault(state.recommendedCourses),
                         newCourses = fetchedNew,
+                        streakDays = progressResult.getOrNull()?.streakDays ?: state.streakDays,
                         errorMessage = null
                     )
                 }

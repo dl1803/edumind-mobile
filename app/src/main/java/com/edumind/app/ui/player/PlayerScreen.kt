@@ -429,7 +429,14 @@ fun PlayerScreen(
                         onBack = quizViewModel::onBack,
                         onErrorShown = quizViewModel::onErrorShown,
                         onRewindTheory = {
-                            viewModel.seekRelative(-20_000L)
+                            val tsSeconds = (quizState as? QuizUiState.Feedback)?.let { fb ->
+                                fb.result.theoryTimestamp ?: fb.question.theoryTimestamp
+                            }
+                            if (tsSeconds != null && tsSeconds >= 0f) {
+                                viewModel.seekTo((tsSeconds * 1000f).toLong())
+                            } else {
+                                viewModel.seekRelative(-20_000L)
+                            }
                             quizViewModel.rewind()
                         }
                     )

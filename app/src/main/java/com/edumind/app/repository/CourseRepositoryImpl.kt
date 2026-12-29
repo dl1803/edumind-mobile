@@ -8,6 +8,7 @@ import com.edumind.app.data.model.response.MyCourse
 import com.edumind.app.data.model.response.PagedResponse
 import com.edumind.app.data.model.response.toDomain
 import com.edumind.app.data.remote.api.CourseApiService
+import kotlinx.coroutines.CancellationException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -47,6 +48,8 @@ class CourseRepositoryImpl @Inject constructor(
                 }
                 Result.failure(Exception(errorMsg))
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(Exception("Không thể kết nối đến máy chủ. Vui lòng kiểm tra đường truyền mạng."))
         }
@@ -61,6 +64,8 @@ class CourseRepositoryImpl @Inject constructor(
             } else {
                 Result.failure(Exception("Không thể tải danh mục khóa học lúc này."))
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(Exception("Không thể kết nối đến máy chủ. Vui lòng kiểm tra mạng."))
         }
@@ -85,6 +90,8 @@ class CourseRepositoryImpl @Inject constructor(
                 }
                 Result.failure(ex)
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(Exception("Không thể kết nối đến máy chủ. Vui lòng kiểm tra kết nối mạng."))
         }
@@ -109,6 +116,8 @@ class CourseRepositoryImpl @Inject constructor(
                     EnrollResult.Failure(msg)
                 }
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             EnrollResult.Failure("Không thể kết nối đến máy chủ. Vui lòng kiểm tra kết nối mạng.")
         }
@@ -136,6 +145,8 @@ class CourseRepositoryImpl @Inject constructor(
                 }
                 Result.failure(Exception(errorMsg))
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(Exception("Không thể kết nối đến máy chủ. Vui lòng kiểm tra mạng."))
         }

@@ -1,5 +1,7 @@
 package com.edumind.app.data.model.response
 
+import com.edumind.app.data.model.request.AiFeedback
+
 enum class ChatRole { USER, AI }
 
 enum class ChatMessageStatus { SENDING, SENT, ERROR }
@@ -15,7 +17,8 @@ data class ChatMessage(
     val text: String,
     val citations: List<Citation> = emptyList(),
     val status: ChatMessageStatus = ChatMessageStatus.SENT,
-    val isOutOfScope: Boolean = false
+    val isOutOfScope: Boolean = false,
+    val feedback: AiFeedback? = null
 )
 
 data class ChatAnswer(

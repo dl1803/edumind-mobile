@@ -42,9 +42,15 @@ class RemoteAIRepository @Inject constructor(
                     chatHistoryIds = chatHistoryIds?.takeIf { it.isNotEmpty() }
                 )
             )
-        }.mapCatching { wrapper ->
+        }.mapCatching { (wrapper, headers) ->
             val dto = wrapper.data ?: throw IllegalStateException("Phản hồi AI không hợp lệ.")
-            dto.toChatAnswer()
+            val headerRemaining = headers["X-AI-Questions-Remaining"]?.toIntOrNull()
+            val headerLimit = headers["X-AI-Daily-Limit"]?.toIntOrNull()
+            val answer = dto.toChatAnswer()
+            answer.copy(
+                questionsRemaining = headerRemaining ?: answer.questionsRemaining,
+                dailyLimit = headerLimit ?: answer.dailyLimit
+            )
         }
     }
 
@@ -59,7 +65,7 @@ class RemoteAIRepository @Inject constructor(
                 page = page,
                 pageSize = pageSize
             )
-        }.map { dto ->
+        }.map { (dto, headers) ->
             val orderedMessages = dto.data
                 .sortedWith(
                     compareBy<com.edumind.app.data.model.response.ChatHistoryItemDto>(
@@ -71,8 +77,8 @@ class RemoteAIRepository @Inject constructor(
             ChatHistoryPage(
                 messages = orderedMessages,
                 total = dto.total,
-                questionsRemaining = dto.questionsRemaining,
-                dailyLimit = dto.dailyLimit
+                questionsRemaining = headers["X-AI-Questions-Remaining"]?.toIntOrNull() ?: dto.questionsRemaining,
+                dailyLimit = headers["X-AI-Daily-Limit"]?.toIntOrNull() ?: dto.dailyLimit
             )
         }
     }
@@ -80,7 +86,7 @@ class RemoteAIRepository @Inject constructor(
     override suspend fun getSuggestedQuestions(lessonId: String): Result<List<String>> {
         return execute("Không thể tải gợi ý câu hỏi.") {
             aiApiService.getSuggestedQuestions(lessonId)
-        }.map { it.data }
+        }.map { (body, _) -> body.data }
     }
 
     override suspend fun sendFeedback(messageId: String, feedback: AiFeedback): Result<Unit> {
@@ -92,23 +98,31 @@ class RemoteAIRepository @Inject constructor(
     private suspend fun <T> execute(
         defaultMessage: String,
         call: suspend () -> Response<T>
-    ): Result<T> {
+    ): Result<Pair<T, okhttp3.Headers>> {
         return try {
             val response = call()
             val body = response.body()
             when {
-                response.isSuccessful && body != null -> Result.success(body)
+                response.isSuccessful && body != null -> Result.success(body to response.headers())
                 response.isSuccessful -> Result.failure(Exception(defaultMessage))
                 else -> {
                     val parsed = ApiErrorParser.parseError(response.code(), response.errorBody())
-                    if (response.code() == 429 && parsed.errorCode == "RATE_LIMITED") {
-                        val retryAfter = response.headers()["Retry-After"]?.toIntOrNull()
+                    val retryAfter = response.headers()["Retry-After"]?.toIntOrNull()
+                    if (response.code() == 429 && parsed.errorCode != "AI_QUOTA_EXCEEDED") {
                         val msg = if (retryAfter != null && retryAfter > 0) {
                             "Bạn đang hỏi quá nhanh. Vui lòng thử lại sau $retryAfter giây."
                         } else {
                             "Bạn đang hỏi quá nhanh. Vui lòng chờ một lát rồi thử lại."
                         }
                         Result.failure(RateLimitedException(retryAfter, msg))
+                    } else if (response.code() == 503 && retryAfter != null && retryAfter > 0) {
+                        Result.failure(
+                            AppException(
+                                503,
+                                parsed.errorCode,
+                                "AI đang quá tải. Vui lòng thử lại sau $retryAfter giây."
+                            )
+                        )
                     } else if (response.code() == 504 && parsed.errorCode != AI_TIMEOUT_CODE) {
                         Result.failure(AppException(504, AI_TIMEOUT_CODE, parsed.message))
                     } else {

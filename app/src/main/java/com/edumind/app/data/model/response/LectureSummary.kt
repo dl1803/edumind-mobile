@@ -22,7 +22,9 @@ data class LectureSummary(
     val generatedAt: String,
     val scope: String = "full",
     val chapterId: String? = null,
-    val keyTimestamps: List<SummaryKeyTimestamp> = emptyList()
+    val keyTimestamps: List<SummaryKeyTimestamp> = emptyList(),
+    val summariesRemaining: Int? = null,
+    val dailyLimit: Int? = null
 ) {
     val hasContent: Boolean
         get() = keyPoints.isNotEmpty() || sections.isNotEmpty() || rawSummary.isNotBlank()

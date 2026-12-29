@@ -31,6 +31,7 @@ class PaymentResultViewModel @Inject constructor(
     val uiState: StateFlow<PaymentResultUiState> = _uiState.asStateFlow()
 
     private var pollJob: Job? = null
+    private var consecutiveFailures: Int = 0
 
     init {
         if (orderId.isBlank()) {
@@ -71,6 +72,7 @@ class PaymentResultViewModel @Inject constructor(
     fun retry() {
         if (orderId.isBlank()) return
         stopPolling()
+        consecutiveFailures = 0
         _uiState.value = PaymentResultUiState.Loading
         startPolling()
     }
@@ -78,6 +80,7 @@ class PaymentResultViewModel @Inject constructor(
     private suspend fun fetchOnce(): Boolean {
         return paymentRepository.getOrderStatus(orderId).fold(
             onSuccess = { dto ->
+                consecutiveFailures = 0
                 val status = mapStatus(dto.status)
                 if (status == PaymentStatus.UNKNOWN) {
                     _uiState.value = PaymentResultUiState.Error(UNKNOWN_STATUS_MESSAGE)
@@ -96,7 +99,8 @@ class PaymentResultViewModel @Inject constructor(
                 }
             },
             onFailure = { error ->
-                if (_uiState.value is PaymentResultUiState.Loaded) {
+                consecutiveFailures += 1
+                if (_uiState.value is PaymentResultUiState.Loaded && consecutiveFailures < MAX_CONSECUTIVE_FAILURES) {
                     false
                 } else {
                     _uiState.value = PaymentResultUiState.Error(
@@ -110,6 +114,7 @@ class PaymentResultViewModel @Inject constructor(
 
     private companion object {
         const val POLL_INTERVAL_MS = 3_000L
+        const val MAX_CONSECUTIVE_FAILURES = 5
         const val INVALID_ORDER_MESSAGE = "Không tìm thấy thông tin đơn hàng."
         const val UNKNOWN_STATUS_MESSAGE = "Không xác định được trạng thái đơn hàng."
         const val LOAD_ERROR_MESSAGE = "Không thể kiểm tra trạng thái thanh toán. Vui lòng thử lại."

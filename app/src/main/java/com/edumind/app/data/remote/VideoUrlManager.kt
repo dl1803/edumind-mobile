@@ -24,6 +24,10 @@ class VideoUrlManager @Inject constructor(
     private val cache = ConcurrentHashMap<String, VideoPlaybackInfo>()
     private val mutex = Mutex()
 
+    fun clearCache() {
+        cache.clear()
+    }
+
     suspend fun getPlaybackUrl(lessonId: String): Result<VideoPlaybackInfo> = mutex.withLock {
         val cached = cache[lessonId]
         if (cached != null && cached.expiresAt - clock.currentTimeMillis() > REFRESH_MARGIN_MS) {

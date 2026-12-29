@@ -18,6 +18,7 @@ import com.edumind.app.data.model.response.VerifyOtpResponse
 import com.edumind.app.data.remote.api.AuthApiService
 import com.edumind.app.util.ApiErrorParser
 import com.edumind.app.util.NetworkException
+import kotlinx.coroutines.CancellationException
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -47,6 +48,8 @@ class AuthRepositoryImpl @Inject constructor(
             } else {
                 Result.failure(ApiErrorParser.parseError(response.code(), response.errorBody()))
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: IOException) {
             Result.failure(NetworkException())
         } catch (e: Exception) {
@@ -67,6 +70,8 @@ class AuthRepositoryImpl @Inject constructor(
             } else {
                 Result.failure(ApiErrorParser.parseError(response.code(), response.errorBody()))
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: IOException) {
             Result.failure(NetworkException())
         } catch (e: Exception) {
@@ -82,6 +87,8 @@ class AuthRepositoryImpl @Inject constructor(
             } else {
                 Result.failure(ApiErrorParser.parseError(response.code(), response.errorBody()))
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: IOException) {
             Result.failure(NetworkException())
         } catch (e: Exception) {
@@ -99,6 +106,8 @@ class AuthRepositoryImpl @Inject constructor(
             } else {
                 Result.failure(ApiErrorParser.parseError(response.code(), response.errorBody()))
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: IOException) {
             Result.failure(NetworkException())
         } catch (e: Exception) {
@@ -127,6 +136,8 @@ class AuthRepositoryImpl @Inject constructor(
             } else {
                 Result.failure(ApiErrorParser.parseError(response.code(), response.errorBody()))
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: IOException) {
             Result.failure(NetworkException())
         } catch (e: Exception) {
@@ -142,6 +153,8 @@ class AuthRepositoryImpl @Inject constructor(
             } else {
                 Result.failure(ApiErrorParser.parseError(response.code(), response.errorBody()))
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: IOException) {
             Result.failure(NetworkException())
         } catch (e: Exception) {
@@ -150,21 +163,25 @@ class AuthRepositoryImpl @Inject constructor(
     }
     
     override suspend fun refreshToken(): Result<RefreshResponse> {
-    return try {
-        val refreshToken = tokenManager.getRefreshToken()
-        if (refreshToken.isNullOrBlank()) {
-            return Result.failure(Exception("No refresh token"))
+        return try {
+            val refreshToken = tokenManager.getRefreshToken()
+            if (refreshToken.isNullOrBlank()) {
+                return Result.failure(Exception("No refresh token"))
+            }
+            val response = authApiService.refreshAsync(RefreshRequest(refreshToken))
+            if (response.isSuccessful && response.body() != null) {
+                val data = response.body()!!
+                tokenManager.saveTokens(data.accessToken, data.refreshToken)
+                Result.success(data)
+            } else {
+                Result.failure(ApiErrorParser.parseError(response.code(), response.errorBody()))
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            Result.failure(NetworkException())
+        } catch (e: Exception) {
+            Result.failure(e)
         }
-        val response = authApiService.refreshAsync(RefreshRequest(refreshToken))
-        if (response.isSuccessful && response.body() != null) {
-            val data = response.body()!!
-            tokenManager.saveTokens(data.accessToken, data.refreshToken)
-            Result.success(data)
-        } else {
-            Result.failure(ApiErrorParser.parseError(response.code(), response.errorBody()))
-        }
-    } catch (e: Exception) {
-        Result.failure(e)
     }
-}
 }

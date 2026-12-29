@@ -42,6 +42,9 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import io.mockk.Runs
+import io.mockk.just
+import io.mockk.slot
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -437,5 +440,72 @@ class PlayerViewModelTest {
 
         viewModel.exitFullscreen()
         assertFalse(viewModel.isFullscreen.value)
+    }
+
+    @Test
+    fun `seekRelative before player ready uses known duration and accumulates offset`() = runTest(testDispatcher) {
+        coEvery { lessonRepository.getLessonDetail(sampleLessonId) } returns Result.success(
+            sampleLessonDetail.copy(durationSec = 300, lastPositionSec = 0f)
+        )
+        every { mockExoPlayer.playbackState } returns Player.STATE_BUFFERING
+        every { mockExoPlayer.duration } returns androidx.media3.common.C.TIME_UNSET
+        every { mockExoPlayer.currentPosition } returns 0L
+        every { mockExoPlayer.playerError } returns null
+
+        val savedStateHandle = SavedStateHandle(mapOf(Screen.ARG_LESSON_ID to sampleLessonId))
+        val viewModel = PlayerViewModel(
+            context = context,
+            savedStateHandle = savedStateHandle,
+            lessonRepository = lessonRepository,
+            progressRepository = progressRepository,
+            courseRepository = courseRepository,
+            videoUrlManager = videoUrlManager,
+            quizRepository = quizRepository
+        )
+        advanceUntilIdle()
+
+        assertEquals(300_000L, viewModel.uiState.value.durationMs)
+
+        viewModel.seekRelative(10_000L)
+        viewModel.seekRelative(10_000L)
+
+        assertEquals(20_000L, viewModel.uiState.value.positionMs)
+        verify { mockExoPlayer.seekTo(10_000L) }
+        verify { mockExoPlayer.seekTo(20_000L) }
+    }
+
+    @Test
+    fun `seekTo before duration ready does not clamp to zero and applies on STATE_READY`() = runTest(testDispatcher) {
+        val listenerSlot = slot<Player.Listener>()
+        every { mockExoPlayer.addListener(capture(listenerSlot)) } just Runs
+        every { mockExoPlayer.playbackState } returns Player.STATE_BUFFERING
+        every { mockExoPlayer.duration } returns androidx.media3.common.C.TIME_UNSET
+        every { mockExoPlayer.currentPosition } returns 0L
+        every { mockExoPlayer.playerError } returns null
+        coEvery { lessonRepository.getLessonDetail(sampleLessonId) } returns Result.success(
+            sampleLessonDetail.copy(durationSec = 0, lastPositionSec = 0f)
+        )
+
+        val savedStateHandle = SavedStateHandle(mapOf(Screen.ARG_LESSON_ID to sampleLessonId))
+        val viewModel = PlayerViewModel(
+            context = context,
+            savedStateHandle = savedStateHandle,
+            lessonRepository = lessonRepository,
+            progressRepository = progressRepository,
+            courseRepository = courseRepository,
+            videoUrlManager = videoUrlManager,
+            quizRepository = quizRepository
+        )
+        advanceUntilIdle()
+
+        viewModel.seekTo(45_000L)
+        assertEquals(45_000L, viewModel.uiState.value.positionMs)
+
+        every { mockExoPlayer.duration } returns 120_000L
+        listenerSlot.captured.onPlaybackStateChanged(Player.STATE_READY)
+
+        assertEquals(120_000L, viewModel.uiState.value.durationMs)
+        assertEquals(45_000L, viewModel.uiState.value.positionMs)
+        verify(atLeast = 2) { mockExoPlayer.seekTo(45_000L) }
     }
 }

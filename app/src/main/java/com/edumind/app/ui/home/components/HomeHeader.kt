@@ -42,6 +42,8 @@ import coil.compose.AsyncImage
 import com.edumind.app.ui.theme.EduMindFontFamily
 import com.edumind.app.ui.theme.Error600
 import com.edumind.app.ui.theme.NebulaBrush
+import com.edumind.app.ui.theme.Warning100
+import com.edumind.app.ui.theme.Warning700
 
 private const val DEFAULT_DISPLAY_NAME = "Học viên"
 
@@ -53,6 +55,7 @@ fun HomeHeader(
     unreadCount: Int,
     onAvatarClick: () -> Unit,
     onNotificationClick: () -> Unit,
+    onStreakClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
@@ -61,7 +64,7 @@ fun HomeHeader(
         modifier = modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(vertical = 8.dp),
+            .padding(top = 16.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Avatar với viền Nebula (Đã xóa chấm xanh online)
@@ -114,24 +117,30 @@ fun HomeHeader(
                     text = "Xin chào,",
                     fontFamily = EduMindFontFamily,
                     fontSize = 12.sp,
+                    lineHeight = 16.sp,
                     color = colors.onSurfaceVariant.copy(alpha = 0.75f)
                 )
-                if (streakDays > 0) {
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Box(
-                        modifier = Modifier
-                            .background(Color(0xFFFEF3C7), RoundedCornerShape(12.dp))
-                            .border(1.dp, Color(0xFFFDE68A), RoundedCornerShape(12.dp))
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                    ) {
-                        Text(
-                            text = "🔥 $streakDays ngày",
-                            fontFamily = EduMindFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp,
-                            color = Color(0xFFB45309)
-                        )
-                    }
+                Spacer(modifier = Modifier.width(8.dp))
+                val hasStreak = streakDays > 0
+                val streakBg = if (hasStreak) Warning100 else colors.surface.copy(alpha = 0.85f)
+                val streakBorder = if (hasStreak) Color(0xFFFDE68A) else colors.outlineVariant
+                val streakTextColor = if (hasStreak) Warning700 else colors.onSurfaceVariant
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(streakBg, RoundedCornerShape(12.dp))
+                        .border(1.dp, streakBorder, RoundedCornerShape(12.dp))
+                        .clickable(onClick = onStreakClick)
+                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = "🔥 $streakDays ngày",
+                        fontFamily = EduMindFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 10.sp,
+                        lineHeight = 14.sp,
+                        color = streakTextColor
+                    )
                 }
             }
             Text(
