@@ -130,7 +130,11 @@ fun WeeklyBarChart(
                     )
                 }
             } else {
-                val maxMinutes = 90f
+                val maxMinutes = maxOf(
+                    dailyGoalMinutes.toFloat(),
+                    weeklyData.maxOfOrNull { it.minutes }?.toFloat() ?: 0f,
+                    60f
+                )
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -139,7 +143,8 @@ fun WeeklyBarChart(
                     verticalAlignment = Alignment.Bottom
                 ) {
                     weeklyData.forEach { item ->
-                        val barHeight = ((item.minutes / maxMinutes) * 74).coerceIn(6f, 74f).dp
+                        val barHeight = if (item.minutes <= 0) 6.dp
+                        else ((item.minutes / maxMinutes) * 74f).coerceIn(10f, 74f).dp
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier.weight(1f)

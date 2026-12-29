@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -61,6 +62,7 @@ import coil.decode.SvgDecoder
 import coil.request.ImageRequest
 import com.edumind.app.data.model.response.ContinueLearningItem
 import com.edumind.app.data.model.response.MyCourse
+import com.edumind.app.ui.common.EduMindTabBackdrop
 import com.edumind.app.ui.common.ErrorView
 import com.edumind.app.ui.theme.EduMindFontFamily
 import com.edumind.app.ui.theme.NebulaGradient
@@ -96,21 +98,7 @@ fun MyCoursesScreen(
             .fillMaxSize()
             .background(colors.background)
     ) {
-        // Hiệu ứng Ambient Glow nhẹ trên đầu màn hình đồng bộ với Home và Tiến độ
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(260.dp)
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(
-                            Color(0x1A8B5CF6),
-                            Color(0x0DE0E7FF),
-                            Color.Transparent
-                        )
-                    )
-                )
-        )
+        EduMindTabBackdrop()
 
         Column(
             modifier = Modifier.fillMaxSize()
@@ -158,7 +146,7 @@ private fun TopAppBarHeader() {
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -205,7 +193,7 @@ private fun TopAppBarHeaderSkeleton() {
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -593,8 +581,10 @@ private fun MyCourseHorizontalCard(
             }
 
             Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 92.dp),
+                verticalArrangement = Arrangement.SpaceBetween
             ) {
                 Column {
                     if (course.categoryName.isNotBlank()) {

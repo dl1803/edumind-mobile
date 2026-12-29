@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Notifications
@@ -49,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
 import com.edumind.app.data.model.response.CourseProgress
+import com.edumind.app.ui.common.EduMindTabBackdrop
 import com.edumind.app.ui.common.EmptyStateView
 import com.edumind.app.ui.common.ErrorView
 import com.edumind.app.ui.common.SkeletonBox
@@ -59,6 +61,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.edumind.app.ui.progress.components.WeeklyBarChart
 import com.edumind.app.ui.theme.*
+import kotlin.math.roundToInt
 
 @Composable
 fun ProgressScreen(
@@ -91,21 +94,7 @@ fun ProgressScreen(
             .fillMaxSize()
             .background(colors.background)
     ) {
-        // Hiệu ứng Ambient Glow nhẹ trên đầu màn hình đồng bộ với HomeScreen
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(260.dp)
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(
-                            NebulaPurple.copy(alpha = 0.1f),
-                            colors.primaryContainer.copy(alpha = 0.05f),
-                            Color.Transparent
-                        )
-                    )
-                )
-        )
+        EduMindTabBackdrop()
 
         Column(
             modifier = Modifier.fillMaxSize()
@@ -210,12 +199,11 @@ private fun ProgressTopBar(
     onNotificationClick: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    val palette = MaterialTheme.eduMindColors
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(
@@ -267,36 +255,15 @@ private fun ProgressTopBar(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(1.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = displayName,
-                        fontFamily = EduMindFontFamily,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
-                    Box(
-                        modifier = Modifier
-                            .background(palette.warning.container, RoundedCornerShape(12.dp))
-                            .border(1.dp, palette.warning.solid, RoundedCornerShape(12.dp))
-                            .padding(horizontal = 6.dp, vertical = 1.5.dp)
-                    ) {
-                        Text(
-                            text = "Học viên",
-                            fontFamily = EduMindFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp,
-                            color = palette.warning.onContainer,
-                            maxLines = 1
-                        )
-                    }
-                }
+                Text(
+                    text = displayName,
+                    fontFamily = EduMindFontFamily,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
                 Text(
                     text = "Tiến độ học tập cá nhân",
                     fontFamily = EduMindFontFamily,
@@ -379,7 +346,7 @@ private fun ProgressTopBarSkeleton() {
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 10.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -434,25 +401,25 @@ private fun ProgressContent(
     val colors = MaterialTheme.colorScheme
     val palette = MaterialTheme.eduMindColors
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val completedCourses = state.data.courses.count { it.progressPercent >= 100f }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 104.dp + navBarBottom),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // KPI row 1: Tổng giờ học & Hoàn thành
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 KpiCard(
-                    title = "${state.data.totalHoursWatched}h",
+                    title = formatStudyDuration(state.data.totalHoursWatched),
                     subtitle = "Tổng giờ học",
                     customIcon = { SolidClockIcon(tint = palette.info.solid) },
                     iconBg = palette.info.container,
                     modifier = Modifier.weight(1f)
                 )
-                val completedCourses = state.data.courses.count { it.progressPercent >= 100f }
                 KpiCard(
                     title = "$completedCourses khóa",
                     subtitle = "Hoàn thành",
@@ -464,7 +431,6 @@ private fun ProgressContent(
             }
         }
 
-        // KPI row 2: Bài tập đạt yêu cầu & Chuỗi học tập
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -488,7 +454,6 @@ private fun ProgressContent(
             }
         }
 
-        // Biểu đồ thời lượng tuần & Mục tiêu
         item {
             WeeklyBarChart(
                 weeklyData = state.data.weeklyStudy,
@@ -604,6 +569,15 @@ private fun KpiCard(
     }
 }
 
+private fun formatStudyDuration(hours: Float): String {
+    val totalMinutes = (hours * 60f).roundToInt().coerceAtLeast(0)
+    return when {
+        totalMinutes < 60 -> "$totalMinutes phút"
+        totalMinutes % 60 == 0 -> "${totalMinutes / 60} giờ"
+        else -> "${totalMinutes / 60}g ${totalMinutes % 60}p"
+    }
+}
+
 @Composable
 private fun SolidClockIcon(
     tint: Color,
@@ -696,14 +670,14 @@ private fun CourseProgressItem(
                 modifier = Modifier
                     .size(64.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(colors.surfaceVariant),
+                    .background(NebulaGradient),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Filled.School,
                     contentDescription = null,
-                    tint = colors.onSurfaceVariant.copy(alpha = 0.5f),
-                    modifier = Modifier.size(24.dp)
+                    tint = Color.White.copy(alpha = 0.92f),
+                    modifier = Modifier.size(26.dp)
                 )
                 if (!course.thumbnailUrl.isNullOrBlank()) {
                     AsyncImage(
