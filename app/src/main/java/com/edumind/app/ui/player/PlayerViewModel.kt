@@ -137,7 +137,7 @@ class PlayerViewModel @Inject constructor(
         currentLessonId = navLessonId
         if (!navLessonId.isNullOrBlank()) {
             fetchLesson(navLessonId)
-        } else {
+        } else if (BuildConfig.DEBUG) {
             // Tuyến dự phòng debug / preview
             load(Constants.SAMPLE_HLS_URL)
             _chapters.value = listOf(
@@ -147,6 +147,8 @@ class PlayerViewModel @Inject constructor(
                 PlayerChapter("sample_3", "4. Chuỗi ký tự (str) & Kiểu Logic (bool)", 380_000L, "06:20", "sample", groupTitle = "Phân đoạn bài hiện tại")
             )
             updateCurrentChapterIndex(0L)
+        } else {
+            _loadState.value = LessonLoadState.Error("Không tìm thấy mã bài giảng.")
         }
     }
 
@@ -665,8 +667,15 @@ class PlayerViewModel @Inject constructor(
     }
 
     override fun onCleared() {
+        val lessonId = currentLessonId
+        val pos = exoPlayer.currentPosition.coerceAtLeast(0L)
+        val dur = exoPlayer.duration.coerceAtLeast(0L)
         super.onCleared()
-        saveCurrentProgress()
+        if (!lessonId.isNullOrBlank() && dur > 0L) {
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO).launch {
+                progressRepository.saveProgress(lessonId, pos, dur, completed = false)
+            }
+        }
         stopPositionTicker()
         controlsTimeoutJob?.cancel()
         try {

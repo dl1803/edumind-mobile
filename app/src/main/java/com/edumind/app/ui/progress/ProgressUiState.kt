@@ -8,7 +8,8 @@ sealed interface ProgressUiState {
     data class Success(
         val data: LearningProgressResponse,
         val overallPercent: Int,
-        val isGoalSheetVisible: Boolean = false
+        val isGoalSheetVisible: Boolean = false,
+        val goalErrorMessage: String? = null
     ) : ProgressUiState
 
     data object Empty : ProgressUiState

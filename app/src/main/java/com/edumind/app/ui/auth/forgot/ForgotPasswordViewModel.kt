@@ -24,6 +24,7 @@ class ForgotPasswordViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(
         ForgotPasswordUiState(
             email = savedStateHandle.get<String>(KEY_EMAIL) ?: "",
+            resetToken = savedStateHandle.get<String>(KEY_RESET_TOKEN),
             currentStep = savedStateHandle.get<String>(KEY_STEP)?.let {
                 runCatching { ForgotPasswordStep.valueOf(it) }.getOrNull()
             } ?: ForgotPasswordStep.EMAIL
@@ -36,6 +37,7 @@ class ForgotPasswordViewModel @Inject constructor(
     companion object {
         private const val KEY_EMAIL = "forgot_password_email"
         private const val KEY_STEP = "forgot_password_step"
+        private const val KEY_RESET_TOKEN = "forgot_password_reset_token"
         private const val OTP_COUNTDOWN_TIME = 300
     }
 
@@ -137,6 +139,7 @@ class ForgotPasswordViewModel @Inject constructor(
                     }
                     return@onSuccess
                 }
+                savedStateHandle[KEY_RESET_TOKEN] = token
                 _uiState.update {
                     it.copy(
                         isLoading = false,
@@ -203,6 +206,7 @@ class ForgotPasswordViewModel @Inject constructor(
             _uiState.update { it.copy(isLoading = true, generalError = null) }
             val result = authRepository.resetPassword(token, pass)
             result.onSuccess {
+                savedStateHandle.remove<String>(KEY_RESET_TOKEN)
                 _uiState.update { it.copy(isLoading = false, isSuccessDialogOpen = true) }
             }.onFailure { error ->
                 _uiState.update {

@@ -20,7 +20,8 @@ data class QuizQuestionDto(
     @SerializedName("type") val type: QuizQuestionType = QuizQuestionType.SINGLE_CHOICE,
     @SerializedName("content") val content: String = "",
     @SerializedName("options") val options: List<QuizOptionDto> = emptyList(),
-    @SerializedName("order") val order: Int = 0
+    @SerializedName("order") val order: Int = 0,
+    @SerializedName("theory_timestamp") val theoryTimestamp: Float? = null
 )
 
 data class QuizDto(
@@ -32,5 +33,6 @@ data class QuizDto(
 data class QuizAnswerResultDto(
     @SerializedName("correct") val correct: Boolean = false,
     @SerializedName("correct_answer") val correctAnswer: String = "",
-    @SerializedName("explanation") val explanation: String? = null
+    @SerializedName("explanation") val explanation: String? = null,
+    @SerializedName("theory_timestamp") val theoryTimestamp: Float? = null
 )
