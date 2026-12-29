@@ -75,6 +75,11 @@ class RemoteNotificationRepository @Inject constructor(
         return result.map { }
     }
 
+    override fun clear() {
+        _unreadCount.value = 0
+        listLimit = null
+    }
+
     private suspend fun <T> execute(call: suspend () -> Response<T>): Result<T> {
         return try {
             val response = call()

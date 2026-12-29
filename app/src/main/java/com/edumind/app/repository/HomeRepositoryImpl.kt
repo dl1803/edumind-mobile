@@ -8,6 +8,7 @@ import com.edumind.app.data.remote.api.CourseApiService
 import com.edumind.app.data.remote.api.ProgressApiService
 import com.edumind.app.util.ApiErrorParser
 import com.edumind.app.util.NetworkException
+import kotlinx.coroutines.CancellationException
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -24,10 +25,12 @@ class HomeRepositoryImpl @Inject constructor(
             val response = courseApiService.getFeaturedCourses()
             val body = response.body()
             if (response.isSuccessful && body != null) {
-                Result.success(body.map { it.toDomain() })
+                Result.success(body.mapIndexed { index, dto -> dto.toDomain(rank = index) })
             } else {
                 Result.failure(ApiErrorParser.parseError(response.code(), response.errorBody()))
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: IOException) {
             Result.failure(NetworkException())
         } catch (e: Exception) {
@@ -42,10 +45,14 @@ class HomeRepositoryImpl @Inject constructor(
             if (response.isSuccessful && body != null) {
                 Result.success(body.data.map { it.toDomain() })
             } else {
-                Result.success(emptyList())
+                Result.failure(ApiErrorParser.parseError(response.code(), response.errorBody()))
             }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            Result.failure(NetworkException())
         } catch (e: Exception) {
-            Result.success(emptyList())
+            Result.failure(e)
         }
     }
 

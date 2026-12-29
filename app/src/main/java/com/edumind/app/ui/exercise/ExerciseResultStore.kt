@@ -24,4 +24,9 @@ class ExerciseResultStore @Inject constructor() {
 
     @Synchronized
     fun get(exerciseId: String): ExerciseSubmission? = submissions[exerciseId]
+
+    @Synchronized
+    fun clear() {
+        submissions.clear()
+    }
 }

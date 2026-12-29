@@ -7,6 +7,7 @@ import com.edumind.app.data.model.request.UpdateDailyGoalRequest
 import com.edumind.app.data.model.response.LearningProgressResponse
 import com.edumind.app.data.remote.api.ProgressApiService
 import com.edumind.app.util.ApiErrorParser
+import kotlinx.coroutines.CancellationException
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -33,6 +34,8 @@ class ProgressRepositoryImpl @Inject constructor(
                 }
                 Result.failure(Exception(errorMsg))
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: IOException) {
             Result.failure(Exception("Lỗi kết nối mạng khi tải tiến độ. Vui lòng kiểm tra lại.", e))
         } catch (e: Exception) {
@@ -57,6 +60,8 @@ class ProgressRepositoryImpl @Inject constructor(
                 }
                 Result.failure(Exception(errorMsg))
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: IOException) {
             Result.failure(Exception("Lỗi kết nối mạng khi cập nhật mục tiêu. Vui lòng thử lại.", e))
         } catch (e: Exception) {
@@ -76,7 +81,8 @@ class ProgressRepositoryImpl @Inject constructor(
     ): Result<Float> {
         val positionSec = (positionMs / 1000f).coerceAtLeast(0f)
         val durationSec = (totalDurationMs / 1000f).coerceAtLeast(0f)
-        val isCompleted = completed || (durationSec > 0f && positionSec >= durationSec * 0.9f)
+        val alreadyCompleted = playbackPositionDao.getByLessonId(lessonId)?.completed == true
+        val isCompleted = alreadyCompleted || completed || (durationSec > 0f && positionSec >= durationSec * 0.9f)
         val now = System.currentTimeMillis()
 
         // 1. Luôn lưu vào cơ sở dữ liệu cục bộ trước (synced = false)
@@ -113,6 +119,8 @@ class ProgressRepositoryImpl @Inject constructor(
                 }
                 Result.failure(Exception(errorMsg))
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: IOException) {
             // Lỗi mạng: Dữ liệu đã an toàn ở cục bộ, trả về thành công để không gián đoạn giao diện
             val estimatedPercent = if (durationSec > 0f) (positionSec / durationSec * 100f).coerceIn(0f, 100f) else 0f
@@ -139,11 +147,15 @@ class ProgressRepositoryImpl @Inject constructor(
                     if (response.isSuccessful) {
                         playbackPositionDao.markSynced(item.lessonId)
                     }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     // Tiếp tục đồng bộ các bản ghi tiếp theo nếu một bản ghi gặp lỗi mạng tạm thời
                 }
             }
             Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.failure(e)
         }

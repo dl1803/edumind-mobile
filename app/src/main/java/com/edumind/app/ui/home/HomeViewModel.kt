@@ -119,7 +119,9 @@ class HomeViewModel @Inject constructor(
                                 bannerUrl = course.thumbnailUrl.orEmpty(),
                                 priceVnd = course.priceVnd,
                                 rating = course.rating,
-                                reviewCount = course.reviewCount
+                                reviewCount = course.reviewCount,
+                                badgeText = "Mới ra mắt",
+                                hasAiAssistant = true
                             )
                         }
                     }
@@ -127,7 +129,7 @@ class HomeViewModel @Inject constructor(
                         isLoading = false,
                         isRefreshing = false,
                         featuredCourses = resolvedFeatured,
-                        continueLearningItems = continueResult.getOrDefault(emptyList()),
+                        continueLearningItems = continueResult.getOrDefault(state.continueLearningItems),
                         recommendedCourses = recommendedResult.getOrDefault(state.recommendedCourses),
                         newCourses = fetchedNew,
                         streakDays = progressResult.getOrNull()?.streakDays ?: state.streakDays,
