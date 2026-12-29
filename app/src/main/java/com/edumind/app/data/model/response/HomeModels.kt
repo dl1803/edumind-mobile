@@ -22,8 +22,8 @@ data class FeaturedCourse(
     val rating: Float = 0f,
     @SerializedName("rating_count")
     val reviewCount: Int = 0,
-    val badgeText: String = "Nổi bật nhất tuần",
-    val hasAiAssistant: Boolean = true
+    val badgeText: String = "",
+    val hasAiAssistant: Boolean = false
 )
 
 /**
@@ -86,7 +86,7 @@ data class FeaturedCourseDto(
     val instructorName: String? = null
 )
 
-fun FeaturedCourseDto.toDomain(): FeaturedCourse {
+fun FeaturedCourseDto.toDomain(rank: Int = 0): FeaturedCourse {
     return FeaturedCourse(
         id = id,
         title = title,
@@ -94,6 +94,8 @@ fun FeaturedCourseDto.toDomain(): FeaturedCourse {
         bannerUrl = bannerUrl?.takeIf { it.isNotBlank() } ?: thumbnailUrl.orEmpty(),
         priceVnd = price,
         originalPriceVnd = originalPrice,
-        rating = ratingAvg ?: 0f
+        rating = ratingAvg ?: 0f,
+        badgeText = if (rank == 0) "Nổi bật nhất tuần" else "Khóa học nổi bật",
+        hasAiAssistant = true
     )
 }

@@ -59,10 +59,14 @@ class TokenAuthenticator @Inject constructor(
                     response.request.newBuilder()
                         .header("Authorization", "Bearer ${newTokens.accessToken}")
                         .build()
-                } else {
+                } else if (refreshResponse.code() == 401 || refreshResponse.code() == 403) {
                     handleSessionExpired()
                     null
+                } else {
+                    null
                 }
+            } catch (e: java.io.IOException) {
+                null
             } catch (e: Exception) {
                 handleSessionExpired()
                 null

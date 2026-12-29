@@ -201,7 +201,7 @@ object NetworkModule {
     ): OkHttpClient {
         return mainClient.newBuilder()
             .connectTimeout(10, TimeUnit.SECONDS)
-            .readTimeout(60, TimeUnit.SECONDS)
+            .readTimeout(65, TimeUnit.SECONDS)
             .build()
     }
 
