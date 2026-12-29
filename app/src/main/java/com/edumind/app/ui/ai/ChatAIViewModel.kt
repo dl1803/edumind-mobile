@@ -124,13 +124,17 @@ class ChatAIViewModel @Inject constructor(
                     }
                     val updatedQuota = quotaTracker.snapshot()
                     loadedLessonId = lessonId
+                    val hydratedFeedback = loaded.messages
+                        .mapNotNull { msg -> msg.feedback?.let { msg.id to it } }
+                        .toMap()
                     _uiState.update {
                         it.copy(
                             messages = loaded.messages,
                             remaining = updatedQuota.remaining,
                             dailyLimit = updatedQuota.dailyLimit,
                             isHistoryLoading = false,
-                            historyError = null
+                            historyError = null,
+                            feedback = it.feedback + hydratedFeedback
                         )
                     }
                     if (loaded.messages.isEmpty() && !_uiState.value.isOffline) {

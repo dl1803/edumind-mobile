@@ -127,6 +127,8 @@ class PlayerViewModel @Inject constructor(
     private var controlsTimeoutJob: Job? = null
     private var currentLessonId: String? = null
     private var currentStreamUrl: String? = null
+    private var knownDurationMs: Long = 0L
+    private var pendingSeekPositionMs: Long? = null
     private var renewJob: Job? = null
     private var renewAttempts = 0
 
@@ -203,8 +205,16 @@ class PlayerViewModel @Inject constructor(
     }
 
     private suspend fun startLesson(lesson: LessonDetail, streamUrl: String) {
+        knownDurationMs = lesson.durationMs.coerceAtLeast(0L)
+        pendingSeekPositionMs = null
         _loadState.value = LessonLoadState.Ready(lesson)
-        _uiState.update { it.copy(title = lesson.title, description = lesson.description.orEmpty()) }
+        _uiState.update {
+            it.copy(
+                title = lesson.title,
+                description = lesson.description.orEmpty(),
+                durationMs = knownDurationMs
+            )
+        }
 
         load(streamUrl)
 
@@ -282,6 +292,7 @@ class PlayerViewModel @Inject constructor(
     }
 
     fun restartFromBeginning() {
+        pendingSeekPositionMs = null
         seekTo(0L)
         exoPlayer.play()
         _resumePromptPositionMs.value = null
@@ -378,8 +389,22 @@ class PlayerViewModel @Inject constructor(
                 val isBuffering = playbackState == Player.STATE_BUFFERING
                 val isHls = exoPlayer.currentManifest is HlsManifest
 
+                val resolvedDuration = exoPlayer.duration.takeIf { it > 0L }
+                    ?.also { knownDurationMs = it }
+                    ?: knownDurationMs
+
                 if (playbackState == Player.STATE_READY) {
                     renewAttempts = 0
+                    val pendingSeek = pendingSeekPositionMs
+                    if (pendingSeek != null) {
+                        val safeTarget = if (resolvedDuration > 0L) {
+                            pendingSeek.coerceIn(0L, resolvedDuration)
+                        } else {
+                            pendingSeek.coerceAtLeast(0L)
+                        }
+                        pendingSeekPositionMs = null
+                        exoPlayer.seekTo(safeTarget)
+                    }
                     if (BuildConfig.DEBUG) {
                         Log.d(TAG, "ExoPlayer READY - HlsManifest: $isHls, duration: ${exoPlayer.duration}ms")
                     }
@@ -391,7 +416,8 @@ class PlayerViewModel @Inject constructor(
                     it.copy(
                         playbackState = playbackState,
                         isBuffering = isBuffering,
-                        durationMs = exoPlayer.duration.coerceAtLeast(0L),
+                        positionMs = pendingSeekPositionMs ?: it.positionMs,
+                        durationMs = resolvedDuration,
                         isHlsManifest = isHls,
                         error = if (playbackState == Player.STATE_READY) null else it.error
                     )
@@ -521,19 +547,38 @@ class PlayerViewModel @Inject constructor(
     }
 
     fun seekTo(positionMs: Long) {
-        val duration = exoPlayer.duration.takeIf { it > 0L } ?: _uiState.value.durationMs
-        val clamped = positionMs.coerceIn(0L, duration.coerceAtLeast(0L))
+        val duration = exoPlayer.duration.takeIf { it > 0L }
+            ?.also { knownDurationMs = it }
+            ?: _uiState.value.durationMs.takeIf { it > 0L }
+            ?: knownDurationMs
+        val clamped = if (duration > 0L) {
+            positionMs.coerceIn(0L, duration)
+        } else {
+            positionMs.coerceAtLeast(0L)
+        }
+        val isPreparing = exoPlayer.playbackState != Player.STATE_READY && exoPlayer.duration <= 0L
         if (exoPlayer.playerError != null || exoPlayer.playbackState == Player.STATE_IDLE) {
             val url = currentStreamUrl
             if (url != null) {
+                pendingSeekPositionMs = clamped
                 val mediaItem = MediaItem.fromUri(url)
                 exoPlayer.setMediaItem(mediaItem, clamped)
                 exoPlayer.prepare()
             }
+        } else if (isPreparing) {
+            pendingSeekPositionMs = clamped
+            exoPlayer.seekTo(clamped)
         } else {
+            pendingSeekPositionMs = null
             exoPlayer.seekTo(clamped)
         }
-        _uiState.update { it.copy(positionMs = clamped, error = null) }
+        _uiState.update {
+            it.copy(
+                positionMs = clamped,
+                durationMs = if (duration > 0L) duration else it.durationMs,
+                error = null
+            )
+        }
         scheduleControlsAutoHide()
         saveCurrentProgress()
     }
@@ -544,8 +589,10 @@ class PlayerViewModel @Inject constructor(
     }
 
     fun seekRelative(offsetMs: Long) {
-        val target = exoPlayer.currentPosition + offsetMs
-        seekTo(target)
+        val basePos = pendingSeekPositionMs
+            ?: exoPlayer.currentPosition.takeIf { it > 0L }
+            ?: _uiState.value.positionMs
+        seekTo(basePos + offsetMs)
     }
 
     fun toggleControlsVisibility() {
@@ -586,6 +633,8 @@ class PlayerViewModel @Inject constructor(
         quizTriggerManager.reset()
         currentLessonId = newLessonId
         currentStreamUrl = null
+        knownDurationMs = 0L
+        pendingSeekPositionMs = null
         _resumePromptPositionMs.value = null
         _uiState.update { it.copy(positionMs = 0L, durationMs = 0L, error = null) }
         fetchLesson(newLessonId)
@@ -637,8 +686,21 @@ class PlayerViewModel @Inject constructor(
         tickerJob = viewModelScope.launch {
             var tickCount = 0
             while (isActive) {
-                val currentPos = exoPlayer.currentPosition.coerceAtLeast(0L)
-                val duration = exoPlayer.duration.coerceAtLeast(0L)
+                val rawPos = exoPlayer.currentPosition.coerceAtLeast(0L)
+                val pendingSeek = pendingSeekPositionMs
+                val currentPos = if (pendingSeek != null) {
+                    if (exoPlayer.playbackState == Player.STATE_READY && kotlin.math.abs(rawPos - pendingSeek) < 1_500L) {
+                        pendingSeekPositionMs = null
+                        rawPos
+                    } else {
+                        pendingSeek
+                    }
+                } else {
+                    rawPos
+                }
+                val duration = exoPlayer.duration.takeIf { it > 0L }
+                    ?.also { knownDurationMs = it }
+                    ?: knownDurationMs
                 _uiState.update {
                     it.copy(
                         positionMs = currentPos,

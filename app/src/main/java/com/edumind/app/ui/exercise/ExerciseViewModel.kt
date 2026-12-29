@@ -276,6 +276,15 @@ class ExerciseViewModel @Inject constructor(
 
     private fun onSubmitFailure(error: Throwable, auto: Boolean) {
         val latest = _uiState.value as? ExerciseUiState.InProgress ?: return
+        if ((error as? AppException)?.errorCode == ERROR_ALREADY_SUBMITTED && resultStore.get(exerciseId) != null) {
+            timerJob?.cancel()
+            clearSavedAttempt()
+            _uiState.value = latest.copy(
+                submitPhase = ExerciseSubmitPhase.Submitted(exerciseId, auto),
+                submitError = null
+            )
+            return
+        }
         _uiState.value = latest.copy(
             submitPhase = ExerciseSubmitPhase.Idle,
             submitError = ExerciseSubmitError(

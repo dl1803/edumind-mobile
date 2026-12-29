@@ -178,7 +178,7 @@ class RegisterViewModel @Inject constructor(
                             otpError = null
                         )
                     }
-                    startCountdownTimer(300)
+                    startCountdownTimer(60)
                 },
                 onFailure = { error ->
                     _uiState.update { it.copy(isLoading = false) }
@@ -258,7 +258,7 @@ class RegisterViewModel @Inject constructor(
                 onSuccess = {
                     _uiState.update { it.copy(isLoading = false, otpCode = "", otpError = null) }
                     _eventFlow.emit(RegisterUiEvent.ShowToast("Mã xác nhận mới đã được gửi đến email."))
-                    startCountdownTimer(300)
+                    startCountdownTimer(60)
                 },
                 onFailure = { error ->
                     _uiState.update { it.copy(isLoading = false) }
@@ -275,7 +275,18 @@ class RegisterViewModel @Inject constructor(
             is AppException -> {
                 when (error.httpCode) {
                     400 -> {
-                        _uiState.update { it.copy(otpError = "Mã xác nhận không đúng. Vui lòng thử lại.") }
+                        if (error.errorCode == "OTP_EXPIRED") {
+                            countdownJob?.cancel()
+                            _uiState.update {
+                                it.copy(
+                                    otpError = "Mã xác nhận đã hết hạn. Vui lòng gửi lại mã mới.",
+                                    countdownSeconds = 0,
+                                    isResendEnabled = true
+                                )
+                            }
+                        } else {
+                            _uiState.update { it.copy(otpError = "Mã xác nhận không đúng. Vui lòng thử lại.") }
+                        }
                     }
                     429 -> {
                         val msg = error.message.ifBlank { "Bạn đã nhập sai quá số lần cho phép. Vui lòng thử lại sau 15 phút." }
