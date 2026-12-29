@@ -232,6 +232,15 @@ fun AppNavGraph(
                         onAvatarClick = {
                             navController.navigate(Screen.Profile.route)
                         },
+                        onStreakClick = {
+                            navController.navigate(Screen.Progress.route) {
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
                         onSeeAllCoursesClick = {
                             navController.navigate(Screen.MyCourses.route)
                         }
