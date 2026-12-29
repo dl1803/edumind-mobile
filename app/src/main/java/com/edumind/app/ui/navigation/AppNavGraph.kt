@@ -578,13 +578,15 @@ fun AppNavGraph(
                     )
                 }
 
-                composable(Screen.PlayerPoc.route) {
-                    PlayerScreen(
-                        onBackClick = { navController.popBackStack() },
-                        onExerciseClick = { exerciseId ->
-                            navController.navigate(Screen.Exercise.createRoute(exerciseId))
-                        }
-                    )
+                if (com.edumind.app.BuildConfig.DEBUG) {
+                    composable(Screen.PlayerPoc.route) {
+                        PlayerScreen(
+                            onBackClick = { navController.popBackStack() },
+                            onExerciseClick = { exerciseId ->
+                                navController.navigate(Screen.Exercise.createRoute(exerciseId))
+                            }
+                        )
+                    }
                 }
             }
 

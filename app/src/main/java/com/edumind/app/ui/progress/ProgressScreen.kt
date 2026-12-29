@@ -179,6 +179,7 @@ fun ProgressScreen(
                     if (state.isGoalSheetVisible) {
                         GoalAdjustmentBottomSheet(
                             currentGoal = state.data.dailyGoalMinutes,
+                            errorMessage = state.goalErrorMessage,
                             onDismiss = { viewModel.toggleGoalSheet(false) },
                             onConfirm = { newGoal -> viewModel.updateDailyGoal(newGoal) }
                         )

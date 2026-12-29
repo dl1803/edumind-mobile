@@ -526,7 +526,7 @@ private fun ProfileContent(
 
             // App Version
             Text(
-                text = "EduMind v1.0.0",
+                text = "EduMind v${com.edumind.app.BuildConfig.VERSION_NAME}",
                 fontFamily = EduMindFontFamily,
                 fontSize = 11.sp,
                 color = colors.onSurfaceVariant.copy(alpha = 0.5f),

@@ -883,7 +883,7 @@ private fun CourseIntroTab(
                     )
                 }
                 Text(
-                    text = "Học viên được hỗ trợ bởi AI Trợ giảng tương tác theo ngữ cảnh bài giảng (hạn mức 50 câu hỏi/ngày và 10 lượt tóm tắt/ngày).",
+                    text = "Học viên được hỗ trợ bởi AI Trợ giảng tương tác theo ngữ cảnh bài giảng và tính năng tóm tắt tự động mỗi ngày.",
                     fontFamily = EduMindFontFamily,
                     fontSize = 12.sp,
                     color = colors.onSurfaceVariant.copy(alpha = 0.9f),
@@ -1338,7 +1338,7 @@ private fun CourseSyllabusTab(
             )
         }
 
-        sections.forEachIndexed { index, section ->
+        sections.forEach { section ->
             val isExpanded = expandedIds.contains(section.id)
             val completedCount = section.lessons.count { it.isCompleted }
             val isCompletedChapter = section.lessons.isNotEmpty() && completedCount == section.lessons.size
