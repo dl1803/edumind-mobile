@@ -33,19 +33,31 @@ data class PlayerChapter(
  */
 fun List<VideoChapter>.toPlayerChapters(
     currentLessonId: String,
-    groupTitle: String? = "Phân đoạn bài hiện tại"
+    groupTitle: String? = "Phân đoạn bài hiện tại",
+    maxDurationMs: Long = 0L
 ): List<PlayerChapter> {
-    return mapIndexed { index, chapter ->
-        val startMs = (chapter.startTimeSec * 1000L).toLong()
-        PlayerChapter(
-            id = "${currentLessonId}_seg_$index",
-            title = chapter.title,
-            startMs = startMs,
-            durationText = PlayerChapter.formatMs(startMs),
-            lessonId = currentLessonId,
-            groupTitle = groupTitle
-        )
-    }
+    return asSequence()
+        .filter { it.startTimeSec.isFinite() && it.startTimeSec >= 0f }
+        .map { chapter ->
+            val rawMs = chapter.startTimeSec.toDouble() * 1000.0
+            val startMs = if (rawMs >= Long.MAX_VALUE.toDouble()) Long.MAX_VALUE else rawMs.toLong()
+            chapter to startMs
+        }
+        .filter { (_, startMs) ->
+            if (maxDurationMs > 0L) startMs < maxDurationMs else startMs < Long.MAX_VALUE
+        }
+        .sortedBy { (_, startMs) -> startMs }
+        .mapIndexed { index, (chapter, startMs) ->
+            PlayerChapter(
+                id = "${currentLessonId}_seg_$index",
+                title = chapter.title,
+                startMs = startMs,
+                durationText = PlayerChapter.formatMs(startMs),
+                lessonId = currentLessonId,
+                groupTitle = groupTitle
+            )
+        }
+        .toList()
 }
 
 /**
