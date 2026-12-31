@@ -1,6 +1,7 @@
 package com.edumind.app.data.remote
 
 import com.edumind.app.data.model.response.VideoPlaybackInfo
+import com.edumind.app.data.remote.api.CachingLessonApiService
 import com.edumind.app.data.remote.api.LessonApiService
 import com.edumind.app.repository.LessonAccessDeniedException
 import com.edumind.app.repository.LessonNotFoundException
@@ -44,6 +45,7 @@ class VideoUrlManager @Inject constructor(
             if (current != null && current !== staleEntry) {
                 Result.success(current)
             } else {
+                (lessonApiService as? CachingLessonApiService)?.invalidate(lessonId)
                 fetch(lessonId)
             }
         }
