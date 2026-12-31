@@ -1,0 +1,1094 @@
+package com.edumind.app.ui.library
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material3.Icon
+import com.edumind.app.ui.common.LocalShowMessage
+import com.edumind.app.ui.common.SkeletonBox
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import coil.compose.AsyncImage
+import coil.decode.SvgDecoder
+import coil.request.ImageRequest
+import com.edumind.app.data.model.response.ContinueLearningItem
+import com.edumind.app.data.model.response.MyCourse
+import com.edumind.app.ui.common.EduMindTabBackdrop
+import com.edumind.app.ui.common.ErrorView
+import com.edumind.app.ui.theme.EduMindFontFamily
+import com.edumind.app.ui.theme.NebulaGradient
+import com.edumind.app.ui.theme.Success100
+import com.edumind.app.ui.theme.Success600
+import com.edumind.app.ui.theme.Success700
+import com.edumind.app.ui.theme.eduMindColors
+
+@Composable
+fun MyCoursesScreen(
+    onCourseClick: (String) -> Unit = {},
+    onResumeLearningClick: (courseId: String, lessonId: String) -> Unit = { _, _ -> },
+    onExploreClick: () -> Unit = {},
+    viewModel: MyCoursesViewModel = hiltViewModel()
+) {
+    val colors = MaterialTheme.colorScheme
+    val uiState by viewModel.uiState.collectAsState()
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.loadMyCourses(showLoading = false)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.background)
+    ) {
+        EduMindTabBackdrop()
+
+        Column(
+            modifier = Modifier.fillMaxSize()
+        ) {
+            if (uiState is MyCoursesUiState.Loading) {
+                TopAppBarHeaderSkeleton()
+            } else {
+                TopAppBarHeader()
+            }
+
+            when (val state = uiState) {
+                is MyCoursesUiState.Loading -> {
+                    MyCoursesLoadingSkeleton()
+                }
+
+                is MyCoursesUiState.Error -> {
+                    ErrorView(
+                        message = state.message,
+                        onRetry = { viewModel.loadMyCourses() },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+
+                is MyCoursesUiState.Empty -> {
+                    EmptyAllCoursesView(onExploreClick = onExploreClick)
+                }
+
+                is MyCoursesUiState.Success -> {
+                    SuccessContent(
+                        state = state,
+                        onFilterSelect = { viewModel.onFilterChanged(it) },
+                        onCourseClick = onCourseClick,
+                        onResumeLearningClick = onResumeLearningClick
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TopAppBarHeader() {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(colors.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.MenuBook,
+                    contentDescription = null,
+                    tint = colors.onPrimaryContainer,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(
+                    text = "Khóa học của tôi",
+                    fontFamily = EduMindFontFamily,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.onSurface
+                )
+                Text(
+                    text = "Thư viện học tập cá nhân",
+                    fontFamily = EduMindFontFamily,
+                    fontSize = 12.sp,
+                    color = colors.onSurfaceVariant.copy(alpha = 0.75f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TopAppBarHeaderSkeleton() {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            SkeletonBox(
+                modifier = Modifier.size(36.dp),
+                shape = RoundedCornerShape(12.dp)
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                SkeletonBox(
+                    modifier = Modifier
+                        .width(120.dp)
+                        .height(16.dp),
+                    shape = RoundedCornerShape(4.dp)
+                )
+                SkeletonBox(
+                    modifier = Modifier
+                        .width(140.dp)
+                        .height(12.dp),
+                    shape = RoundedCornerShape(4.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MyCoursesLoadingSkeleton() {
+    val colors = MaterialTheme.colorScheme
+    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 104.dp + navBarBottom),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        // 1. Filter Chips Skeleton
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                SkeletonBox(
+                    modifier = Modifier
+                        .width(72.dp)
+                        .height(32.dp),
+                    shape = RoundedCornerShape(16.dp)
+                )
+                SkeletonBox(
+                    modifier = Modifier
+                        .width(96.dp)
+                        .height(32.dp),
+                    shape = RoundedCornerShape(16.dp)
+                )
+                SkeletonBox(
+                    modifier = Modifier
+                        .width(108.dp)
+                        .height(32.dp),
+                    shape = RoundedCornerShape(16.dp)
+                )
+            }
+        }
+
+        // 2. Quick Resume Card Skeleton
+        item {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(colors.surface)
+                    .border(1.dp, colors.outlineVariant, RoundedCornerShape(18.dp))
+                    .padding(16.dp)
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        SkeletonBox(
+                            modifier = Modifier
+                                .width(90.dp)
+                                .height(20.dp),
+                            shape = RoundedCornerShape(6.dp)
+                        )
+                        SkeletonBox(
+                            modifier = Modifier
+                                .width(36.dp)
+                                .height(14.dp),
+                            shape = RoundedCornerShape(4.dp)
+                        )
+                    }
+                    SkeletonBox(
+                        modifier = Modifier
+                            .fillMaxWidth(0.8f)
+                            .height(16.dp),
+                        shape = RoundedCornerShape(4.dp)
+                    )
+                    SkeletonBox(
+                        modifier = Modifier
+                            .fillMaxWidth(0.55f)
+                            .height(12.dp),
+                        shape = RoundedCornerShape(4.dp)
+                    )
+                    SkeletonBox(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp),
+                        shape = RoundedCornerShape(3.dp)
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        SkeletonBox(
+                            modifier = Modifier
+                                .width(110.dp)
+                                .height(12.dp),
+                            shape = RoundedCornerShape(4.dp)
+                        )
+                        SkeletonBox(
+                            modifier = Modifier
+                                .width(104.dp)
+                                .height(32.dp),
+                            shape = RoundedCornerShape(10.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        // 3. Section Header Skeleton
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp, bottom = 2.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SkeletonBox(
+                    modifier = Modifier
+                        .width(160.dp)
+                        .height(14.dp),
+                    shape = RoundedCornerShape(4.dp)
+                )
+                SkeletonBox(
+                    modifier = Modifier
+                        .width(120.dp)
+                        .height(12.dp),
+                    shape = RoundedCornerShape(4.dp)
+                )
+            }
+        }
+
+        // 4. List Course Cards Skeleton (3 items)
+        items(3) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(colors.surface)
+                    .border(1.dp, colors.outlineVariant, RoundedCornerShape(18.dp))
+                    .padding(14.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    SkeletonBox(
+                        modifier = Modifier.size(92.dp),
+                        shape = RoundedCornerShape(14.dp)
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        SkeletonBox(
+                            modifier = Modifier
+                                .width(60.dp)
+                                .height(12.dp),
+                            shape = RoundedCornerShape(4.dp)
+                        )
+                        SkeletonBox(
+                            modifier = Modifier
+                                .fillMaxWidth(0.9f)
+                                .height(14.dp),
+                            shape = RoundedCornerShape(4.dp)
+                        )
+                        SkeletonBox(
+                            modifier = Modifier
+                                .fillMaxWidth(0.65f)
+                                .height(11.dp),
+                            shape = RoundedCornerShape(4.dp)
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        SkeletonBox(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp),
+                            shape = RoundedCornerShape(3.dp)
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            SkeletonBox(
+                                modifier = Modifier
+                                    .width(36.dp)
+                                    .height(10.dp),
+                                shape = RoundedCornerShape(3.dp)
+                            )
+                            SkeletonBox(
+                                modifier = Modifier
+                                    .width(56.dp)
+                                    .height(12.dp),
+                                shape = RoundedCornerShape(4.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SuccessContent(
+    state: MyCoursesUiState.Success,
+    onFilterSelect: (MyCoursesFilter) -> Unit,
+    onCourseClick: (String) -> Unit,
+    onResumeLearningClick: (courseId: String, lessonId: String) -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val showMessage = LocalShowMessage.current
+
+    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 104.dp + navBarBottom),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        item {
+            FilterChipsRow(
+                state = state,
+                onFilterSelect = onFilterSelect
+            )
+        }
+
+        state.quickResumeItem?.let { resumeItem ->
+            if (state.selectedFilter != MyCoursesFilter.COMPLETED) {
+                item {
+                    QuickResumeCard(
+                        item = resumeItem,
+                        onResumeClick = {
+                            showMessage("Tiếp tục bài học: ${resumeItem.currentLessonTitle}")
+                            onResumeLearningClick(resumeItem.courseId, resumeItem.lessonId)
+                        }
+                    )
+                }
+            }
+        }
+
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp, bottom = 2.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "DANH SÁCH KHÓA HỌC (${state.displayedCourses.size})",
+                    fontFamily = EduMindFontFamily,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.onSurface,
+                    letterSpacing = 0.5.sp
+                )
+                Text(
+                    text = "Sắp xếp: Chưa xong trước",
+                    fontFamily = EduMindFontFamily,
+                    fontSize = 11.sp,
+                    color = colors.primary,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
+
+        if (state.displayedCourses.isEmpty()) {
+            item {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 32.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Không có khóa học nào ở mục này.",
+                        fontFamily = EduMindFontFamily,
+                        fontSize = 13.sp,
+                        color = colors.onSurfaceVariant.copy(alpha = 0.75f)
+                    )
+                }
+            }
+        } else {
+            items(state.displayedCourses, key = { it.id }) { myCourse ->
+                MyCourseHorizontalCard(
+                    course = myCourse,
+                    onCourseClick = onCourseClick,
+                    onResumeLearningClick = { courseId, lessonId ->
+                        showMessage("Tiếp tục bài học: ${myCourse.nextLessonTitle}")
+                        onResumeLearningClick(courseId, lessonId)
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MyCourseHorizontalCard(
+    course: MyCourse,
+    onCourseClick: (String) -> Unit,
+    onResumeLearningClick: (courseId: String, lessonId: String) -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val isCompleted = course.progressPercent == 100
+    val darkSurface = colors.surface.luminance() < colors.onSurface.luminance()
+    val cardBackground = when {
+        !isCompleted -> colors.surface
+        darkSurface -> Success600.copy(alpha = 0.1f).compositeOver(colors.surface)
+        else -> Color(0xFFF0FDF4)
+    }
+    val cardBorderColor = when {
+        !isCompleted -> colors.outlineVariant
+        darkSurface -> Success600.copy(alpha = 0.5f)
+        else -> Color(0xFFBBF7D0)
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(cardBackground)
+            .border(1.dp, cardBorderColor, RoundedCornerShape(18.dp))
+            .clickable { onCourseClick(course.id) }
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(92.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(NebulaGradient),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.MenuBook,
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = 0.9f),
+                    modifier = Modifier.size(28.dp)
+                )
+                if (course.thumbnailUrl.isNotBlank()) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(LocalContext.current)
+                            .data(course.thumbnailUrl)
+                            .decoderFactory(SvgDecoder.Factory())
+                            .crossfade(true)
+                            .build(),
+                        contentDescription = course.title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 92.dp),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column {
+                    if (course.categoryName.isNotBlank()) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(if (isCompleted) Color(0xFFDCFCE7) else colors.primaryContainer)
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = course.categoryName,
+                                fontFamily = EduMindFontFamily,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isCompleted) Success700 else colors.onPrimaryContainer
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                    }
+
+                    Text(
+                        text = course.title,
+                        fontFamily = EduMindFontFamily,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+
+                    if (course.instructorName.isNotBlank()) {
+                        Text(
+                            text = course.instructorName,
+                            fontFamily = EduMindFontFamily,
+                            fontSize = 11.sp,
+                            color = colors.onSurfaceVariant.copy(alpha = 0.75f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (course.totalLessons > 0) "${course.completedLessons} / ${course.totalLessons} bài học" else "",
+                            fontFamily = EduMindFontFamily,
+                            fontSize = 10.sp,
+                            color = colors.onSurfaceVariant.copy(alpha = 0.75f)
+                        )
+                        Text(
+                            text = "${course.progressPercent}%",
+                            fontFamily = EduMindFontFamily,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = when {
+                                !isCompleted -> colors.primary
+                                darkSurface -> Success100
+                                else -> Success700
+                            }
+                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(3.dp))
+                            .background(if (isCompleted) MaterialTheme.eduMindColors.success.container else colors.surfaceVariant)
+                    ) {
+                        if (course.progressPercent > 0) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(fraction = (course.progressPercent / 100f).coerceIn(0.02f, 1f))
+                                    .height(6.dp)
+                                    .clip(RoundedCornerShape(3.dp))
+                                    .background(
+                                        if (isCompleted) {
+                                            Brush.horizontalGradient(listOf(Success600, Success700))
+                                        } else {
+                                            NebulaGradient
+                                        }
+                                    )
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        if (!isCompleted) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(colors.surfaceVariant)
+            )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(colors.surfaceVariant.copy(alpha = 0.8f))
+                    .padding(horizontal = 14.dp, vertical = 9.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp)
+                ) {
+                    Text(
+                        text = "Bài tiếp:",
+                        fontFamily = EduMindFontFamily,
+                        fontSize = 10.sp,
+                        color = colors.onSurfaceVariant.copy(alpha = 0.5f)
+                    )
+                    Text(
+                        text = course.nextLessonTitle.ifBlank { "Bài học tiếp theo" },
+                        fontFamily = EduMindFontFamily,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(colors.surface)
+                        .border(1.dp, colors.primary, RoundedCornerShape(10.dp))
+                        .clickable {
+                            if (course.nextLessonId.isNotBlank()) {
+                                onResumeLearningClick(course.id, course.nextLessonId)
+                            } else {
+                                onCourseClick(course.id)
+                            }
+                        }
+                        .padding(horizontal = 10.dp, vertical = 5.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.PlayArrow,
+                            contentDescription = null,
+                            tint = colors.primary,
+                            modifier = Modifier.size(12.dp)
+                        )
+                        Text(
+                            text = "Tiếp tục học",
+                            fontFamily = EduMindFontFamily,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.primary
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FilterChipsRow(
+    state: MyCoursesUiState.Success,
+    onFilterSelect: (MyCoursesFilter) -> Unit
+) {
+    LazyRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        item {
+            FilterChipItem(
+                label = "Tất cả",
+                count = state.allCourses.size,
+                isSelected = state.selectedFilter == MyCoursesFilter.ALL,
+                onClick = { onFilterSelect(MyCoursesFilter.ALL) }
+            )
+        }
+        item {
+            FilterChipItem(
+                label = "Đang học",
+                count = state.inProgressCount,
+                isSelected = state.selectedFilter == MyCoursesFilter.IN_PROGRESS,
+                onClick = { onFilterSelect(MyCoursesFilter.IN_PROGRESS) }
+            )
+        }
+        item {
+            FilterChipItem(
+                label = "Hoàn thành",
+                count = state.completedCount,
+                isSelected = state.selectedFilter == MyCoursesFilter.COMPLETED,
+                onClick = { onFilterSelect(MyCoursesFilter.COMPLETED) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun FilterChipItem(
+    label: String,
+    count: Int,
+    isSelected: Boolean,
+    onClick: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val backgroundModifier = if (isSelected) {
+        Modifier
+            .background(colors.primaryContainer)
+            .border(1.dp, colors.primary.copy(alpha = 0.45f), RoundedCornerShape(9999.dp))
+    } else {
+        Modifier
+            .background(colors.surface)
+            .border(1.dp, colors.primary.copy(alpha = 0.22f), RoundedCornerShape(9999.dp))
+    }
+
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(9999.dp))
+            .then(backgroundModifier)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            text = label,
+            fontFamily = EduMindFontFamily,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = if (isSelected) colors.onPrimaryContainer else colors.onSurfaceVariant
+        )
+        Box(
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(if (isSelected) colors.onPrimaryContainer.copy(alpha = 0.12f) else colors.primaryContainer.copy(alpha = 0.7f))
+                .padding(horizontal = 6.dp, vertical = 1.dp)
+        ) {
+            Text(
+                text = count.toString(),
+                fontFamily = EduMindFontFamily,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (isSelected) colors.onPrimaryContainer else colors.primary
+            )
+        }
+    }
+}
+
+@Composable
+private fun QuickResumeCard(
+    item: ContinueLearningItem,
+    onResumeClick: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(
+                Brush.linearGradient(
+                    listOf(
+                        Color(0xFF3B0764),
+                        Color(0xFF1E1B4B),
+                        Color(0xFF0F172A)
+                    )
+                )
+            )
+            .padding(16.dp)
+    ) {
+        Column {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(Color(0xFF8B5CF6).copy(alpha = 0.3f))
+                        .border(1.dp, Color(0xFFC084FC).copy(alpha = 0.3f), RoundedCornerShape(6.dp))
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF22C55E))
+                        )
+                        Text(
+                            text = "Đang học dở",
+                            fontFamily = EduMindFontFamily,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFFE9D5FF)
+                        )
+                    }
+                }
+
+                Text(
+                    text = "${item.progressPercent}%",
+                    fontFamily = EduMindFontFamily,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFFD8B4FE)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Text(
+                text = item.currentLessonTitle,
+                fontFamily = EduMindFontFamily,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            Text(
+                text = "Khóa: ${item.courseTitle}",
+                fontFamily = EduMindFontFamily,
+                fontSize = 11.sp,
+                color = Color(0xFFDDD6FE),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(6.dp)
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(colors.surface.copy(alpha = 0.2f))
+            ) {
+                if (item.progressPercent > 0) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(fraction = (item.progressPercent / 100f).coerceIn(0.02f, 1f))
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(3.dp))
+                            .background(NebulaGradient)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = item.remainingTimeText,
+                    fontFamily = EduMindFontFamily,
+                    fontSize = 11.sp,
+                    color = Color(0xFFC4B5FD)
+                )
+
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(NebulaGradient)
+                        .clickable(onClick = onResumeClick)
+                        .padding(horizontal = 14.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.PlayArrow,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Text(
+                        text = "Tiếp tục học",
+                        fontFamily = EduMindFontFamily,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyAllCoursesView(
+    onExploreClick: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 24.dp)
+            .padding(bottom = 60.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(110.dp)
+                .clip(RoundedCornerShape(32.dp))
+                .background(colors.surface)
+                .border(2.dp, colors.primary.copy(alpha = 0.3f), RoundedCornerShape(32.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(60.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(colors.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.MenuBook,
+                    contentDescription = null,
+                    tint = colors.onPrimaryContainer,
+                    modifier = Modifier.size(32.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Text(
+            text = "Bạn chưa mua khóa học nào",
+            fontFamily = EduMindFontFamily,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            color = colors.onSurface
+        )
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        Text(
+            text = "Bắt đầu hành trình chinh phục kiến thức công nghệ cùng lộ trình bài bản và Trợ giảng AI đồng hành 24/7!",
+            fontFamily = EduMindFontFamily,
+            fontSize = 13.sp,
+            color = colors.onSurfaceVariant.copy(alpha = 0.75f),
+            textAlign = TextAlign.Center,
+            lineHeight = 18.sp,
+            modifier = Modifier.padding(horizontal = 24.dp)
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(16.dp))
+                .background(NebulaGradient)
+                .clickable(onClick = onExploreClick)
+                .padding(horizontal = 28.dp, vertical = 13.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Explore,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(18.dp)
+            )
+            Text(
+                text = "Khám phá khóa học ngay",
+                fontFamily = EduMindFontFamily,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.White
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun QuickResumeCardPreview() {
+    QuickResumeCard(
+        item = ContinueLearningItem(
+            courseId = "1",
+            lessonId = "1",
+            courseTitle = "Lập trình Python cơ bản",
+            currentLessonTitle = "Bài 04: Cấu trúc điều kiện If-Else",
+            thumbnailUrl = "",
+            progressPercent = 45,
+            remainingTimeText = "12:45 / 24:30"
+        ),
+        onResumeClick = {}
+    )
+}
