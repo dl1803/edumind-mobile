@@ -63,6 +63,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun OnboardingScreen(
     onFinishOnboarding: () -> Unit,
+    onExploreAsGuest: () -> Unit = onFinishOnboarding,
     viewModel: OnboardingViewModel = hiltViewModel()
 ) {
     val pages = onboardingPages
@@ -75,13 +76,20 @@ fun OnboardingScreen(
         }
     }
 
+    LaunchedEffect(viewModel.navigateToGuestHome) {
+        viewModel.navigateToGuestHome.collectLatest {
+            onExploreAsGuest()
+        }
+    }
+
     val isLastPage = pagerState.currentPage == pages.size - 1
 
     OnboardingScreenContent(
         pages = pages,
         currentPage = pagerState.currentPage,
         isLastPage = isLastPage,
-        onSkipClick = { viewModel.completeOnboarding() },
+        onSkipClick = { viewModel.exploreAsGuest() },
+        onExploreAsGuestClick = { viewModel.exploreAsGuest() },
         onNextClick = {
             if (isLastPage) {
                 viewModel.completeOnboarding()
@@ -113,6 +121,7 @@ fun OnboardingScreenContent(
     currentPage: Int,
     isLastPage: Boolean,
     onSkipClick: () -> Unit,
+    onExploreAsGuestClick: () -> Unit = onSkipClick,
     onNextClick: () -> Unit,
     pagerContent: @Composable ColumnScope.() -> Unit
 ) {
@@ -229,11 +238,28 @@ fun OnboardingScreenContent(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = if (isLastPage) "Bắt đầu" else "Tiếp theo",
+                    text = if (isLastPage) "Đăng nhập / Đăng ký" else "Tiếp theo",
                     color = colors.onPrimary,
                     fontSize = 14.sp,
+                    lineHeight = 20.sp,
                     fontWeight = FontWeight.SemiBold,
                     fontFamily = EduMindFontFamily
+                )
+            }
+
+            if (isLastPage) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = "Khám phá ngay",
+                    color = colors.primary,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    fontWeight = FontWeight.Medium,
+                    fontFamily = EduMindFontFamily,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(onClick = onExploreAsGuestClick)
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
                 )
             }
         }

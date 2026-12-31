@@ -115,6 +115,8 @@ fun CourseDetailScreen(
     onNavigateToPlayer: (String) -> Unit,
     onNavigateToPayment: (String) -> Unit,
     modifier: Modifier = Modifier,
+    isGuest: Boolean = false,
+    onRequireAuth: (String) -> Unit = {},
     viewModel: CourseDetailViewModel = hiltViewModel()
 ) {
     val colors = MaterialTheme.colorScheme
@@ -206,7 +208,9 @@ fun CourseDetailScreen(
                             context.startActivity(Intent.createChooser(shareIntent, "Chia sẻ khóa học"))
                         },
                         onPlayPreview = {
-                            if (firstPreviewLesson != null) {
+                            if (isGuest) {
+                                onRequireAuth("Vui lòng đăng nhập hoặc đăng ký để xem video bài giảng thử.")
+                            } else if (firstPreviewLesson != null) {
                                 onNavigateToPlayer(firstPreviewLesson)
                             } else {
                                 showMessage("Khóa học chưa có bài giảng xem thử.")
@@ -283,6 +287,7 @@ fun CourseDetailScreen(
                             onToggleExpandAll = viewModel::onToggleExpandAll,
                             onLessonClick = { lessonId, isUnlocked ->
                                 when {
+                                    isGuest -> onRequireAuth("Vui lòng đăng nhập hoặc đăng ký để xem video bài giảng và tương tác với AI Trợ giảng.")
                                     !isUnlocked -> showMessage("Vui lòng mua khóa học để mở khóa bài học này.")
                                     lessonId.isNotBlank() -> onNavigateToPlayer(lessonId)
                                     else -> showMessage("Bài học này chưa sẵn sàng.")
@@ -295,13 +300,23 @@ fun CourseDetailScreen(
                 CourseStickyCtaBar(
                     course = course,
                     isEnrolling = state.isEnrolling,
-                    onBuyClick = { onNavigateToPayment(course.id) },
+                    onBuyClick = {
+                        if (isGuest) {
+                            onRequireAuth("Vui lòng đăng nhập hoặc đăng ký tài khoản để mua khóa học này.")
+                        } else {
+                            onNavigateToPayment(course.id)
+                        }
+                    },
                     onEnrollFreeClick = {
-                        viewModel.onEnrollClick(
-                            onPaymentRequired = {
-                                showMessage("Khóa học có phí, vui lòng mua để mở khóa")
-                            }
-                        )
+                        if (isGuest) {
+                            onRequireAuth("Vui lòng đăng nhập hoặc đăng ký tài khoản để tham gia khóa học miễn phí.")
+                        } else {
+                            viewModel.onEnrollClick(
+                                onPaymentRequired = {
+                                    showMessage("Khóa học có phí, vui lòng mua để mở khóa")
+                                }
+                            )
+                        }
                     },
                     onContinueClick = {
                         val isCompleted = course.isEnrolled && course.progressPercent >= 100
