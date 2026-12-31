@@ -1,6 +1,7 @@
 package com.edumind.app.ui.home
 
 import com.edumind.app.data.local.datastore.AppPreferences
+import com.edumind.app.data.local.prefs.TokenManager
 import com.edumind.app.data.model.response.ContinueLearningItem
 import com.edumind.app.data.model.response.CourseSummary
 import com.edumind.app.data.model.response.FeaturedCourse
@@ -10,6 +11,7 @@ import com.edumind.app.repository.NotificationRepository
 import com.edumind.app.repository.ProfileRepository
 import com.edumind.app.repository.ProgressRepository
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
@@ -38,6 +40,8 @@ class HomeViewModelTest {
     private val profileRepository: ProfileRepository = mockk()
     private val progressRepository: ProgressRepository = mockk()
     private val appPreferences: AppPreferences = mockk()
+    private val tokenManager: TokenManager = mockk()
+    private val isLoggedInFlow = MutableStateFlow(true)
     private val unreadCountFlow = MutableStateFlow(0)
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var viewModel: HomeViewModel
@@ -78,6 +82,9 @@ class HomeViewModelTest {
     fun setup() {
         Dispatchers.setMain(testDispatcher)
         every { notificationRepository.unreadCount } returns unreadCountFlow
+        every { tokenManager.isLoggedInFlow } returns isLoggedInFlow
+        every { tokenManager.isLoggedIn() } answers { isLoggedInFlow.value }
+        isLoggedInFlow.value = true
         coEvery { notificationRepository.refreshUnreadCount() } returns Result.success(0)
         every { appPreferences.userFullName } returns MutableStateFlow<String?>(null)
         every { appPreferences.userAvatarUrl } returns MutableStateFlow<String?>(null)
@@ -100,7 +107,7 @@ class HomeViewModelTest {
         coEvery { homeRepository.getNewCourses(any()) } returns Result.success(sampleCourses)
         unreadCountFlow.value = 5
 
-        viewModel = HomeViewModel(homeRepository, notificationRepository, profileRepository, progressRepository, appPreferences)
+        viewModel = HomeViewModel(homeRepository, notificationRepository, profileRepository, progressRepository, appPreferences, tokenManager)
         testDispatcher.scheduler.advanceUntilIdle()
 
         val state = viewModel.uiState.value
@@ -122,7 +129,7 @@ class HomeViewModelTest {
         // Notification API bị lỗi
         coEvery { notificationRepository.refreshUnreadCount() } returns Result.failure(RuntimeException("Lỗi mạng"))
 
-        viewModel = HomeViewModel(homeRepository, notificationRepository, profileRepository, progressRepository, appPreferences)
+        viewModel = HomeViewModel(homeRepository, notificationRepository, profileRepository, progressRepository, appPreferences, tokenManager)
         testDispatcher.scheduler.advanceUntilIdle()
 
         val state = viewModel.uiState.value
@@ -140,7 +147,7 @@ class HomeViewModelTest {
         coEvery { homeRepository.getRecommendedCourses() } returns Result.success(sampleCourses)
         coEvery { homeRepository.getNewCourses(any()) } returns Result.success(sampleCourses)
 
-        viewModel = HomeViewModel(homeRepository, notificationRepository, profileRepository, progressRepository, appPreferences)
+        viewModel = HomeViewModel(homeRepository, notificationRepository, profileRepository, progressRepository, appPreferences, tokenManager)
         testDispatcher.scheduler.advanceUntilIdle()
 
         val state = viewModel.uiState.value
@@ -158,7 +165,7 @@ class HomeViewModelTest {
         coEvery { homeRepository.getRecommendedCourses() } returns Result.success(emptyList())
         coEvery { homeRepository.getNewCourses(any()) } returns Result.success(emptyList())
 
-        viewModel = HomeViewModel(homeRepository, notificationRepository, profileRepository, progressRepository, appPreferences)
+        viewModel = HomeViewModel(homeRepository, notificationRepository, profileRepository, progressRepository, appPreferences, tokenManager)
         testDispatcher.scheduler.advanceUntilIdle()
 
         val state = viewModel.uiState.value
@@ -174,7 +181,7 @@ class HomeViewModelTest {
         coEvery { homeRepository.getRecommendedCourses() } returns Result.success(sampleCourses)
         coEvery { homeRepository.getNewCourses(any()) } returns Result.success(sampleCourses)
 
-        viewModel = HomeViewModel(homeRepository, notificationRepository, profileRepository, progressRepository, appPreferences)
+        viewModel = HomeViewModel(homeRepository, notificationRepository, profileRepository, progressRepository, appPreferences, tokenManager)
         testDispatcher.scheduler.advanceUntilIdle()
 
         viewModel.refresh()
@@ -192,7 +199,7 @@ class HomeViewModelTest {
         coEvery { homeRepository.getRecommendedCourses() } returns Result.success(sampleCourses)
         coEvery { homeRepository.getNewCourses(any()) } returns Result.success(sampleCourses)
 
-        viewModel = HomeViewModel(homeRepository, notificationRepository, profileRepository, progressRepository, appPreferences)
+        viewModel = HomeViewModel(homeRepository, notificationRepository, profileRepository, progressRepository, appPreferences, tokenManager)
         assertTrue(viewModel.uiState.value.isLoading)
 
         testDispatcher.scheduler.advanceUntilIdle()
@@ -209,7 +216,7 @@ class HomeViewModelTest {
         coEvery { homeRepository.getRecommendedCourses() } returns Result.success(sampleCourses)
         coEvery { homeRepository.getNewCourses(any()) } returns Result.success(sampleCourses)
 
-        viewModel = HomeViewModel(homeRepository, notificationRepository, profileRepository, progressRepository, appPreferences)
+        viewModel = HomeViewModel(homeRepository, notificationRepository, profileRepository, progressRepository, appPreferences, tokenManager)
         testDispatcher.scheduler.advanceUntilIdle()
         assertEquals("c1", viewModel.uiState.value.featuredCourses[0].id)
 
@@ -235,7 +242,7 @@ class HomeViewModelTest {
         coEvery { homeRepository.getRecommendedCourses() } returns Result.success(emptyList())
         coEvery { homeRepository.getNewCourses(any()) } returns Result.success(sampleCourses)
 
-        viewModel = HomeViewModel(homeRepository, notificationRepository, profileRepository, progressRepository, appPreferences)
+        viewModel = HomeViewModel(homeRepository, notificationRepository, profileRepository, progressRepository, appPreferences, tokenManager)
         testDispatcher.scheduler.advanceUntilIdle()
 
         val state = viewModel.uiState.value
@@ -254,7 +261,7 @@ class HomeViewModelTest {
             LearningProgressResponse(streakDays = 7)
         )
 
-        viewModel = HomeViewModel(homeRepository, notificationRepository, profileRepository, progressRepository, appPreferences)
+        viewModel = HomeViewModel(homeRepository, notificationRepository, profileRepository, progressRepository, appPreferences, tokenManager)
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(7, viewModel.uiState.value.streakDays)
@@ -268,12 +275,34 @@ class HomeViewModelTest {
         coEvery { homeRepository.getNewCourses(any()) } returns Result.success(sampleCourses)
         coEvery { progressRepository.getProgressOverview() } returns Result.failure(RuntimeException("offline"))
 
-        viewModel = HomeViewModel(homeRepository, notificationRepository, profileRepository, progressRepository, appPreferences)
+        viewModel = HomeViewModel(homeRepository, notificationRepository, profileRepository, progressRepository, appPreferences, tokenManager)
         testDispatcher.scheduler.advanceUntilIdle()
 
         val state = viewModel.uiState.value
         assertNull(state.errorMessage)
         assertEquals(0, state.streakDays)
         assertEquals(1, state.featuredCourses.size)
+    }
+
+    @Test
+    fun loadHomeData_guestMode_skipsAuthenticatedRequests() = runTest(testDispatcher) {
+        isLoggedInFlow.value = false
+        coEvery { homeRepository.getFeaturedCourses() } returns Result.success(sampleFeatured)
+        coEvery { homeRepository.getRecommendedCourses() } returns Result.success(sampleCourses)
+        coEvery { homeRepository.getNewCourses(any()) } returns Result.success(sampleCourses)
+
+        viewModel = HomeViewModel(homeRepository, notificationRepository, profileRepository, progressRepository, appPreferences, tokenManager)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertTrue(state.isGuest)
+        assertTrue(state.continueLearningItems.isEmpty())
+        assertEquals(0, state.unreadNotificationCount)
+        assertEquals(0, state.streakDays)
+        assertEquals(1, state.featuredCourses.size)
+        coVerify(exactly = 0) { homeRepository.getContinueLearningItems() }
+        coVerify(exactly = 0) { notificationRepository.refreshUnreadCount() }
+        coVerify(exactly = 0) { profileRepository.getProfile() }
+        coVerify(exactly = 0) { progressRepository.getProgressOverview() }
     }
 }

@@ -70,4 +70,22 @@ class OnboardingViewModelTest {
         assertEquals(true, receivedNavigation)
         job.cancel()
     }
+
+    @Test
+    fun exploreAsGuest_savesFlagAndEmitsGuestHomeNavigation() = runTest(testDispatcher) {
+        coEvery { appPreferences.setSeenOnboarding(true) } returns Unit
+
+        var receivedGuestHome = false
+        val job = launch {
+            viewModel.navigateToGuestHome.first()
+            receivedGuestHome = true
+        }
+
+        viewModel.exploreAsGuest()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 1) { appPreferences.setSeenOnboarding(true) }
+        assertEquals(true, receivedGuestHome)
+        job.cancel()
+    }
 }
