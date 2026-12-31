@@ -432,11 +432,7 @@ fun PlayerScreen(
                             val tsSeconds = (quizState as? QuizUiState.Feedback)?.let { fb ->
                                 fb.result.theoryTimestamp ?: fb.question.theoryTimestamp
                             }
-                            if (tsSeconds != null && tsSeconds >= 0f) {
-                                viewModel.seekTo((tsSeconds * 1000f).toLong())
-                            } else {
-                                viewModel.seekRelative(-20_000L)
-                            }
+                            viewModel.rewindToTheory(tsSeconds)
                             quizViewModel.rewind()
                         }
                     )
@@ -1070,6 +1066,7 @@ fun PlayerScreenContent(
                             chapters = chapters,
                             courseLessons = courseLessons,
                             currentIndex = currentChapterIndex,
+                            fallbackDurationMs = state.durationMs,
                             isPlaying = state.isPlaying,
                             isCurrentLessonCompleted = isCurrentLessonCompleted,
                             onChapterSelect = onChapterSelect,
@@ -1115,6 +1112,7 @@ private fun LessonContentTab(
     chapters: List<PlayerChapter>,
     courseLessons: List<PlayerChapter>,
     currentIndex: Int,
+    fallbackDurationMs: Long,
     isPlaying: Boolean,
     isCurrentLessonCompleted: Boolean,
     onChapterSelect: (PlayerChapter) -> Unit,
@@ -1162,9 +1160,14 @@ private fun LessonContentTab(
             Spacer(modifier = Modifier.height(2.dp))
         }
 
+        val currentLessonDurationText = currentLesson?.durationText?.takeIf { it.isNotBlank() }
+            ?: if (fallbackDurationMs > 0L) PlayerChapter.formatMs(fallbackDurationMs) else ""
+
         CurriculumSectionHeader(
             title = "NỘI DUNG BÀI HIỆN TẠI",
-            trailingText = currentLesson?.durationText ?: if (chapters.isNotEmpty()) "${chapters.size} phần" else null,
+            trailingText = currentLessonDurationText.ifBlank {
+                if (chapters.isNotEmpty()) "${chapters.size} phần" else null
+            },
             accentColor = colors.primary,
             leadingIcon = Icons.AutoMirrored.Filled.MenuBook
         )
@@ -1173,6 +1176,7 @@ private fun LessonContentTab(
             currentLesson?.let { lesson ->
                 CurrentLessonFallbackCard(
                     lesson = lesson,
+                    fallbackDurationText = currentLessonDurationText,
                     isPlaying = isPlaying
                 )
             }
@@ -1334,9 +1338,11 @@ private fun SegmentTimestampCard(
 @Composable
 private fun CurrentLessonFallbackCard(
     lesson: PlayerChapter,
+    fallbackDurationText: String,
     isPlaying: Boolean
 ) {
     val colors = MaterialTheme.colorScheme
+    val displayDuration = lesson.durationText.ifBlank { fallbackDurationText }
     val badgeModifier = if (isPlaying) {
         Modifier
             .clip(RoundedCornerShape(6.dp))
@@ -1361,18 +1367,20 @@ private fun CurrentLessonFallbackCard(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.weight(1f)
         ) {
-            Box(
-                modifier = badgeModifier.padding(horizontal = 6.dp, vertical = 3.dp)
-            ) {
-                Text(
-                    text = lesson.durationText,
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = if (isPlaying) Color.White else colors.onPrimaryContainer
-                )
+            if (displayDuration.isNotBlank()) {
+                Box(
+                    modifier = badgeModifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                ) {
+                    Text(
+                        text = displayDuration,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (isPlaying) Color.White else colors.onPrimaryContainer
+                    )
+                }
+                Spacer(modifier = Modifier.width(10.dp))
             }
-            Spacer(modifier = Modifier.width(10.dp))
             Text(
                 text = lesson.title,
                 fontFamily = EduMindFontFamily,

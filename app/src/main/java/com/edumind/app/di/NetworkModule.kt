@@ -9,6 +9,7 @@ import com.edumind.app.data.remote.api.AIApiService
 import com.edumind.app.data.remote.api.AuthApiService
 import com.edumind.app.data.remote.api.CourseApiService
 import com.edumind.app.data.remote.api.ExerciseApiService
+import com.edumind.app.data.remote.api.CachingLessonApiService
 import com.edumind.app.data.remote.api.FakeLessonApiService
 import com.edumind.app.data.remote.api.LessonApiService
 import com.edumind.app.data.remote.api.NoteApiService
@@ -156,11 +157,12 @@ object NetworkModule {
     @Provides
     @Singleton
     fun provideLessonApiService(retrofit: Retrofit): LessonApiService {
-        return if (BuildConfig.USE_FAKE_LESSON_API) {
+        val service = if (BuildConfig.USE_FAKE_LESSON_API) {
             FakeLessonApiService()
         } else {
             retrofit.create(LessonApiService::class.java)
         }
+        return CachingLessonApiService(service)
     }
 
     @Provides

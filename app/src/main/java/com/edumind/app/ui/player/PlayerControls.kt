@@ -466,7 +466,7 @@ fun PlayerControlsOverlay(
 @Composable
 fun NebulaVideoSeekbar(
     progress: Float,
-    chapterMarkers: List<Float> = listOf(0.0f, 0.35f, 0.65f, 0.85f),
+    chapterMarkers: List<Float> = emptyList(),
     onSeek: (Float) -> Unit,
     modifier: Modifier = Modifier
 ) {

@@ -508,4 +508,407 @@ class PlayerViewModelTest {
         assertEquals(45_000L, viewModel.uiState.value.positionMs)
         verify(atLeast = 2) { mockExoPlayer.seekTo(45_000L) }
     }
+
+    @Test
+    fun `VideoChapter toPlayerChapters filters invalid bounds and sorts ascending`() {
+        val rawChapters = listOf(
+            VideoChapter("Mốc cuối", 150f),
+            VideoChapter("Mốc âm", -5f),
+            VideoChapter("Mốc NaN", Float.NaN),
+            VideoChapter("Mốc vượt thời lượng", 300f),
+            VideoChapter("Mốc đúng thời lượng", 200f),
+            VideoChapter("Mở đầu", 0f),
+            VideoChapter("Giữa bài", 60.5f)
+        )
+
+        val playerChapters = rawChapters.toPlayerChapters(
+            currentLessonId = "lesson_sort",
+            maxDurationMs = 200_000L
+        )
+
+        assertEquals(3, playerChapters.size)
+        assertEquals(0L, playerChapters[0].startMs)
+        assertEquals("Mở đầu", playerChapters[0].title)
+        assertEquals("lesson_sort_seg_0", playerChapters[0].id)
+        assertEquals(60_500L, playerChapters[1].startMs)
+        assertEquals("Giữa bài", playerChapters[1].title)
+        assertEquals("lesson_sort_seg_1", playerChapters[1].id)
+        assertEquals(150_000L, playerChapters[2].startMs)
+        assertEquals("Mốc cuối", playerChapters[2].title)
+        assertEquals("lesson_sort_seg_2", playerChapters[2].id)
+    }
+
+    @Test
+    fun `rewindToTheory uses explicit timestamp when valid`() = runTest(testDispatcher) {
+        coEvery { lessonRepository.getLessonDetail(sampleLessonId) } returns Result.success(
+            sampleLessonDetail.copy(
+                durationSec = 300,
+                lastPositionSec = 0f,
+                chapters = listOf(
+                    VideoChapter("Mở đầu", 0f),
+                    VideoChapter("Phần 2", 120f)
+                )
+            )
+        )
+        every { mockExoPlayer.playbackState } returns Player.STATE_READY
+        every { mockExoPlayer.duration } returns 300_000L
+        every { mockExoPlayer.currentPosition } returns 150_000L
+        every { mockExoPlayer.playerError } returns null
+
+        val viewModel = PlayerViewModel(
+            context = context,
+            savedStateHandle = SavedStateHandle(mapOf(Screen.ARG_LESSON_ID to sampleLessonId)),
+            lessonRepository = lessonRepository,
+            progressRepository = progressRepository,
+            courseRepository = courseRepository,
+            videoUrlManager = videoUrlManager,
+            quizRepository = quizRepository
+        )
+        advanceUntilIdle()
+
+        viewModel.rewindToTheory(42.5f)
+
+        assertEquals(42_500L, viewModel.uiState.value.positionMs)
+        verify { mockExoPlayer.seekTo(42_500L) }
+    }
+
+    @Test
+    fun `rewindToTheory fallback clamps to current chapter start when within 20s`() = runTest(testDispatcher) {
+        coEvery { lessonRepository.getLessonDetail(sampleLessonId) } returns Result.success(
+            sampleLessonDetail.copy(
+                durationSec = 300,
+                lastPositionSec = 0f,
+                chapters = listOf(
+                    VideoChapter("Mở đầu", 0f),
+                    VideoChapter("Phần 2", 120f)
+                )
+            )
+        )
+        every { mockExoPlayer.playbackState } returns Player.STATE_READY
+        every { mockExoPlayer.duration } returns 300_000L
+        every { mockExoPlayer.currentPosition } returns 130_000L
+        every { mockExoPlayer.playerError } returns null
+
+        val viewModel = PlayerViewModel(
+            context = context,
+            savedStateHandle = SavedStateHandle(mapOf(Screen.ARG_LESSON_ID to sampleLessonId)),
+            lessonRepository = lessonRepository,
+            progressRepository = progressRepository,
+            courseRepository = courseRepository,
+            videoUrlManager = videoUrlManager,
+            quizRepository = quizRepository
+        )
+        advanceUntilIdle()
+
+        viewModel.rewindToTheory(null)
+
+        assertEquals(120_000L, viewModel.uiState.value.positionMs)
+        verify { mockExoPlayer.seekTo(120_000L) }
+    }
+
+    @Test
+    fun `rewindToTheory fallback rewinds 20s when safely inside current chapter`() = runTest(testDispatcher) {
+        coEvery { lessonRepository.getLessonDetail(sampleLessonId) } returns Result.success(
+            sampleLessonDetail.copy(
+                durationSec = 300,
+                lastPositionSec = 0f,
+                chapters = listOf(
+                    VideoChapter("Mở đầu", 0f),
+                    VideoChapter("Phần 2", 120f)
+                )
+            )
+        )
+        every { mockExoPlayer.playbackState } returns Player.STATE_READY
+        every { mockExoPlayer.duration } returns 300_000L
+        every { mockExoPlayer.currentPosition } returns 160_000L
+        every { mockExoPlayer.playerError } returns null
+
+        val viewModel = PlayerViewModel(
+            context = context,
+            savedStateHandle = SavedStateHandle(mapOf(Screen.ARG_LESSON_ID to sampleLessonId)),
+            lessonRepository = lessonRepository,
+            progressRepository = progressRepository,
+            courseRepository = courseRepository,
+            videoUrlManager = videoUrlManager,
+            quizRepository = quizRepository
+        )
+        advanceUntilIdle()
+
+        viewModel.rewindToTheory(null)
+
+        assertEquals(140_000L, viewModel.uiState.value.positionMs)
+        verify { mockExoPlayer.seekTo(140_000L) }
+    }
+
+    @Test
+    fun `VideoChapter toPlayerChapters drops Float MAX_VALUE and handles unknown duration`() {
+        val rawChapters = listOf(
+            VideoChapter("Tràn số", Float.MAX_VALUE),
+            VideoChapter("Vô cực", Float.POSITIVE_INFINITY),
+            VideoChapter("Phần 2", 90f),
+            VideoChapter("Phần 1", -0.0f)
+        )
+
+        val playerChapters = rawChapters.toPlayerChapters(
+            currentLessonId = "lesson_edge",
+            maxDurationMs = 0L
+        )
+
+        assertEquals(2, playerChapters.size)
+        assertEquals(0L, playerChapters[0].startMs)
+        assertEquals("Phần 1", playerChapters[0].title)
+        assertEquals(90_000L, playerChapters[1].startMs)
+        assertEquals("Phần 2", playerChapters[1].title)
+    }
+
+    @Test
+    fun `rewindToTheory rejects forward timestamp and falls back to chapter clamp`() = runTest(testDispatcher) {
+        coEvery { lessonRepository.getLessonDetail(sampleLessonId) } returns Result.success(
+            sampleLessonDetail.copy(
+                durationSec = 300,
+                lastPositionSec = 0f,
+                chapters = listOf(
+                    VideoChapter("Mở đầu", 0f),
+                    VideoChapter("Phần 2", 120f)
+                )
+            )
+        )
+        every { mockExoPlayer.playbackState } returns Player.STATE_READY
+        every { mockExoPlayer.duration } returns 300_000L
+        every { mockExoPlayer.currentPosition } returns 130_000L
+        every { mockExoPlayer.playerError } returns null
+
+        val viewModel = PlayerViewModel(
+            context = context,
+            savedStateHandle = SavedStateHandle(mapOf(Screen.ARG_LESSON_ID to sampleLessonId)),
+            lessonRepository = lessonRepository,
+            progressRepository = progressRepository,
+            courseRepository = courseRepository,
+            videoUrlManager = videoUrlManager,
+            quizRepository = quizRepository
+        )
+        advanceUntilIdle()
+
+        viewModel.rewindToTheory(180f)
+
+        assertEquals(120_000L, viewModel.uiState.value.positionMs)
+        verify { mockExoPlayer.seekTo(120_000L) }
+    }
+
+    @Test
+    fun `rewindToTheory fallback near start clamps to zero`() = runTest(testDispatcher) {
+        coEvery { lessonRepository.getLessonDetail(sampleLessonId) } returns Result.success(
+            sampleLessonDetail.copy(
+                durationSec = 300,
+                lastPositionSec = 0f,
+                chapters = listOf(VideoChapter("Mở đầu", 0f))
+            )
+        )
+        every { mockExoPlayer.playbackState } returns Player.STATE_READY
+        every { mockExoPlayer.duration } returns 300_000L
+        every { mockExoPlayer.currentPosition } returns 8_000L
+        every { mockExoPlayer.playerError } returns null
+
+        val viewModel = PlayerViewModel(
+            context = context,
+            savedStateHandle = SavedStateHandle(mapOf(Screen.ARG_LESSON_ID to sampleLessonId)),
+            lessonRepository = lessonRepository,
+            progressRepository = progressRepository,
+            courseRepository = courseRepository,
+            videoUrlManager = videoUrlManager,
+            quizRepository = quizRepository
+        )
+        advanceUntilIdle()
+
+        viewModel.rewindToTheory(Float.NaN)
+
+        assertEquals(0L, viewModel.uiState.value.positionMs)
+        verify { mockExoPlayer.seekTo(0L) }
+    }
+
+    @Test
+    fun `seekTo immediately updates currentChapterIndex and openLesson resets stale chapters`() = runTest(testDispatcher) {
+        val nextLessonId = "lesson_02"
+        coEvery { lessonRepository.getLessonDetail(sampleLessonId) } returns Result.success(
+            sampleLessonDetail.copy(
+                durationSec = 600,
+                lastPositionSec = 0f,
+                chapters = listOf(
+                    VideoChapter("Mở đầu", 0f),
+                    VideoChapter("Phần 2", 120f),
+                    VideoChapter("Phần 3", 240f)
+                )
+            )
+        )
+        coEvery { videoUrlManager.getPlaybackUrl(nextLessonId) } returns Result.success(
+            VideoPlaybackInfo(
+                lessonId = nextLessonId,
+                hlsUrl = "https://example.com/video2.m3u8",
+                expiresAt = Long.MAX_VALUE
+            )
+        )
+        coEvery { quizRepository.getLessonQuizMarkers(nextLessonId) } returns Result.success(emptyList())
+        coEvery { lessonRepository.getLessonDetail(nextLessonId) } returns Result.success(
+            sampleLessonDetail.copy(
+                id = nextLessonId,
+                durationSec = 300,
+                lastPositionSec = 0f,
+                chapters = emptyList()
+            )
+        )
+        every { mockExoPlayer.playbackState } returns Player.STATE_READY
+        every { mockExoPlayer.duration } returns 600_000L
+        every { mockExoPlayer.currentPosition } returns 0L
+        every { mockExoPlayer.playerError } returns null
+
+        val viewModel = PlayerViewModel(
+            context = context,
+            savedStateHandle = SavedStateHandle(mapOf(Screen.ARG_LESSON_ID to sampleLessonId)),
+            lessonRepository = lessonRepository,
+            progressRepository = progressRepository,
+            courseRepository = courseRepository,
+            videoUrlManager = videoUrlManager,
+            quizRepository = quizRepository
+        )
+        advanceUntilIdle()
+
+        viewModel.seekTo(250_000L)
+        assertEquals(2, viewModel.currentChapterIndex.value)
+        assertTrue(viewModel.chapters.value[2].isCurrent)
+
+        viewModel.openLesson(nextLessonId)
+        advanceUntilIdle()
+
+        assertTrue(viewModel.chapters.value.isEmpty())
+        assertEquals(0, viewModel.currentChapterIndex.value)
+    }
+
+    @Test
+    fun `initial load marks first chapter isCurrent even when currentChapterIndex starts at zero`() = runTest(testDispatcher) {
+        coEvery { lessonRepository.getLessonDetail(sampleLessonId) } returns Result.success(
+            sampleLessonDetail.copy(
+                durationSec = 300,
+                lastPositionSec = 0f,
+                chapters = listOf(
+                    VideoChapter("Mở đầu", 0f),
+                    VideoChapter("Phần 2", 120f)
+                )
+            )
+        )
+        every { mockExoPlayer.playbackState } returns Player.STATE_READY
+        every { mockExoPlayer.duration } returns 300_000L
+        every { mockExoPlayer.currentPosition } returns 0L
+        every { mockExoPlayer.playerError } returns null
+
+        val viewModel = PlayerViewModel(
+            context = context,
+            savedStateHandle = SavedStateHandle(mapOf(Screen.ARG_LESSON_ID to sampleLessonId)),
+            lessonRepository = lessonRepository,
+            progressRepository = progressRepository,
+            courseRepository = courseRepository,
+            videoUrlManager = videoUrlManager,
+            quizRepository = quizRepository
+        )
+        advanceUntilIdle()
+
+        assertEquals(0, viewModel.currentChapterIndex.value)
+        assertTrue(viewModel.chapters.value[0].isCurrent)
+        assertFalse(viewModel.chapters.value[1].isCurrent)
+    }
+
+    @Test
+    fun `rewindToTheory at position zero ignores positive timestamp and stays at zero`() = runTest(testDispatcher) {
+        coEvery { lessonRepository.getLessonDetail(sampleLessonId) } returns Result.success(
+            sampleLessonDetail.copy(
+                durationSec = 300,
+                lastPositionSec = 0f,
+                chapters = listOf(VideoChapter("Mở đầu", 0f))
+            )
+        )
+        every { mockExoPlayer.playbackState } returns Player.STATE_READY
+        every { mockExoPlayer.duration } returns 300_000L
+        every { mockExoPlayer.currentPosition } returns 0L
+        every { mockExoPlayer.playerError } returns null
+
+        val viewModel = PlayerViewModel(
+            context = context,
+            savedStateHandle = SavedStateHandle(mapOf(Screen.ARG_LESSON_ID to sampleLessonId)),
+            lessonRepository = lessonRepository,
+            progressRepository = progressRepository,
+            courseRepository = courseRepository,
+            videoUrlManager = videoUrlManager,
+            quizRepository = quizRepository
+        )
+        advanceUntilIdle()
+
+        viewModel.rewindToTheory(100f)
+
+        assertEquals(0L, viewModel.uiState.value.positionMs)
+        verify { mockExoPlayer.seekTo(0L) }
+    }
+
+    @Test
+    fun `startLesson highlights chapter matching pending seek when exoPlayer position is still zero`() = runTest(testDispatcher) {
+        coEvery { lessonRepository.getLessonDetail(sampleLessonId) } returns Result.success(
+            sampleLessonDetail.copy(
+                durationSec = 300,
+                lastPositionSec = 150f,
+                chapters = listOf(
+                    VideoChapter("Mở đầu", 0f),
+                    VideoChapter("Phần 2", 120f)
+                )
+            )
+        )
+        every { mockExoPlayer.playbackState } returns Player.STATE_BUFFERING
+        every { mockExoPlayer.duration } returns androidx.media3.common.C.TIME_UNSET
+        every { mockExoPlayer.currentPosition } returns 0L
+        every { mockExoPlayer.playerError } returns null
+
+        val viewModel = PlayerViewModel(
+            context = context,
+            savedStateHandle = SavedStateHandle(mapOf(Screen.ARG_LESSON_ID to sampleLessonId)),
+            lessonRepository = lessonRepository,
+            progressRepository = progressRepository,
+            courseRepository = courseRepository,
+            videoUrlManager = videoUrlManager,
+            quizRepository = quizRepository
+        )
+        advanceUntilIdle()
+
+        assertEquals(0, viewModel.currentChapterIndex.value)
+        assertTrue(viewModel.chapters.value[0].isCurrent)
+    }
+
+    @Test
+    fun `startLesson highlights chapter matching lastPosition after auto-resume near start`() = runTest(testDispatcher) {
+        coEvery { lessonRepository.getLessonDetail(sampleLessonId) } returns Result.success(
+            sampleLessonDetail.copy(
+                durationSec = 300,
+                lastPositionSec = 3f,
+                chapters = listOf(
+                    VideoChapter("Mở đầu", 0f),
+                    VideoChapter("Phần 2", 2f)
+                )
+            )
+        )
+        every { mockExoPlayer.playbackState } returns Player.STATE_BUFFERING
+        every { mockExoPlayer.duration } returns androidx.media3.common.C.TIME_UNSET
+        every { mockExoPlayer.currentPosition } returns 0L
+        every { mockExoPlayer.playerError } returns null
+
+        val viewModel = PlayerViewModel(
+            context = context,
+            savedStateHandle = SavedStateHandle(mapOf(Screen.ARG_LESSON_ID to sampleLessonId)),
+            lessonRepository = lessonRepository,
+            progressRepository = progressRepository,
+            courseRepository = courseRepository,
+            videoUrlManager = videoUrlManager,
+            quizRepository = quizRepository
+        )
+        advanceUntilIdle()
+
+        assertEquals(1, viewModel.currentChapterIndex.value)
+        assertTrue(viewModel.chapters.value[1].isCurrent)
+        assertFalse(viewModel.chapters.value[0].isCurrent)
+    }
 }
