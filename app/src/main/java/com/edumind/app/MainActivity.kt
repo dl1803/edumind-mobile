@@ -25,6 +25,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navOptions
 import com.edumind.app.data.local.datastore.AppPreferences
 import com.edumind.app.data.local.datastore.ThemeMode
+import com.edumind.app.data.local.prefs.TokenManager
 import com.edumind.app.ui.navigation.AppNavGraph
 import com.edumind.app.ui.navigation.Screen
 import com.edumind.app.ui.player.pip.PipHost
@@ -59,6 +60,9 @@ class MainActivity : ComponentActivity(), PipHost {
 
     @Inject
     lateinit var sessionEventBus: SessionEventBus
+
+    @Inject
+    lateinit var tokenManager: TokenManager
 
     private val pipActionReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -100,7 +104,12 @@ class MainActivity : ComponentActivity(), PipHost {
                     addOnNewIntentListener(listener)
                     onDispose { removeOnNewIntentListener(listener) }
                 }
-                AppNavGraph(navController = navController, sessionEvents = sessionEventBus.events)
+                val isLoggedIn by tokenManager.isLoggedInFlow.collectAsState()
+                AppNavGraph(
+                    navController = navController,
+                    sessionEvents = sessionEventBus.events,
+                    isLoggedIn = isLoggedIn
+                )
             }
         }
     }

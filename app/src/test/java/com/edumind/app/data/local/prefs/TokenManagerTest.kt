@@ -59,5 +59,17 @@ class TokenManagerTest {
         assertNull(tokenManager.getAccessToken())
         assertNull(tokenManager.getRefreshToken())
         assertFalse(tokenManager.isLoggedIn())
+        assertFalse(tokenManager.isLoggedInFlow.value)
+    }
+
+    @Test
+    fun isLoggedInFlow_emitsUpdatesOnSaveAndClear() {
+        assertFalse(tokenManager.isLoggedInFlow.value)
+
+        tokenManager.saveTokens("access_1", "refresh_1")
+        assertTrue(tokenManager.isLoggedInFlow.value)
+
+        tokenManager.clearTokens()
+        assertFalse(tokenManager.isLoggedInFlow.value)
     }
 }

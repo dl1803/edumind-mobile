@@ -18,14 +18,27 @@ class OnboardingViewModel @Inject constructor(
     private val _navigateToLogin = MutableSharedFlow<Unit>()
     val navigateToLogin: SharedFlow<Unit> = _navigateToLogin.asSharedFlow()
 
+    private val _navigateToGuestHome = MutableSharedFlow<Unit>()
+    val navigateToGuestHome: SharedFlow<Unit> = _navigateToGuestHome.asSharedFlow()
+
     /**
-     * Được gọi khi người dùng bấm "Bỏ qua" hoặc bấm "Bắt đầu" ở slide cuối.
+     * Được gọi khi người dùng bấm "Đăng nhập / Đăng ký" ở slide cuối.
      * Lưu trạng thái has_seen_onboarding = true vào DataStore và phát sự kiện chuyển hướng.
      */
     fun completeOnboarding() {
         viewModelScope.launch {
             appPreferences.setSeenOnboarding(true)
             _navigateToLogin.emit(Unit)
+        }
+    }
+
+    /**
+     * Được gọi khi người dùng bấm "Bỏ qua" hoặc "Khám phá ngay" để vào Trang chủ ở chế độ Khách.
+     */
+    fun exploreAsGuest() {
+        viewModelScope.launch {
+            appPreferences.setSeenOnboarding(true)
+            _navigateToGuestHome.emit(Unit)
         }
     }
 
