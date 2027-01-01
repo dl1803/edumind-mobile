@@ -18,12 +18,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.edumind.app.ui.common.AppMessageHost
+import com.edumind.app.ui.common.AuthRequiredDialog
 import com.edumind.app.ui.common.LocalShowMessage
 import com.edumind.app.ui.theme.EduMindFontFamily
 import androidx.compose.ui.text.style.TextAlign
@@ -65,10 +70,67 @@ import kotlinx.coroutines.flow.Flow
 fun AppNavGraph(
     navController: NavHostController,
     sessionEvents: Flow<SessionEvent>,
+    isLoggedIn: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
+
+    var pendingAuthRoute by rememberSaveable { mutableStateOf<String?>(null) }
+    var authPromptMessage by remember { mutableStateOf<String?>(null) }
+
+    fun requestAuth(message: String, returnRoute: String?) {
+        pendingAuthRoute = returnRoute
+        authPromptMessage = message
+    }
+
+    fun navigateToAuthResult() {
+        val target = pendingAuthRoute
+        pendingAuthRoute = null
+        authPromptMessage = null
+        navController.navigate(Screen.Home.route) {
+            popUpTo(0) { inclusive = true }
+            launchSingleTop = true
+        }
+        if (!target.isNullOrBlank() && target != Screen.Home.route) {
+            if (bottomNavItems.any { it.route == target }) {
+                navController.navigate(target) {
+                    popUpTo(navController.graph.findStartDestination().id) {
+                        saveState = true
+                    }
+                    launchSingleTop = true
+                    restoreState = true
+                }
+            } else {
+                navController.navigate(target) {
+                    launchSingleTop = true
+                }
+            }
+        }
+    }
+
+    fun navigateToTab(route: String) {
+        if (!isLoggedIn && AccessPolicy.requiresAuth(route)) {
+            requestAuth(AccessPolicy.authPromptMessageFor(route), route)
+            return
+        }
+        navController.navigate(route) {
+            popUpTo(navController.graph.findStartDestination().id) {
+                saveState = true
+            }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
+    fun redirectDeepLinkToLogin(targetRoute: String) {
+        pendingAuthRoute = targetRoute
+        authPromptMessage = null
+        navController.navigate(Screen.Login.route) {
+            popUpTo(Screen.Home.route) { inclusive = false }
+            launchSingleTop = true
+        }
+    }
 
     // Chỉ hiển thị Bottom Navigation Bar khi route hiện tại nằm trong 5 tab chính
     val shouldShowBottomBar = bottomNavItems.any { it.route == currentRoute }
@@ -95,6 +157,8 @@ fun AppNavGraph(
                     null, Screen.Splash.route, Screen.Onboarding.route, Screen.Login.route,
                     Screen.Register.route, Screen.ForgotPassword.route -> return@collect
                 }
+                authPromptMessage = null
+                pendingAuthRoute = null
                 navController.navigate(Screen.Login.route) {
                     popUpTo(0) { inclusive = true }
                     launchSingleTop = true
@@ -150,6 +214,13 @@ fun AppNavGraph(
                             navController.navigate(Screen.Login.route) {
                                 popUpTo(Screen.Onboarding.route) { inclusive = true }
                             }
+                        },
+                        onExploreAsGuest = {
+                            pendingAuthRoute = null
+                            authPromptMessage = null
+                            navController.navigate(Screen.Home.route) {
+                                popUpTo(Screen.Onboarding.route) { inclusive = true }
+                            }
                         }
                     )
                 }
@@ -164,9 +235,7 @@ fun AppNavGraph(
                 ) {
                     LoginScreen(
                         onLoginSuccess = {
-                            navController.navigate(Screen.Home.route) {
-                                popUpTo(Screen.Login.route) { inclusive = true }
-                            }
+                            navigateToAuthResult()
                         },
                         onNavigateToRegister = {
                             navController.navigate(Screen.Register.route)
@@ -176,6 +245,14 @@ fun AppNavGraph(
                         },
                         onNavigateToOtp = { _ ->
                             navController.navigate(Screen.Register.route)
+                        },
+                        onContinueAsGuest = {
+                            pendingAuthRoute = null
+                            authPromptMessage = null
+                            navController.navigate(Screen.Home.route) {
+                                popUpTo(0) { inclusive = true }
+                                launchSingleTop = true
+                            }
                         }
                     )
                 }
@@ -183,9 +260,7 @@ fun AppNavGraph(
                 composable(Screen.Register.route) {
                     RegisterScreen(
                         onRegisterSuccess = {
-                            navController.navigate(Screen.Home.route) {
-                                popUpTo(Screen.Register.route) { inclusive = true }
-                            }
+                            navigateToAuthResult()
                         },
                         onNavigateToLogin = {
                             navController.navigate(Screen.Login.route) {
@@ -221,28 +296,46 @@ fun AppNavGraph(
                             navController.navigate(Screen.CourseDetail.createRoute(courseId))
                         },
                         onContinueClick = { _, lessonId ->
-                            navController.navigate(Screen.VideoPlayer.createRoute(lessonId))
+                            if (!isLoggedIn) {
+                                requestAuth(
+                                    AccessPolicy.authPromptMessageFor(Screen.VideoPlayer.createRoute(lessonId)),
+                                    Screen.VideoPlayer.createRoute(lessonId)
+                                )
+                            } else {
+                                navController.navigate(Screen.VideoPlayer.createRoute(lessonId))
+                            }
                         },
                         onSearchClick = {
                             navController.navigate(Screen.Search.route)
                         },
                         onNotificationClick = {
-                            navController.navigate(Screen.Notification.route)
-                        },
-                        onAvatarClick = {
-                            navController.navigate(Screen.Profile.route)
-                        },
-                        onStreakClick = {
-                            navController.navigate(Screen.Progress.route) {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
-                                }
-                                launchSingleTop = true
-                                restoreState = true
+                            if (!isLoggedIn) {
+                                requestAuth(
+                                    AccessPolicy.authPromptMessageFor(Screen.Notification.route),
+                                    Screen.Notification.route
+                                )
+                            } else {
+                                navController.navigate(Screen.Notification.route)
                             }
                         },
+                        onAvatarClick = {
+                            navigateToTab(Screen.Profile.route)
+                        },
+                        onStreakClick = {
+                            navigateToTab(Screen.Progress.route)
+                        },
                         onSeeAllCoursesClick = {
-                            navController.navigate(Screen.MyCourses.route)
+                            navigateToTab(Screen.MyCourses.route)
+                        },
+                        onExploreCoursesClick = {
+                            navigateToTab(Screen.Explore.route)
+                        },
+                        onLoginClick = {
+                            pendingAuthRoute = Screen.Home.route
+                            authPromptMessage = null
+                            navController.navigate(Screen.Login.route) {
+                                launchSingleTop = true
+                            }
                         }
                     )
                 }
@@ -259,131 +352,163 @@ fun AppNavGraph(
                 }
 
                 composable(Screen.MyCourses.route) {
-                    MyCoursesScreen(
-                        onCourseClick = { courseId ->
-                            navController.navigate(Screen.CourseDetail.createRoute(courseId))
-                        },
-                        onResumeLearningClick = { _, lessonId ->
-                            navController.navigate(Screen.VideoPlayer.createRoute(lessonId))
-                        },
-                        onExploreClick = {
-                            navController.navigate(Screen.Explore.route) {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
-                                }
-                                launchSingleTop = true
-                                restoreState = true
+                    RequireAuthGuard(
+                        isLoggedIn = isLoggedIn,
+                        route = Screen.MyCourses.route,
+                        onRedirectToLogin = ::redirectDeepLinkToLogin
+                    ) {
+                        MyCoursesScreen(
+                            onCourseClick = { courseId ->
+                                navController.navigate(Screen.CourseDetail.createRoute(courseId))
+                            },
+                            onResumeLearningClick = { _, lessonId ->
+                                navController.navigate(Screen.VideoPlayer.createRoute(lessonId))
+                            },
+                            onExploreClick = {
+                                navigateToTab(Screen.Explore.route)
                             }
-                        }
-                    )
+                        )
+                    }
                 }
 
                 composable(Screen.Progress.route) {
-                    ProgressScreen(
-                        onExploreClick = {
-                            navController.navigate(Screen.Explore.route) {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
-                                }
-                                launchSingleTop = true
-                                restoreState = true
+                    RequireAuthGuard(
+                        isLoggedIn = isLoggedIn,
+                        route = Screen.Progress.route,
+                        onRedirectToLogin = ::redirectDeepLinkToLogin
+                    ) {
+                        ProgressScreen(
+                            onExploreClick = {
+                                navigateToTab(Screen.Explore.route)
+                            },
+                            onCourseClick = { courseId ->
+                                navController.navigate(Screen.CourseDetail.createRoute(courseId))
+                            },
+                            onPlayClick = { courseId ->
+                                navController.navigate(Screen.CourseDetail.createRoute(courseId))
+                            },
+                            onNotificationClick = {
+                                navController.navigate(Screen.Notification.route)
+                            },
+                            onAvatarClick = {
+                                navigateToTab(Screen.Profile.route)
                             }
-                        },
-                        onCourseClick = { courseId ->
-                            navController.navigate(Screen.CourseDetail.createRoute(courseId))
-                        },
-                        onPlayClick = { courseId ->
-                            navController.navigate(Screen.CourseDetail.createRoute(courseId))
-                        },
-                        onNotificationClick = {
-                            navController.navigate(Screen.Notification.route)
-                        },
-                        onAvatarClick = {
-                            navController.navigate(Screen.Profile.route) {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
-                                }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        }
-                    )
+                        )
+                    }
                 }
 
                 composable(Screen.Profile.route) {
-                    ProfileScreen(
-                        onEditProfileClick = {
-                            navController.navigate(Screen.EditProfile.route)
-                        },
-                        onChangePasswordClick = {
-                            navController.navigate(Screen.ChangePassword.route)
-                        },
-                        onNotificationsClick = {
-                            navController.navigate(Screen.Notification.route)
-                        },
-                        onPaymentHistoryClick = {
-                            navController.navigate(Screen.PaymentHistory.route)
-                        },
-                        onSettingsClick = {
-                            navController.navigate(Screen.Settings.route)
-                        },
-                        onLogoutSuccess = {
-                            navController.navigate(Screen.Login.route) {
-                                popUpTo(0) { inclusive = true }
+                    RequireAuthGuard(
+                        isLoggedIn = isLoggedIn,
+                        route = Screen.Profile.route,
+                        onRedirectToLogin = ::redirectDeepLinkToLogin
+                    ) {
+                        ProfileScreen(
+                            onEditProfileClick = {
+                                navController.navigate(Screen.EditProfile.route)
+                            },
+                            onChangePasswordClick = {
+                                navController.navigate(Screen.ChangePassword.route)
+                            },
+                            onNotificationsClick = {
+                                navController.navigate(Screen.Notification.route)
+                            },
+                            onPaymentHistoryClick = {
+                                navController.navigate(Screen.PaymentHistory.route)
+                            },
+                            onSettingsClick = {
+                                navController.navigate(Screen.Settings.route)
+                            },
+                            onLogoutSuccess = {
+                                pendingAuthRoute = null
+                                authPromptMessage = null
+                                navController.navigate(Screen.Login.route) {
+                                    popUpTo(0) { inclusive = true }
+                                }
                             }
-                        }
-                    )
+                        )
+                    }
                 }
 
                 composable(Screen.EditProfile.route) {
-                    EditProfileScreen(
-                        onBackClick = { navController.popBackStack() }
-                    )
+                    RequireAuthGuard(
+                        isLoggedIn = isLoggedIn,
+                        route = Screen.EditProfile.route,
+                        onRedirectToLogin = ::redirectDeepLinkToLogin
+                    ) {
+                        EditProfileScreen(
+                            onBackClick = { navController.popBackStack() }
+                        )
+                    }
                 }
 
                 composable(Screen.ChangePassword.route) {
-                    ChangePasswordScreen(
-                        onBackClick = { navController.popBackStack() },
-                        onForgotPasswordClick = {
-                            navController.navigate(Screen.ForgotPassword.route)
-                        }
-                    )
+                    RequireAuthGuard(
+                        isLoggedIn = isLoggedIn,
+                        route = Screen.ChangePassword.route,
+                        onRedirectToLogin = ::redirectDeepLinkToLogin
+                    ) {
+                        ChangePasswordScreen(
+                            onBackClick = { navController.popBackStack() },
+                            onForgotPasswordClick = {
+                                navController.navigate(Screen.ForgotPassword.route)
+                            }
+                        )
+                    }
                 }
 
                 composable(Screen.Notification.route) {
-                    NotificationScreen(
-                        onBackClick = { navController.popBackStack() },
-                        onCourseClick = { courseId ->
-                            navController.navigate(Screen.CourseDetail.createRoute(courseId))
-                        },
-                        onLessonClick = { lessonId ->
-                            navController.navigate(Screen.VideoPlayer.createRoute(lessonId))
-                        },
-                        onPaymentClick = {
-                            navController.navigate(Screen.PaymentHistory.route)
-                        }
-                    )
+                    RequireAuthGuard(
+                        isLoggedIn = isLoggedIn,
+                        route = Screen.Notification.route,
+                        onRedirectToLogin = ::redirectDeepLinkToLogin
+                    ) {
+                        NotificationScreen(
+                            onBackClick = { navController.popBackStack() },
+                            onCourseClick = { courseId ->
+                                navController.navigate(Screen.CourseDetail.createRoute(courseId))
+                            },
+                            onLessonClick = { lessonId ->
+                                navController.navigate(Screen.VideoPlayer.createRoute(lessonId))
+                            },
+                            onPaymentClick = {
+                                navController.navigate(Screen.PaymentHistory.route)
+                            }
+                        )
+                    }
                 }
 
                 composable(Screen.PaymentHistory.route) {
-                    PaymentHistoryScreen(
-                        onBackClick = { navController.popBackStack() },
-                        onPendingOrderClick = { orderId ->
-                            navController.navigate(Screen.PaymentResult.createRoute(orderId))
-                        },
-                        onExploreCourses = {
-                            navController.navigate(Screen.Explore.route) {
-                                popUpTo(Screen.Home.route)
-                                launchSingleTop = true
+                    RequireAuthGuard(
+                        isLoggedIn = isLoggedIn,
+                        route = Screen.PaymentHistory.route,
+                        onRedirectToLogin = ::redirectDeepLinkToLogin
+                    ) {
+                        PaymentHistoryScreen(
+                            onBackClick = { navController.popBackStack() },
+                            onPendingOrderClick = { orderId ->
+                                navController.navigate(Screen.PaymentResult.createRoute(orderId))
+                            },
+                            onExploreCourses = {
+                                navController.navigate(Screen.Explore.route) {
+                                    popUpTo(Screen.Home.route)
+                                    launchSingleTop = true
+                                }
                             }
-                        }
-                    )
+                        )
+                    }
                 }
 
                 composable(Screen.Settings.route) {
-                    SettingsScreen(
-                        onBackClick = { navController.popBackStack() }
-                    )
+                    RequireAuthGuard(
+                        isLoggedIn = isLoggedIn,
+                        route = Screen.Settings.route,
+                        onRedirectToLogin = ::redirectDeepLinkToLogin
+                    ) {
+                        SettingsScreen(
+                            onBackClick = { navController.popBackStack() }
+                        )
+                    }
                 }
 
                 composable(
@@ -391,7 +516,8 @@ fun AppNavGraph(
                     arguments = listOf(
                         navArgument(Screen.ARG_COURSE_ID) { type = NavType.StringType }
                     )
-                ) {
+                ) { entry ->
+                    val currentCourseId = entry.arguments?.getString(Screen.ARG_COURSE_ID).orEmpty()
                     CourseDetailScreen(
                         onNavigateBack = { navController.popBackStack() },
                         onNavigateToPlayer = { lessonId ->
@@ -403,6 +529,15 @@ fun AppNavGraph(
                             navController.navigate(Screen.Payment.createRoute(courseId)) {
                                 launchSingleTop = true
                             }
+                        },
+                        isGuest = !isLoggedIn,
+                        onRequireAuth = { reason ->
+                            val returnRoute = if (currentCourseId.isNotBlank()) {
+                                Screen.CourseDetail.createRoute(currentCourseId)
+                            } else {
+                                Screen.Home.route
+                            }
+                            requestAuth(reason, returnRoute)
                         }
                     )
                 }
@@ -424,20 +559,27 @@ fun AppNavGraph(
                             animationSpec = tween(200)
                         )
                     }
-                ) {
-                    PaymentScreen(
-                        onBackClick = { navController.popBackStack() },
-                        onAlreadyOwned = { lessonId ->
-                            navController.navigate(Screen.VideoPlayer.createRoute(lessonId)) {
-                                popUpTo(Screen.Payment.route) { inclusive = true }
+                ) { entry ->
+                    val targetCourseId = entry.arguments?.getString(Screen.ARG_COURSE_ID).orEmpty()
+                    RequireAuthGuard(
+                        isLoggedIn = isLoggedIn,
+                        route = Screen.Payment.createRoute(targetCourseId),
+                        onRedirectToLogin = ::redirectDeepLinkToLogin
+                    ) {
+                        PaymentScreen(
+                            onBackClick = { navController.popBackStack() },
+                            onAlreadyOwned = { lessonId ->
+                                navController.navigate(Screen.VideoPlayer.createRoute(lessonId)) {
+                                    popUpTo(Screen.Payment.route) { inclusive = true }
+                                }
+                            },
+                            onOpenResult = { orderId, courseId ->
+                                navController.navigate(Screen.PaymentResult.createRoute(orderId, courseId)) {
+                                    popUpTo(Screen.Payment.route) { inclusive = true }
+                                }
                             }
-                        },
-                        onOpenResult = { orderId, courseId ->
-                            navController.navigate(Screen.PaymentResult.createRoute(orderId, courseId)) {
-                                popUpTo(Screen.Payment.route) { inclusive = true }
-                            }
-                        }
-                    )
+                        )
+                    }
                 }
 
                 composable(
@@ -455,33 +597,41 @@ fun AppNavGraph(
                             uriPattern = "edumind://payment/result?orderId={orderId}&courseId={courseId}"
                         }
                     )
-                ) {
-                    PaymentResultScreen(
-                        onNavigateToCourse = { courseId ->
-                            navController.navigate(Screen.CourseDetail.createRoute(courseId)) {
-                                popUpTo(Screen.PaymentResult.route) { inclusive = true }
-                                launchSingleTop = true
+                ) { entry ->
+                    val targetOrderId = entry.arguments?.getString(Screen.ARG_ORDER_ID).orEmpty()
+                    val targetCourseId = entry.arguments?.getString(Screen.ARG_COURSE_ID)
+                    RequireAuthGuard(
+                        isLoggedIn = isLoggedIn,
+                        route = Screen.PaymentResult.createRoute(targetOrderId, targetCourseId),
+                        onRedirectToLogin = ::redirectDeepLinkToLogin
+                    ) {
+                        PaymentResultScreen(
+                            onNavigateToCourse = { courseId ->
+                                navController.navigate(Screen.CourseDetail.createRoute(courseId)) {
+                                    popUpTo(Screen.PaymentResult.route) { inclusive = true }
+                                    launchSingleTop = true
+                                }
+                            },
+                            onNavigateToMyCourses = {
+                                navController.navigate(Screen.MyCourses.route) {
+                                    popUpTo(Screen.PaymentResult.route) { inclusive = true }
+                                    launchSingleTop = true
+                                }
+                            },
+                            onNavigateToHome = {
+                                navController.navigate(Screen.Home.route) {
+                                    popUpTo(Screen.PaymentResult.route) { inclusive = true }
+                                    launchSingleTop = true
+                                }
+                            },
+                            onRetryPayment = { courseId ->
+                                navController.navigate(Screen.Payment.createRoute(courseId)) {
+                                    popUpTo(Screen.PaymentResult.route) { inclusive = true }
+                                    launchSingleTop = true
+                                }
                             }
-                        },
-                        onNavigateToMyCourses = {
-                            navController.navigate(Screen.MyCourses.route) {
-                                popUpTo(Screen.PaymentResult.route) { inclusive = true }
-                                launchSingleTop = true
-                            }
-                        },
-                        onNavigateToHome = {
-                            navController.navigate(Screen.Home.route) {
-                                popUpTo(Screen.PaymentResult.route) { inclusive = true }
-                                launchSingleTop = true
-                            }
-                        },
-                        onRetryPayment = { courseId ->
-                            navController.navigate(Screen.Payment.createRoute(courseId)) {
-                                popUpTo(Screen.PaymentResult.route) { inclusive = true }
-                                launchSingleTop = true
-                            }
-                        }
-                    )
+                        )
+                    }
                 }
 
                 composable(Screen.Search.route) {
@@ -516,13 +666,20 @@ fun AppNavGraph(
                             animationSpec = tween(200)
                         )
                     }
-                ) {
-                    PlayerScreen(
-                        onBackClick = { navController.popBackStack() },
-                        onExerciseClick = { exerciseId ->
-                            navController.navigate(Screen.Exercise.createRoute(exerciseId))
-                        }
-                    )
+                ) { entry ->
+                    val targetLessonId = entry.arguments?.getString(Screen.ARG_LESSON_ID).orEmpty()
+                    RequireAuthGuard(
+                        isLoggedIn = isLoggedIn,
+                        route = Screen.VideoPlayer.createRoute(targetLessonId),
+                        onRedirectToLogin = ::redirectDeepLinkToLogin
+                    ) {
+                        PlayerScreen(
+                            onBackClick = { navController.popBackStack() },
+                            onExerciseClick = { exerciseId ->
+                                navController.navigate(Screen.Exercise.createRoute(exerciseId))
+                            }
+                        )
+                    }
                 }
 
                 composable(
@@ -542,15 +699,22 @@ fun AppNavGraph(
                             animationSpec = tween(200)
                         )
                     }
-                ) {
-                    ExerciseScreen(
-                        onBackClick = { navController.popBackStack() },
-                        onViewResult = { exerciseId ->
-                            navController.navigate(Screen.ExerciseResult.createRoute(exerciseId)) {
-                                popUpTo(Screen.Exercise.route) { inclusive = true }
+                ) { entry ->
+                    val targetExerciseId = entry.arguments?.getString(Screen.ARG_EXERCISE_ID).orEmpty()
+                    RequireAuthGuard(
+                        isLoggedIn = isLoggedIn,
+                        route = Screen.Exercise.createRoute(targetExerciseId),
+                        onRedirectToLogin = ::redirectDeepLinkToLogin
+                    ) {
+                        ExerciseScreen(
+                            onBackClick = { navController.popBackStack() },
+                            onViewResult = { exerciseId ->
+                                navController.navigate(Screen.ExerciseResult.createRoute(exerciseId)) {
+                                    popUpTo(Screen.Exercise.route) { inclusive = true }
+                                }
                             }
-                        }
-                    )
+                        )
+                    }
                 }
 
                 composable(
@@ -570,25 +734,38 @@ fun AppNavGraph(
                             animationSpec = tween(200)
                         )
                     }
-                ) {
-                    ExerciseResultScreen(
-                        onBackClick = { navController.popBackStack() },
-                        onRetryClick = { exerciseId ->
-                            navController.navigate(Screen.Exercise.createRoute(exerciseId)) {
-                                popUpTo(Screen.ExerciseResult.route) { inclusive = true }
+                ) { entry ->
+                    val targetExerciseId = entry.arguments?.getString(Screen.ARG_EXERCISE_ID).orEmpty()
+                    RequireAuthGuard(
+                        isLoggedIn = isLoggedIn,
+                        route = Screen.ExerciseResult.createRoute(targetExerciseId),
+                        onRedirectToLogin = ::redirectDeepLinkToLogin
+                    ) {
+                        ExerciseResultScreen(
+                            onBackClick = { navController.popBackStack() },
+                            onRetryClick = { exerciseId ->
+                                navController.navigate(Screen.Exercise.createRoute(exerciseId)) {
+                                    popUpTo(Screen.ExerciseResult.route) { inclusive = true }
+                                }
                             }
-                        }
-                    )
+                        )
+                    }
                 }
 
                 if (com.edumind.app.BuildConfig.DEBUG) {
                     composable(Screen.PlayerPoc.route) {
-                        PlayerScreen(
-                            onBackClick = { navController.popBackStack() },
-                            onExerciseClick = { exerciseId ->
-                                navController.navigate(Screen.Exercise.createRoute(exerciseId))
-                            }
-                        )
+                        RequireAuthGuard(
+                            isLoggedIn = isLoggedIn,
+                            route = Screen.PlayerPoc.route,
+                            onRedirectToLogin = ::redirectDeepLinkToLogin
+                        ) {
+                            PlayerScreen(
+                                onBackClick = { navController.popBackStack() },
+                                onExerciseClick = { exerciseId ->
+                                    navController.navigate(Screen.Exercise.createRoute(exerciseId))
+                                }
+                            )
+                        }
                     }
                 }
             }
@@ -598,16 +775,54 @@ fun AppNavGraph(
             BottomNavBar(
                 currentRoute = currentRoute,
                 onNavigateToRoute = { targetRoute ->
-                    navController.navigate(targetRoute) {
-                        popUpTo(navController.graph.findStartDestination().id) {
-                            saveState = true
-                        }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
+                    navigateToTab(targetRoute)
                 },
                 modifier = Modifier.align(Alignment.BottomCenter)
             )
         }
+
+        val currentPrompt = authPromptMessage
+        if (currentPrompt != null) {
+            AuthRequiredDialog(
+                message = currentPrompt,
+                onDismiss = {
+                    authPromptMessage = null
+                    pendingAuthRoute = null
+                },
+                onLoginClick = {
+                    authPromptMessage = null
+                    navController.navigate(Screen.Login.route) {
+                        launchSingleTop = true
+                    }
+                },
+                onRegisterClick = {
+                    authPromptMessage = null
+                    navController.navigate(Screen.Register.route) {
+                        launchSingleTop = true
+                    }
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun RequireAuthGuard(
+    isLoggedIn: Boolean,
+    route: String,
+    onRedirectToLogin: (String) -> Unit,
+    content: @Composable () -> Unit
+) {
+    if (isLoggedIn) {
+        content()
+    } else {
+        LaunchedEffect(route) {
+            onRedirectToLogin(route)
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.surface)
+        )
     }
 }

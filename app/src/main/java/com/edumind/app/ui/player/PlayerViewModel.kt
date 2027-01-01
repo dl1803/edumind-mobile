@@ -54,6 +54,7 @@ import javax.inject.Inject
 private const val TAG = "PlayerViewModel"
 private const val KEY_IS_FULLSCREEN = "is_fullscreen"
 private const val MAX_RENEW_ATTEMPTS = 2
+private const val THEORY_REWIND_FALLBACK_MS = 20_000L
 private val URL_REJECTED_STATUS_CODES = setOf(401, 403, 410)
 
 sealed interface LessonLoadState {
@@ -254,11 +255,22 @@ class PlayerViewModel @Inject constructor(
 
         // Nạp danh sách phân đoạn mốc thời gian của bài hiện tại và cấu trúc bài học trong khóa
         if (lesson.chapters.isNotEmpty()) {
-            val videoChapters = lesson.chapters.toPlayerChapters(lesson.id)
+            val videoChapters = lesson.chapters.toPlayerChapters(
+                currentLessonId = lesson.id,
+                maxDurationMs = lesson.durationMs
+            )
             _chapters.value = videoChapters
-            updateCurrentChapterIndex(exoPlayer.currentPosition)
+            if (videoChapters.isEmpty()) {
+                _currentChapterIndex.value = 0
+            } else {
+                val initialPosMs = pendingSeekPositionMs
+                    ?: exoPlayer.currentPosition.takeIf { it > 0L }
+                    ?: _uiState.value.positionMs.coerceAtLeast(0L)
+                updateCurrentChapterIndex(initialPosMs)
+            }
         } else {
             _chapters.value = emptyList()
+            _currentChapterIndex.value = 0
         }
         if (lesson.courseId.isNotBlank()) {
             viewModelScope.launch {
@@ -579,6 +591,7 @@ class PlayerViewModel @Inject constructor(
                 error = null
             )
         }
+        updateCurrentChapterIndex(clamped)
         scheduleControlsAutoHide()
         saveCurrentProgress()
     }
@@ -593,6 +606,32 @@ class PlayerViewModel @Inject constructor(
             ?: exoPlayer.currentPosition.takeIf { it > 0L }
             ?: _uiState.value.positionMs
         seekTo(basePos + offsetMs)
+    }
+
+    fun rewindToTheory(theoryTimestampSec: Float?) {
+        val basePos = pendingSeekPositionMs
+            ?: exoPlayer.currentPosition.takeIf { it > 0L }
+            ?: _uiState.value.positionMs
+        if (theoryTimestampSec != null && theoryTimestampSec.isFinite() && theoryTimestampSec >= 0f) {
+            val rawTargetMs = theoryTimestampSec.toDouble() * 1000.0
+            val targetMs = if (rawTargetMs >= Long.MAX_VALUE.toDouble()) Long.MAX_VALUE else rawTargetMs.toLong()
+            if (targetMs == 0L || (basePos > 0L && targetMs < basePos)) {
+                seekTo(targetMs)
+                return
+            }
+        }
+        val currentChapterStartMs = _chapters.value
+            .asSequence()
+            .filter { it.isTimestampMarker }
+            .mapNotNull { it.startMs }
+            .filter { it <= basePos }
+            .maxOrNull()
+            ?: 0L
+        val fallbackTargetMs = maxOf(
+            currentChapterStartMs,
+            (basePos - THEORY_REWIND_FALLBACK_MS).coerceAtLeast(0L)
+        )
+        seekTo(fallbackTargetMs)
     }
 
     fun toggleControlsVisibility() {
@@ -635,6 +674,9 @@ class PlayerViewModel @Inject constructor(
         currentStreamUrl = null
         knownDurationMs = 0L
         pendingSeekPositionMs = null
+        _chapters.value = emptyList()
+        _currentChapterIndex.value = 0
+        _courseLessons.update { list -> list.map { it.copy(isCurrent = false) } }
         _resumePromptPositionMs.value = null
         _uiState.update { it.copy(positionMs = 0L, durationMs = 0L, error = null) }
         fetchLesson(newLessonId)
@@ -673,8 +715,11 @@ class PlayerViewModel @Inject constructor(
             if (idx >= 0) idx else 0
         }
 
+        val needsFlagSync = chapterList.indices.any { i -> chapterList[i].isCurrent != (i == newIndex) }
         if (_currentChapterIndex.value != newIndex) {
             _currentChapterIndex.value = newIndex
+        }
+        if (needsFlagSync) {
             _chapters.update { list ->
                 list.mapIndexed { i, ch -> ch.copy(isCurrent = i == newIndex) }
             }

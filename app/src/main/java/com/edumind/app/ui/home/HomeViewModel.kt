@@ -3,6 +3,7 @@ package com.edumind.app.ui.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.edumind.app.data.local.datastore.AppPreferences
+import com.edumind.app.data.local.prefs.TokenManager
 import com.edumind.app.data.model.response.FeaturedCourse
 import com.edumind.app.repository.HomeRepository
 import com.edumind.app.repository.NotificationRepository
@@ -15,6 +16,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -25,22 +27,50 @@ class HomeViewModel @Inject constructor(
     private val notificationRepository: NotificationRepository,
     private val profileRepository: ProfileRepository,
     private val progressRepository: ProgressRepository,
-    private val appPreferences: AppPreferences
+    private val appPreferences: AppPreferences,
+    private val tokenManager: TokenManager
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(HomeUiState())
+    private val _uiState = MutableStateFlow(HomeUiState(isGuest = !tokenManager.isLoggedIn()))
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
     init {
+        observeAuthState()
         observeUnreadCount()
         observeUserProfile()
         loadHomeData()
     }
 
+    private fun observeAuthState() {
+        viewModelScope.launch {
+            tokenManager.isLoggedInFlow
+                .drop(1)
+                .collect { isLoggedIn ->
+                    _uiState.update { state ->
+                        if (isLoggedIn) {
+                            state.copy(isGuest = false)
+                        } else {
+                            state.copy(
+                                isGuest = true,
+                                continueLearningItems = emptyList(),
+                                unreadNotificationCount = 0,
+                                userDisplayName = "",
+                                userAvatarUrl = null,
+                                streakDays = 0
+                            )
+                        }
+                    }
+                    loadHomeData()
+                }
+        }
+    }
+
     private fun observeUnreadCount() {
         viewModelScope.launch {
             notificationRepository.unreadCount.collect { count ->
-                _uiState.update { it.copy(unreadNotificationCount = count) }
+                if (tokenManager.isLoggedIn()) {
+                    _uiState.update { it.copy(unreadNotificationCount = count) }
+                }
             }
         }
     }
@@ -50,47 +80,54 @@ class HomeViewModel @Inject constructor(
             combine(appPreferences.userFullName, appPreferences.userAvatarUrl) { name, avatar ->
                 name.orEmpty() to avatar
             }.collect { (name, avatar) ->
-                _uiState.update { it.copy(userDisplayName = name, userAvatarUrl = avatar) }
+                if (tokenManager.isLoggedIn()) {
+                    _uiState.update { it.copy(userDisplayName = name, userAvatarUrl = avatar) }
+                }
             }
         }
     }
 
     fun refreshUnreadCount() {
+        if (!tokenManager.isLoggedIn()) return
         viewModelScope.launch { notificationRepository.refreshUnreadCount() }
     }
 
     fun loadHomeData() {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            _uiState.update { it.copy(isLoading = true, isGuest = !tokenManager.isLoggedIn(), errorMessage = null) }
             fetchDataInternal()
         }
     }
 
     fun refresh() {
         viewModelScope.launch {
-            _uiState.update { it.copy(isRefreshing = true, errorMessage = null) }
+            _uiState.update { it.copy(isRefreshing = true, isGuest = !tokenManager.isLoggedIn(), errorMessage = null) }
             fetchDataInternal()
         }
     }
 
     private suspend fun fetchDataInternal() = coroutineScope {
         try {
-            // Tải song song 5 luồng độc lập
+            val isLoggedIn = tokenManager.isLoggedIn()
+
+            // Luồng công khai cho cả Khách vãng lai và Học viên đã đăng nhập
             val featuredDeferred = async { homeRepository.getFeaturedCourses() }
-            val continueDeferred = async { homeRepository.getContinueLearningItems() }
             val recommendedDeferred = async { homeRepository.getRecommendedCourses() }
             val newCoursesDeferred = async { homeRepository.getNewCourses(page = 1) }
-            val unreadDeferred = async { notificationRepository.refreshUnreadCount() }
-            val profileDeferred = async { profileRepository.getProfile() }
-            val progressDeferred = async { progressRepository.getProgressOverview() }
+
+            // Chỉ tải dữ liệu cá nhân khi đã có phiên đăng nhập hợp lệ
+            val continueDeferred = if (isLoggedIn) async { homeRepository.getContinueLearningItems() } else null
+            val unreadDeferred = if (isLoggedIn) async { notificationRepository.refreshUnreadCount() } else null
+            val profileDeferred = if (isLoggedIn) async { profileRepository.getProfile() } else null
+            val progressDeferred = if (isLoggedIn) async { progressRepository.getProgressOverview() } else null
 
             val featuredResult = featuredDeferred.await()
-            val continueResult = continueDeferred.await()
             val recommendedResult = recommendedDeferred.await()
             val newCoursesResult = newCoursesDeferred.await()
-            unreadDeferred.await()
-            profileDeferred.await()
-            val progressResult = progressDeferred.await()
+            val continueResult = continueDeferred?.await()
+            unreadDeferred?.await()
+            profileDeferred?.await()
+            val progressResult = progressDeferred?.await()
 
             // Chỉ kiểm tra lỗi trên các phân đoạn cốt lõi của trang chủ:
             val primaryFailure = listOf(featuredResult, recommendedResult, newCoursesResult)
@@ -103,6 +140,7 @@ class HomeViewModel @Inject constructor(
                     it.copy(
                         isLoading = false,
                         isRefreshing = false,
+                        isGuest = !isLoggedIn,
                         errorMessage = errorMsg
                     )
                 }
@@ -128,11 +166,21 @@ class HomeViewModel @Inject constructor(
                     state.copy(
                         isLoading = false,
                         isRefreshing = false,
+                        isGuest = !isLoggedIn,
                         featuredCourses = resolvedFeatured,
-                        continueLearningItems = continueResult.getOrDefault(state.continueLearningItems),
+                        continueLearningItems = if (isLoggedIn) {
+                            continueResult?.getOrDefault(state.continueLearningItems) ?: state.continueLearningItems
+                        } else {
+                            emptyList()
+                        },
                         recommendedCourses = recommendedResult.getOrDefault(state.recommendedCourses),
                         newCourses = fetchedNew,
-                        streakDays = progressResult.getOrNull()?.streakDays ?: state.streakDays,
+                        unreadNotificationCount = if (isLoggedIn) state.unreadNotificationCount else 0,
+                        streakDays = if (isLoggedIn) {
+                            progressResult?.getOrNull()?.streakDays ?: state.streakDays
+                        } else {
+                            0
+                        },
                         errorMessage = null
                     )
                 }

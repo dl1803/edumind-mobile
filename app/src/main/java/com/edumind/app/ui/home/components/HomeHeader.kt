@@ -56,10 +56,12 @@ fun HomeHeader(
     onAvatarClick: () -> Unit,
     onNotificationClick: () -> Unit,
     onStreakClick: () -> Unit = {},
+    isGuest: Boolean = false,
+    onLoginClick: () -> Unit = onAvatarClick,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
-    val displayName = userName.ifBlank { DEFAULT_DISPLAY_NAME }
+    val displayName = if (isGuest) "Khách" else userName.ifBlank { DEFAULT_DISPLAY_NAME }
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -120,27 +122,29 @@ fun HomeHeader(
                     lineHeight = 16.sp,
                     color = colors.onSurfaceVariant.copy(alpha = 0.75f)
                 )
-                Spacer(modifier = Modifier.width(8.dp))
-                val hasStreak = streakDays > 0
-                val streakBg = if (hasStreak) Warning100 else colors.surface.copy(alpha = 0.85f)
-                val streakBorder = if (hasStreak) Color(0xFFFDE68A) else colors.outlineVariant
-                val streakTextColor = if (hasStreak) Warning700 else colors.onSurfaceVariant
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(streakBg, RoundedCornerShape(12.dp))
-                        .border(1.dp, streakBorder, RoundedCornerShape(12.dp))
-                        .clickable(onClick = onStreakClick)
-                        .padding(horizontal = 8.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = "🔥 $streakDays ngày",
-                        fontFamily = EduMindFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 10.sp,
-                        lineHeight = 14.sp,
-                        color = streakTextColor
-                    )
+                if (!isGuest) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    val hasStreak = streakDays > 0
+                    val streakBg = if (hasStreak) Warning100 else colors.surface.copy(alpha = 0.85f)
+                    val streakBorder = if (hasStreak) Color(0xFFFDE68A) else colors.outlineVariant
+                    val streakTextColor = if (hasStreak) Warning700 else colors.onSurfaceVariant
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(streakBg, RoundedCornerShape(12.dp))
+                            .border(1.dp, streakBorder, RoundedCornerShape(12.dp))
+                            .clickable(onClick = onStreakClick)
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = "🔥 $streakDays ngày",
+                            fontFamily = EduMindFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 10.sp,
+                            lineHeight = 14.sp,
+                            color = streakTextColor
+                        )
+                    }
                 }
             }
             Text(
@@ -152,64 +156,84 @@ fun HomeHeader(
             )
         }
 
-        // Icon Chuông: Icon chuông tô màu Gradient Nebula + Badge đỏ tròn chuẩn trên vai phải chuông
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = onNotificationClick
-                ),
-            contentAlignment = Alignment.Center
-        ) {
+        if (isGuest) {
             Box(
-                modifier = Modifier.size(28.dp),
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(NebulaBrush)
+                    .clickable(onClick = onLoginClick)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Filled.Notifications,
-                    contentDescription = "Thông báo",
-                    modifier = Modifier
-                        .size(28.dp)
-                        .graphicsLayer(alpha = 0.99f)
-                        .drawWithCache {
-                            onDrawWithContent {
-                                drawContent()
-                                drawRect(NebulaBrush, blendMode = BlendMode.SrcIn)
-                            }
-                        }
+                Text(
+                    text = "Đăng nhập",
+                    fontFamily = EduMindFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
+                    color = Color.White
                 )
-
-                if (unreadCount > 0) {
-                    val displayCount = if (unreadCount > 9) "9+" else unreadCount.toString()
-                    val badgeSize = if (displayCount.length > 2) 18.dp else 16.dp
-                    Box(
+            }
+        } else {
+            // Icon Chuông: Icon chuông tô màu Gradient Nebula + Badge đỏ tròn chuẩn trên vai phải chuông
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onNotificationClick
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier.size(28.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Notifications,
+                        contentDescription = "Thông báo",
                         modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .offset(x = 3.dp, y = (-2).dp)
-                            .size(badgeSize)
-                            .background(Error600, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = displayCount,
-                            style = TextStyle(
-                                fontFamily = EduMindFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = if (displayCount.length > 2) 7.5.sp else 10.sp,
-                                color = Color.White,
-                                textAlign = TextAlign.Center,
-                                lineHeight = if (displayCount.length > 2) 7.5.sp else 10.sp,
-                                platformStyle = @Suppress("DEPRECATION") PlatformTextStyle(
-                                    includeFontPadding = false
-                                ),
-                                lineHeightStyle = LineHeightStyle(
-                                    alignment = LineHeightStyle.Alignment.Center,
-                                    trim = LineHeightStyle.Trim.Both
+                            .size(28.dp)
+                            .graphicsLayer(alpha = 0.99f)
+                            .drawWithCache {
+                                onDrawWithContent {
+                                    drawContent()
+                                    drawRect(NebulaBrush, blendMode = BlendMode.SrcIn)
+                                }
+                            }
+                    )
+
+                    if (unreadCount > 0) {
+                        val displayCount = if (unreadCount > 9) "9+" else unreadCount.toString()
+                        val badgeSize = if (displayCount.length > 2) 18.dp else 16.dp
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .offset(x = 3.dp, y = (-2).dp)
+                                .size(badgeSize)
+                                .background(Error600, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = displayCount,
+                                style = TextStyle(
+                                    fontFamily = EduMindFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = if (displayCount.length > 2) 7.5.sp else 10.sp,
+                                    color = Color.White,
+                                    textAlign = TextAlign.Center,
+                                    lineHeight = if (displayCount.length > 2) 7.5.sp else 10.sp,
+                                    platformStyle = @Suppress("DEPRECATION") PlatformTextStyle(
+                                        includeFontPadding = false
+                                    ),
+                                    lineHeightStyle = LineHeightStyle(
+                                        alignment = LineHeightStyle.Alignment.Center,
+                                        trim = LineHeightStyle.Trim.Both
+                                    )
                                 )
                             )
-                        )
+                        }
                     }
                 }
             }

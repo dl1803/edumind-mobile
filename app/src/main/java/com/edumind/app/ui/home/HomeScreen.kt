@@ -70,6 +70,8 @@ fun HomeScreen(
     onAvatarClick: () -> Unit = {},
     onStreakClick: () -> Unit = {},
     onSeeAllCoursesClick: () -> Unit = {},
+    onExploreCoursesClick: () -> Unit = onSeeAllCoursesClick,
+    onLoginClick: () -> Unit = onAvatarClick,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val colors = MaterialTheme.colorScheme
@@ -167,7 +169,9 @@ fun HomeScreen(
                                 unreadCount = uiState.unreadNotificationCount,
                                 onAvatarClick = onAvatarClick,
                                 onNotificationClick = onNotificationClick,
-                                onStreakClick = onStreakClick
+                                onStreakClick = onStreakClick,
+                                isGuest = uiState.isGuest,
+                                onLoginClick = onLoginClick
                             )
                         }
 
@@ -188,8 +192,8 @@ fun HomeScreen(
                             }
                         }
 
-                        // 4. Tiếp tục học (Span 2 cột)
-                        if (uiState.continueLearningItems.isNotEmpty()) {
+                        // 4. Tiếp tục học (Span 2 cột — chỉ hiện khi đã đăng nhập)
+                        if (!uiState.isGuest && uiState.continueLearningItems.isNotEmpty()) {
                             item(span = { GridItemSpan(maxLineSpan) }) {
                                 ContinueLearningSection(
                                     items = uiState.continueLearningItems,
@@ -222,7 +226,7 @@ fun HomeScreen(
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 13.sp,
                                         color = colors.primary,
-                                        modifier = Modifier.clickable(onClick = onSeeAllCoursesClick)
+                                        modifier = Modifier.clickable(onClick = onExploreCoursesClick)
                                     )
                                 }
                             }
@@ -258,7 +262,7 @@ fun HomeScreen(
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 13.sp,
                                         color = colors.primary,
-                                        modifier = Modifier.clickable(onClick = onSeeAllCoursesClick)
+                                        modifier = Modifier.clickable(onClick = onExploreCoursesClick)
                                     )
                                 }
                             }
@@ -285,7 +289,7 @@ fun HomeScreen(
                         modifier = Modifier.align(Alignment.TopCenter)
                     ) {
                         HomeStickyHeader(
-                            unreadCount = uiState.unreadNotificationCount,
+                            unreadCount = if (uiState.isGuest) 0 else uiState.unreadNotificationCount,
                             onSearchClick = onSearchClick,
                             onNotificationClick = onNotificationClick
                         )

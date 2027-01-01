@@ -7,6 +7,7 @@ import com.edumind.app.data.model.response.FeaturedCourse
 data class HomeUiState(
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
+    val isGuest: Boolean = false,
     val featuredCourses: List<FeaturedCourse> = emptyList(),
     val continueLearningItems: List<ContinueLearningItem> = emptyList(),
     val recommendedCourses: List<CourseSummary> = emptyList(),
