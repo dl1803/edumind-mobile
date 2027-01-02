@@ -190,7 +190,15 @@ class AuthViewModel @Inject constructor(
                                 _uiState.update { it.copy(showUnverifiedSnackbar = true) }
                             }
                             "ACCOUNT_LOCKED" -> {
-                                _uiState.update { it.copy(showAccountLockedDialog = true) }
+                                val msg = error.message.ifBlank {
+                                    "Tài khoản của bạn đang bị khóa. Vui lòng liên hệ quản trị viên để được hỗ trợ."
+                                }
+                                _uiState.update {
+                                    it.copy(
+                                        showAccountLockedDialog = true,
+                                        generalErrorMessage = msg
+                                    )
+                                }
                             }
                             else -> {
                                 val msg = error.message
