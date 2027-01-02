@@ -1,5 +1,8 @@
 package com.edumind.app.ui.auth.login
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.keyframes
 import androidx.compose.foundation.Image
@@ -21,9 +24,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -38,6 +44,7 @@ import com.edumind.app.ui.auth.components.PasswordField
 import com.edumind.app.ui.common.EduMindSnackbar
 import com.edumind.app.ui.common.LocalShowMessage
 import com.edumind.app.ui.theme.*
+import com.edumind.app.util.Constants
 import kotlinx.coroutines.flow.collectLatest
 
 @Composable
@@ -398,7 +405,7 @@ fun LoginScreen(
                                 text = if (!uiState.generalErrorMessage.isNullOrBlank()) {
                                     uiState.generalErrorMessage!!
                                 } else {
-                                    "Tài khoản của bạn đã bị tạm khóa do nhập sai mật khẩu quá 5 lần. Vui lòng thử lại sau 15 phút hoặc liên hệ quản trị viên."
+                                    "Tài khoản của bạn đang bị khóa. Vui lòng thử lại sau hoặc liên hệ quản trị viên."
                                 },
                                 style = MaterialTheme.typography.bodySmall.copy(
                                     fontSize = 12.sp,
@@ -428,6 +435,34 @@ fun LoginScreen(
                                     )
                                 )
                             }
+                            Spacer(modifier = Modifier.height(12.dp))
+                            val context = LocalContext.current
+                            val clipboard = LocalClipboardManager.current
+                            Text(
+                                text = "Liên hệ hỗ trợ",
+                                color = colors.primary,
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                ),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable {
+                                        val intent = Intent(
+                                            Intent.ACTION_SENDTO,
+                                            Uri.parse("mailto:${Constants.SUPPORT_EMAIL}")
+                                        ).apply {
+                                            putExtra(Intent.EXTRA_SUBJECT, "Yêu cầu hỗ trợ mở khóa tài khoản EduMind")
+                                        }
+                                        try {
+                                            context.startActivity(intent)
+                                        } catch (_: ActivityNotFoundException) {
+                                            clipboard.setText(AnnotatedString(Constants.SUPPORT_EMAIL))
+                                            showMessage("Đã sao chép email hỗ trợ: ${Constants.SUPPORT_EMAIL}")
+                                        }
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                            )
                         }
                     }
                 }

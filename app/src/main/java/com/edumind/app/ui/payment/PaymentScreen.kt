@@ -45,6 +45,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.CheckCircleOutline
@@ -544,10 +545,17 @@ private fun AwaitingContent(
         if (!rawUrl.isNullOrBlank()) {
             if (validPaymentUrl(rawUrl)) {
                 PaymentButton(
-                    text = "Mở trên trình duyệt (dự phòng)",
+                    text = "Mở trang thanh toán PayOS",
                     onClick = { onOpenPaymentUrl(rawUrl) },
                     style = EduMindButtonStyle.Outlined,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 )
             } else {
                 Text("Liên kết thanh toán không hợp lệ.", style = PaymentType.caption, color = palette.failure.onContainer)

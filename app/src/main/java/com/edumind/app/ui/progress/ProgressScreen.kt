@@ -438,8 +438,8 @@ private fun ProgressContent(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 KpiCard(
-                    title = "${state.data.totalExercisesPassed} / ${state.data.totalExercises} bài",
-                    subtitle = "Đạt yêu cầu",
+                    title = "${state.data.totalExercisesPassed} / ${state.data.totalExercises}",
+                    subtitle = "Bài tập đạt",
                     customIcon = { SolidCheckCircleIcon(tint = palette.success.solid) },
                     iconBg = palette.success.container,
                     modifier = Modifier.weight(1f)

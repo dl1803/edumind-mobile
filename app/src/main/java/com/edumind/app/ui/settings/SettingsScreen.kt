@@ -1,5 +1,8 @@
 package com.edumind.app.ui.settings
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
 import android.text.format.Formatter
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -20,8 +23,10 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.OndemandVideo
 import androidx.compose.material.icons.outlined.PlayCircleOutline
@@ -38,11 +43,13 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -54,7 +61,9 @@ import coil.imageLoader
 import com.edumind.app.R
 import com.edumind.app.data.local.datastore.ThemeMode
 import com.edumind.app.ui.common.EduMindButton
+import com.edumind.app.ui.common.LocalShowMessage
 import com.edumind.app.ui.theme.*
+import com.edumind.app.util.Constants
 import com.edumind.app.ui.theme.Typography as EduMindTypography
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -189,6 +198,50 @@ private fun SettingsContent(
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.onSurfaceVariant.copy(alpha = 0.9f)
                     )
+                }
+            }
+            val context = LocalContext.current
+            val clipboard = LocalClipboardManager.current
+            val showMessage = LocalShowMessage.current
+            SettingsGroup("Hỗ trợ & Liên hệ") {
+                SettingsRow(
+                    icon = Icons.Outlined.Email,
+                    iconColor = colors.primary,
+                    iconBackground = colors.primaryContainer.copy(alpha = 0.5f),
+                    label = "Email hỗ trợ",
+                    description = Constants.SUPPORT_EMAIL,
+                    modifier = Modifier.clickable(role = Role.Button) {
+                        val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:${Constants.SUPPORT_EMAIL}")).apply {
+                            putExtra(Intent.EXTRA_SUBJECT, "Hỗ trợ EduMind")
+                        }
+                        try {
+                            context.startActivity(intent)
+                        } catch (_: ActivityNotFoundException) {
+                            clipboard.setText(AnnotatedString(Constants.SUPPORT_EMAIL))
+                            showMessage("Đã sao chép email: ${Constants.SUPPORT_EMAIL}")
+                        }
+                    }
+                ) {
+                    SettingsChevron()
+                }
+                SettingsDivider()
+                SettingsRow(
+                    icon = Icons.Outlined.Call,
+                    iconColor = Success600,
+                    iconBackground = Success100,
+                    label = "Hotline hỗ trợ",
+                    description = Constants.SUPPORT_PHONE_DISPLAY,
+                    modifier = Modifier.clickable(role = Role.Button) {
+                        val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${Constants.SUPPORT_PHONE}"))
+                        try {
+                            context.startActivity(intent)
+                        } catch (_: ActivityNotFoundException) {
+                            clipboard.setText(AnnotatedString(Constants.SUPPORT_PHONE))
+                            showMessage("Đã sao chép số điện thoại: ${Constants.SUPPORT_PHONE_DISPLAY}")
+                        }
+                    }
+                ) {
+                    SettingsChevron()
                 }
             }
         }

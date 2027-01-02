@@ -171,11 +171,17 @@ fun SummarySheetContent(
             .border(1.dp, colors.primary.copy(alpha = 0.35f), RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            SummaryDragHandle(onClose = onClose)
-            SummaryHeader(
-                isLoading = state is SummaryUiState.Loading,
-                lessonTitle = lessonTitle
-            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(colors.primaryContainer.copy(alpha = 0.7f))
+            ) {
+                SummaryDragHandle(onClose = onClose)
+                SummaryHeader(
+                    isLoading = state is SummaryUiState.Loading,
+                    lessonTitle = lessonTitle
+                )
+            }
             HorizontalDivider(
                 modifier = Modifier.fillMaxWidth(),
                 thickness = 1.dp,
@@ -305,7 +311,6 @@ private fun SummaryHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(colors.primaryContainer.copy(alpha = 0.7f))
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
