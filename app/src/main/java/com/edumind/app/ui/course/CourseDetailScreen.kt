@@ -200,10 +200,18 @@ fun CourseDetailScreen(
                         canPreview = canPreview,
                         onBack = onNavigateBack,
                         onShare = {
+                            val priceText = if (course.priceVnd <= 0L) "Miễn phí" else course.priceVnd.toVnd()
+                            val shareText = buildString {
+                                append("Khóa học \"${course.title}\" trên EduMind")
+                                if (course.instructor.name.isNotBlank()) {
+                                    append("\nGiảng viên: ${course.instructor.name}")
+                                }
+                                append("\nHọc phí: $priceText")
+                            }
                             val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                 type = "text/plain"
                                 putExtra(Intent.EXTRA_SUBJECT, course.title)
-                                putExtra(Intent.EXTRA_TEXT, "Tham gia khóa học \"${course.title}\" trên EduMind: https://edumind.app/courses/${course.id}")
+                                putExtra(Intent.EXTRA_TEXT, shareText)
                             }
                             context.startActivity(Intent.createChooser(shareIntent, "Chia sẻ khóa học"))
                         },
@@ -1168,7 +1176,8 @@ private fun CourseIntroTab(
 
             val bioText = course.instructor.bio
             if (!bioText.isNullOrBlank()) {
-                var isExpanded by rememberSaveable { mutableStateOf(false) }
+                var isExpanded by rememberSaveable(bioText) { mutableStateOf(false) }
+                var hasOverflow by remember(bioText) { mutableStateOf(false) }
 
                 HorizontalDivider(
                     color = colors.outlineVariant.copy(alpha = 0.6f),
@@ -1188,10 +1197,15 @@ private fun CourseIntroTab(
                         lineHeight = 19.sp,
                         color = colors.onSurfaceVariant.copy(alpha = 0.9f),
                         maxLines = if (isExpanded) Int.MAX_VALUE else 3,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        onTextLayout = { result ->
+                            if (!isExpanded) {
+                                hasOverflow = result.hasVisualOverflow
+                            }
+                        }
                     )
 
-                    if (bioText.length > 120) {
+                    if (hasOverflow || isExpanded) {
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = if (isExpanded) "Thu gọn ↑" else "Xem thêm ↓",

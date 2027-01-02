@@ -130,7 +130,8 @@ fun NoteItem(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        // Nội dung văn bản ghi chú (sử dụng cleanContent đã bỏ tiền tố tag)
+        var hasOverflow by remember(note.cleanContent) { mutableStateOf(false) }
+
         Text(
             text = note.cleanContent,
             fontFamily = EduMindFontFamily,
@@ -139,11 +140,15 @@ fun NoteItem(
             color = colors.onSurface,
             lineHeight = 19.sp,
             maxLines = if (isExpanded) Int.MAX_VALUE else 3,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            onTextLayout = { result ->
+                if (!isExpanded) {
+                    hasOverflow = result.hasVisualOverflow
+                }
+            }
         )
 
-        // Nút "Xem thêm" / "Thu gọn" nếu nội dung dài
-        if (note.cleanContent.length > 120 || note.cleanContent.count { it == '\n' } >= 3) {
+        if (hasOverflow || isExpanded) {
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = if (isExpanded) "Thu gọn" else "Xem thêm",

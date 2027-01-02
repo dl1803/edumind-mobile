@@ -219,6 +219,26 @@ class AuthViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertTrue(viewModel.uiState.value.showAccountLockedDialog)
+        assertEquals("Tài khoản bị khóa", viewModel.uiState.value.generalErrorMessage)
+    }
+
+    @Test
+    fun login_serverReturns403AccountLockedBlankMessage_usesNeutralLockedMessage() = runTest {
+        coEvery { authRepository.login(any(), any()) } returns Result.failure(
+            AppException(httpCode = 403, errorCode = "ACCOUNT_LOCKED", message = "")
+        )
+
+        viewModel.onEmailChanged("locked@edumind.edu.vn")
+        viewModel.onPasswordChanged("ValidPass@123")
+
+        viewModel.login()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.showAccountLockedDialog)
+        assertEquals(
+            "Tài khoản của bạn đang bị khóa. Vui lòng liên hệ quản trị viên để được hỗ trợ.",
+            viewModel.uiState.value.generalErrorMessage
+        )
     }
 
     @Test
