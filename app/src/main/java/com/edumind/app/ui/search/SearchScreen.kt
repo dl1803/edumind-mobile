@@ -43,8 +43,6 @@ import androidx.compose.material.icons.filled.NorthWest
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -72,6 +70,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -79,7 +78,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.edumind.app.R
 import com.edumind.app.data.model.response.CourseSummary
 import com.edumind.app.ui.common.CourseCard
+import com.edumind.app.ui.common.EduMindSelectMenu
 import com.edumind.app.ui.common.ErrorView
+import com.edumind.app.ui.common.SelectMenuItem
 import com.edumind.app.ui.explore.ExploreFilter
 import com.edumind.app.ui.explore.SortOption
 import com.edumind.app.ui.explore.components.FilterBottomSheet
@@ -213,6 +214,7 @@ fun SearchScreen(
                     )
 
                     if (keywordInput.isNotEmpty()) {
+                        Spacer(modifier = Modifier.width(8.dp))
                         Box(
                             modifier = Modifier
                                 .size(20.dp)
@@ -257,27 +259,6 @@ fun SearchScreen(
                                 tint = if (isFilterActive) colors.onPrimaryContainer else colors.primary,
                                 modifier = Modifier.size(18.dp)
                             )
-                        }
-
-                        if (isFilterActive) {
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .size(18.dp)
-                                    .clip(CircleShape)
-                                    .background(NebulaBrush)
-                                    .border(1.5.dp, colors.surface, CircleShape),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = filter.activeCount.toString(),
-                                    fontSize = 10.sp,
-                                    fontFamily = EduMindFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White,
-                                    textAlign = TextAlign.Center
-                                )
-                            }
                         }
                     }
                 }
@@ -625,7 +606,7 @@ private fun SearchSuccessContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
@@ -642,7 +623,10 @@ private fun SearchSuccessContent(
                 },
                 fontFamily = EduMindFontFamily,
                 fontSize = 12.sp,
-                color = colors.onSurfaceVariant
+                color = colors.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
             )
 
             val sortLabel = when (filter.sortOption) {
@@ -666,7 +650,9 @@ private fun SearchSuccessContent(
                         fontFamily = EduMindFontFamily,
                         fontSize = 11.sp,
                         color = colors.primary,
-                        fontWeight = FontWeight.Medium
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        softWrap = false
                     )
                     Icon(
                         imageVector = Icons.Default.KeyboardArrowDown,
@@ -676,30 +662,13 @@ private fun SearchSuccessContent(
                     )
                 }
 
-                DropdownMenu(
+                EduMindSelectMenu(
                     expanded = showSortDropdown,
                     onDismissRequest = { showSortDropdown = false },
-                    modifier = Modifier.background(colors.surface)
-                ) {
-                    SortOption.entries.forEach { option ->
-                        val isSelected = option == filter.sortOption
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    text = option.label,
-                                    fontFamily = EduMindFontFamily,
-                                    fontSize = 13.sp,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (isSelected) colors.primary else colors.onSurface
-                                )
-                            },
-                            onClick = {
-                                onSortOptionSelected(option)
-                                showSortDropdown = false
-                            }
-                        )
-                    }
-                }
+                    items = SortOption.entries.map { SelectMenuItem(it, it.label) },
+                    selectedValue = filter.sortOption,
+                    onSelect = onSortOptionSelected
+                )
             }
         }
 
@@ -801,7 +770,7 @@ private fun SearchEmptyContent(
                     .padding(horizontal = 16.dp, vertical = 10.dp)
             ) {
                 Text(
-                    text = "Đặt lại bộ lọc ($activeFilterCount)",
+                    text = "Đặt lại bộ lọc",
                     fontFamily = EduMindFontFamily,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,

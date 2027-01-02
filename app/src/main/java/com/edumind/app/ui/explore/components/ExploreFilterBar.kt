@@ -95,33 +95,6 @@ fun ExploreFilterBar(
                     fontWeight = if (isFilterActive) FontWeight.Bold else FontWeight.Medium,
                     color = filterTextColor
                 )
-
-                if (isFilterActive) {
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Box(
-                        modifier = Modifier
-                            .size(18.dp)
-                            .clip(CircleShape)
-                            .background(NebulaBrush),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = activeFilterCount.toString(),
-                            fontSize = 10.sp,
-                            fontFamily = EduMindFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White,
-                            style = TextStyle(
-                                platformStyle = PlatformTextStyle(includeFontPadding = false),
-                                lineHeightStyle = LineHeightStyle(
-                                    alignment = LineHeightStyle.Alignment.Center,
-                                    trim = LineHeightStyle.Trim.Both
-                                )
-                            ),
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
             }
 
             Row(
